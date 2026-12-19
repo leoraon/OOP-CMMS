@@ -224,7 +224,15 @@ INSERT INTO `NHOM_THIET_BI` (`NhomThietBiId`, `TenNhom`, `LaCumChiTiet`, `MoTa`)
 ('CUM-DAU-NEN', 'Cụm Đầu Nén Trục Vít Khí', 1, 'Cặp trục vít nén khí đực-cái và cụm vòng bi đỡ chặn'),
 ('CUM-XI-LANH', 'Cụm Xi Lanh & Piston Ép Thủy Lực', 1, 'Cán piston, buồng dầu áp lực cao và phớt gạt bụi máy ép');
 
--- 9. BẢNG DANH_MUC_MA_LOI (12 mã đã duyệt + 2 mã KTV đề xuất chờ duyệt)
+-- 9. BẢNG CAU_HINH_MUC_UU_TIEN
+INSERT INTO `CAU_HINH_MUC_UU_TIEN` (`MucUuTienId`, `TenMucUuTien`, `ThuTuUuTien`, `MaMauHienThi`, `ThoiHanPhanHoiPhut`) VALUES
+(1, 'Khẩn cấp', 1, '#FF0000', 30),
+(2, 'Cao', 2, '#FFA500', 120),
+(3, 'Trung bình', 3, '#FFFF00', 480),
+(4, 'Thấp', 4, '#008000', 1440),
+(5, 'Kế hoạch tự do', 5, '#808080', 2880);
+
+-- 10. BẢNG DANH_MUC_MA_LOI (12 mã đã duyệt + 2 mã KTV đề xuất chờ duyệt)
 INSERT INTO `DANH_MUC_MA_LOI` (`MaLoiId`, `TenLoaiSuCo`, `MoTaDauHieu`, `NhomThietBiId`, `PhanHeKyThuat`, `NguonGocMaLoi`, `MucUuTienMacDinhId`, `HuongDanXuLyNhanh`, `BienPhapPhongNguaChuan`, `TrangThaiDuyet`, `NguoiDeXuatId`, `NguoiDuyetId`, `NgayCapNhat`) VALUES
 ('LOI-QUA-NHIET', 'Quá nhiệt động cơ & trục chính', 'Nhiệt độ vỏ trục chính hoặc động cơ vượt ngưỡng 65 độ C, rơ le nhiệt nhảy', 'CUM-SPINDLE', 'Nhiet', 'ManualNSX', 1, 'Ngắt tải ngay, kiểm tra bơm dầu làm mát cổ trục chính, vệ sinh két giải nhiệt và đo dòng pha.', 'Kiểm tra lưu lượng dầu làm mát và độ rơ vòng bi định kỳ mỗi tuần.', 'DaDuyet', 'NV002', 'NV002', '2026-01-05 08:00:00'),
 ('LOI-RO-RI-DAU', 'Rò rỉ dầu thủy lực & bôi trơn', 'Áp suất tụt dưới mức cài đặt, có vết dầu loang trên sàn máy hoặc cụm van', 'NHOM-MAY-EP', 'ThuyLuc', 'ManualNSX', 2, 'Khóa áp nguồn thủy lực, lau sạch vùng nghi vấn để xác định khớp nối/phớt gạt bụi bị hở và xiết lực chuẩn.', 'Thay bộ phớt chắn dầu đúng chu kỳ 6 tháng, kiểm tra tuy ô áp lực cao.', 'DaDuyet', 'NV002', 'NV002', '2026-01-05 08:00:00'),
@@ -241,7 +249,7 @@ INSERT INTO `DANH_MUC_MA_LOI` (`MaLoiId`, `TenLoaiSuCo`, `MoTaDauHieu`, `NhomThi
 ('LOI-LECH-CHUM-TIA', 'Lệch tâm chùm tia đầu cắt Laser', 'Đường cắt ba via lớn một bên, vòi bép nóng nhanh bất thường', 'NHOM-CAT-LASER', 'DieuKhienCNC', 'ThucTeXuong', 2, 'Thực hiện test Tape Shot canh tâm bép cắt và kiểm tra gương bảo vệ bên dưới thấu kính hội tụ.', 'Kiểm tra độ sạch thấu kính bảo vệ trước mỗi ca cắt vật liệu dày.', 'ChoDuyet', 'NV022', NULL, '2026-11-29 14:20:00'),
 ('LOI-XAM-THUC-MOI', 'Sụt áp hàn MIG gây rỗ khí mối hàn', 'Hồ quang chập chờn, mối hàn robot nổi bọt khí và bắn tóe mạnh', 'NHOM-ROBOT-HAN', 'Dien', 'ThucTeXuong', 2, 'Kiểm tra đồng hồ lưu lượng khí CO2/Argon, vệ sinh bép hàn đồng và ru-lô đẩy dây.', 'Thay bép hàn sau mỗi 40 giờ đốt hồ quang và làm sạch ruột gà dẫn dây.', 'ChoDuyet', 'NV008', NULL, '2026-11-30 09:10:00');
 
--- 10. BẢNG THIET_BI (25 thiết bị)
+-- 11. BẢNG THIET_BI (25 thiết bị)
 INSERT INTO `THIET_BI` (`ThietBiId`, `TenThietBi`, `ThietBiChaId`, `NhomThietBiId`, `ViTriLapDatId`, `BoPhanQuanLyId`, `Model`, `Serial`, `NhaSanXuat`, `NgayDuaVaoSuDung`, `ChuKyBaoTriKhuyenNghiNgay`, `CongDungMoTa`, `LuuYAnToan`, `TrangThaiVanHanh`, `DuongDanAnh`, `DuongDanTaiLieu`) VALUES
 ('TB-CNC-01', 'Máy Tiện CNC Doosan Lynx 220', NULL, 'NHOM-TIEN-CNC', 'DC-CNC-01', 'DC-CNC-01', 'Lynx 220LY', 'SN-DS220-202301', 'Doosan Machine Tools', '2023-01-15', 30, 'Tiện chính xác các chi tiết trục động cơ', 'Đóng cửa cabin khi chạy chu trình tự động', 'DangHoatDong', '/anh-may/tb-cnc-01.jpg', '/tai-lieu/Lynx220_Manual.pdf'),
 ('TB-CNC-02', 'Máy Phay CNC Mazak VCN-530C', NULL, 'NHOM-PHAY-CNC', 'DC-CNC-02', 'DC-CNC-02', 'VCN-530C', 'SN-MZ530-202305', 'Yamazaki Mazak', '2023-05-20', 30, 'Phay mặt và khoét lỗ khuôn mẫu 3 chiều', 'Đeo kính bảo hộ, kiểm tra chốt kẹp dao BT40', 'DungDoSuCo', '/anh-may/tb-cnc-02.jpg', '/tai-lieu/Mazak_VCN530C.pdf'),
@@ -269,7 +277,7 @@ INSERT INTO `THIET_BI` (`ThietBiId`, `TenThietBi`, `ThietBiChaId`, `NhomThietBiI
 ('CUM-XL-01', 'Cụm Xi Lanh Thủy Lực Piston 100T', 'TB-EP-01', 'CUM-XI-LANH', 'DC-DOT-DAP', 'DC-DOT-DAP', 'CYL-KM-100', 'SN-CYL01-5521', 'Komatsu Press', '2022-08-10', 45, 'Xi lanh tạo lực nén dập kim loại chính', 'Kiểm tra rò rỉ cổ phớt dầu định kỳ', 'DangHoatDong', '/anh-may/cum-xl-01.jpg', NULL),
 ('CUM-NK-01', 'Cụm Đầu Nén Trục Vít Element GA55', 'TB-MNK-01', 'CUM-DAU-NEN', 'DC-DONG-LUC', 'DC-DONG-LUC', 'EL-GA55', 'SN-EL01-3312', 'Atlas Copco', '2022-10-12', 90, 'Đầu nén trục vít xoắn đôi ngâm dầu', 'Kiểm tra nhiệt độ khí nén đầu ra dưới 95 độ C', 'DangHoatDong', '/anh-may/cum-nk-01.jpg', NULL);
 
--- 11. BẢNG THONG_SO_THIET_BI
+-- 12. BẢNG THONG_SO_THIET_BI
 INSERT INTO `THONG_SO_THIET_BI` (`ThongSoId`, `ThietBiId`, `TenThongSo`, `GiaTri`, `DonViDo`, `MoTa`) VALUES
 (1, 'TB-CNC-01', 'Đường kính tiện qua băng', '300', 'mm', 'Hành trình tiện tròn lớn nhất'),
 (2, 'TB-CNC-01', 'Chiều dài gia công lớn nhất', '510', 'mm', 'Khoảng cách giữa hai đầu tâm'),
@@ -291,14 +299,6 @@ INSERT INTO `THONG_SO_THIET_BI` (`ThongSoId`, `ThietBiId`, `TenThongSo`, `GiaTri
 (18, 'TB-HVAC-01', 'Công suất lạnh Chiller', '200', 'RT', 'Khả năng làm lạnh nước 7 độ C'),
 (19, 'TB-HVAC-03', 'Lưu lượng gió cấp AHU', '15000', 'CFM', 'Lưu lượng không khí làm sạch'),
 (20, 'TB-CAT-01', 'Công suất nguồn phát Laser', '6000', 'W', 'Nguồn sợi quang Fiber Max');
-
--- 12. BẢNG CAU_HINH_MUC_UU_TIEN
-INSERT INTO `CAU_HINH_MUC_UU_TIEN` (`MucUuTienId`, `TenMucUuTien`, `ThuTuUuTien`, `MaMauHienThi`, `ThoiHanPhanHoiPhut`) VALUES
-(1, 'Khẩn cấp', 1, '#FF0000', 30),
-(2, 'Cao', 2, '#FFA500', 120),
-(3, 'Trung bình', 3, '#FFFF00', 480),
-(4, 'Thấp', 4, '#008000', 1440),
-(5, 'Kế hoạch tự do', 5, '#808080', 2880);
 
 -- 13. BẢNG MAU_CHECKLIST
 INSERT INTO `MAU_CHECKLIST` (`MauChecklistId`, `TenMau`, `NhomThietBiId`, `MoTaTieuChuan`, `TrangThaiHieuLuc`) VALUES
