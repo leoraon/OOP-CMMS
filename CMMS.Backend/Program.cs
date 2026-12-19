@@ -4,10 +4,17 @@ using System.Text.Json;
 using CMMS.Backend.Entities;
 using CMMS.Backend.Helpers;
 using CMMS.Backend.Helpers.Exporters;
+using CMMS.Backend.Helpers.Search;
+using CMMS.Backend.Repositories.Adapters;
+using CMMS.Backend.Repositories.Implementations;
+using CMMS.Backend.Repositories.Interfaces;
 using CMMS.Backend.Security;
 using CMMS.Backend.Services.Background;
+using CMMS.Backend.Services.Contracts;
+using CMMS.Backend.Services.Events;
 using CMMS.Backend.Services.Implementations;
 using CMMS.Backend.Services.Interfaces;
+using CMMS.Shared.Domain.Abstractions;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -134,8 +141,27 @@ builder.Services.AddScoped<AuditLogHelper>();
 builder.Services.AddScoped<FileStorageHelper>();
 builder.Services.AddHostedService<PmAutoSyncBackgroundService>();
 
-builder.Services.AddSingleton<IReportExporter, ExcelReportExporter>();
-builder.Services.AddSingleton<IReportExporter, PdfReportExporter>();
+builder.Services.AddSingleton<ExcelReportExporter>();
+builder.Services.AddSingleton<PdfReportExporter>();
+builder.Services.AddSingleton<IReportExporter>(sp =>
+    new AuditLoggingExporterDecorator(
+        sp.GetRequiredService<ExcelReportExporter>(),
+        sp.GetRequiredService<ILogger<AuditLoggingExporterDecorator>>()));
+builder.Services.AddSingleton<IReportExporter>(sp =>
+    new AuditLoggingExporterDecorator(
+        sp.GetRequiredService<PdfReportExporter>(),
+        sp.GetRequiredService<ILogger<AuditLoggingExporterDecorator>>()));
+
+// 4. Đăng ký OOP Shared Foundation: Strategy tìm kiếm, LSP Validator, UnitOfWork, Domain Event Bus & Ports
+builder.Services.AddSingleton<ISearchScoringStrategy, WeightedNaturalSearchStrategy>();
+builder.Services.AddSingleton<DocumentSubmissionValidator>();
+builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+builder.Services.AddScoped<IDomainEventBus, InProcessDomainEventBus>();
+builder.Services.AddScoped<IKhoInventoryPort, EfKhoInventoryPort>();
+builder.Services.AddScoped<IEquipmentPort, EfEquipmentPort>();
+builder.Services.AddScoped<IDomainEventHandler<WorkOrderStartedEvent>, WorkOrderLifecycleCrossModuleHandler>();
+builder.Services.AddScoped<IDomainEventHandler<WorkOrderClosedEvent>, WorkOrderLifecycleCrossModuleHandler>();
+builder.Services.AddScoped<IDomainEventHandler<WorkOrderCancelledEvent>, WorkOrderLifecycleCrossModuleHandler>();
 
 // --- SERVICES TV A ---
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -160,22 +186,8 @@ var app = builder.Build();
 // Giải mã IP thật từ Reverse Proxy / Cloudflare Tunnel trước khi kiểm toán LAN/Internet
 app.UseForwardedHeaders();
 
-// Middleware bắt lỗi tổng để luôn trả JSON chuẩn ApiResponse
-app.Use(async (context, next) =>
-{
-    try
-    {
-        await next();
-    }
-    catch (Exception ex)
-    {
-        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-        context.Response.ContentType = "application/json";
-        await context.Response.WriteAsync(JsonSerializer.Serialize(
-            ApiResponse<object>.Fail($"Lỗi hệ thống: {ex.Message}"),
-            JsonSerializerOptions.Web));
-    }
-});
+// Middleware xử lý ngoại lệ thống nhất (CmmsDomainException -> HTTP 400/403/404/409/422)
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -218,6 +230,10 @@ app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<AutoAuditMiddleware>();
+app.MapGet("/health", () => Results.Ok(ApiResponse<object>.Ok(
+    new { status = "Healthy", service = "CMMS.Backend", utcNow = DateTime.UtcNow },
+    "Hệ thống CMMS đang hoạt động bình thường.")))
+    .AllowAnonymous();
 app.MapControllers();
 app.Map("/api/{**slug}", () => Results.NotFound(ApiResponse<object>.Fail("Không tìm thấy API endpoint.")));
 app.MapFallbackToFile("index.html");

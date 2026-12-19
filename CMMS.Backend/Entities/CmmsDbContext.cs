@@ -201,6 +201,17 @@ public class CmmsDbContext(DbContextOptions<CmmsDbContext> options) : DbContext(
             e.Property(x => x.MaLoiId).HasMaxLength(20);
             e.Property(x => x.TenLoaiSuCo).HasMaxLength(100).IsRequired();
             e.Property(x => x.MoTaDauHieu).HasMaxLength(255).IsRequired();
+            e.Property(x => x.NhomThietBiId).HasMaxLength(30);
+            e.Property(x => x.PhanHeKyThuat).HasMaxLength(30).HasDefaultValue("CoKhi").IsRequired();
+            e.Property(x => x.NguonGocMaLoi).HasMaxLength(30).HasDefaultValue("ManualNSX").IsRequired();
+            e.Property(x => x.TrangThaiDuyet).HasMaxLength(20).HasDefaultValue("DaDuyet").IsRequired();
+            e.Property(x => x.NguoiDeXuatId).HasMaxLength(20);
+            e.Property(x => x.NguoiDuyetId).HasMaxLength(20);
+
+            e.HasOne(x => x.NhomThietBi).WithMany().HasForeignKey(x => x.NhomThietBiId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.MucUuTienMacDinh).WithMany().HasForeignKey(x => x.MucUuTienMacDinhId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.NguoiDeXuat).WithMany().HasForeignKey(x => x.NguoiDeXuatId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.NguoiDuyet).WithMany().HasForeignKey(x => x.NguoiDuyetId).OnDelete(DeleteBehavior.SetNull);
         });
 
         // 10. THIET_BI
@@ -367,6 +378,7 @@ public class CmmsDbContext(DbContextOptions<CmmsDbContext> options) : DbContext(
             e.Property(x => x.NguoiKyNhanId).HasMaxLength(20);
             e.Property(x => x.NguoiTaoId).HasMaxLength(20);
             e.Property(x => x.NguoiDuyetDongId).HasMaxLength(20);
+            e.Property(x => x.RowVersion).IsConcurrencyToken().HasDefaultValue(1);
             e.HasIndex(x => new { x.ThietBiId, x.ThoiGianDuKienBatDau });
             e.HasIndex(x => new { x.TrangThaiLenh, x.MucUuTienId });
 
@@ -426,7 +438,7 @@ public class CmmsDbContext(DbContextOptions<CmmsDbContext> options) : DbContext(
             e.HasOne(x => x.NguoiKiemTra).WithMany().HasForeignKey(x => x.NguoiKiemTraId).OnDelete(DeleteBehavior.Restrict);
         });
 
-        // 21. BAO_CAO_SU_CO
+        // 21. BAO_CAO_SU_CO (Shadow property LaBaiHocTieuBieu giữ nguyên 3NF không sửa POCO TV1)
         modelBuilder.Entity<BAO_CAO_SU_CO>(e =>
         {
             e.ToTable("BAO_CAO_SU_CO");
@@ -435,6 +447,7 @@ public class CmmsDbContext(DbContextOptions<CmmsDbContext> options) : DbContext(
             e.HasIndex(x => x.LenhBaoTriId).IsUnique();
             e.Property(x => x.MaLoiChinhThucId).HasMaxLength(20).IsRequired();
             e.Property(x => x.NguoiLapBaoCaoId).HasMaxLength(20).IsRequired();
+            e.Property<bool>("LaBaiHocTieuBieu").HasDefaultValue(false).IsRequired();
 
             e.HasOne(x => x.LenhBaoTri).WithOne(l => l.BaoCaoSuCo).HasForeignKey<BAO_CAO_SU_CO>(x => x.LenhBaoTriId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.MaLoiChinhThuc).WithMany().HasForeignKey(x => x.MaLoiChinhThucId).OnDelete(DeleteBehavior.Restrict);
@@ -455,6 +468,7 @@ public class CmmsDbContext(DbContextOptions<CmmsDbContext> options) : DbContext(
             e.Property(x => x.SoLuongDangDuTru).HasPrecision(10, 2);
             e.Property(x => x.MucTonToiThieu).HasPrecision(10, 2);
             e.Property(x => x.MoTa).HasMaxLength(255);
+            e.Property<int>("RowVersion").IsConcurrencyToken().HasDefaultValue(1);
         });
 
         // 23. DINH_MUC_LINH_KIEN
@@ -537,5 +551,31 @@ public class CmmsDbContext(DbContextOptions<CmmsDbContext> options) : DbContext(
             e.HasOne(x => x.PhieuXuat).WithMany(p => p.ChiTiets).HasForeignKey(x => x.PhieuXuatId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.PhuTung).WithMany(p => p.ChiTietPhieuXuats).HasForeignKey(x => x.PhuTungId).OnDelete(DeleteBehavior.Restrict);
         });
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        BumpConcurrencyTokens();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        BumpConcurrencyTokens();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void BumpConcurrencyTokens()
+    {
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.State != EntityState.Modified) continue;
+            var propMeta = entry.Metadata.FindProperty("RowVersion");
+            if (propMeta is null) continue;
+
+            var prop = entry.Property("RowVersion");
+            var original = Convert.ToInt32(prop.OriginalValue ?? 1);
+            prop.CurrentValue = Math.Max(1, original) + 1;
+        }
     }
 }

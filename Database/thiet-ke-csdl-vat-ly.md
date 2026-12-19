@@ -8,7 +8,7 @@
 ### 1.1. Phạm vi & Mục tiêu
 Tài liệu này cập nhật đặc tả thiết kế Cơ sở dữ liệu (CSDL) vật lý cho **Hệ thống Web Quản lý Bảo trì Thiết bị (Web CMMS)** trong nhà máy gia công cơ khí theo **cấu trúc 6 phân hệ chức năng mới (BFD 6 phân hệ – 21 chức năng chính – 54 chức năng lá)** và mô hình triển khai **truy cập kép mạng LAN nội bộ & Internet HTTPS**.
 
-Thiết kế giữ nguyên **100% số lượng 27 bảng vật lý chuẩn 3NF** và toàn bộ quan hệ khóa ngoại, chỉ bổ sung duy nhất **2 cột nguyên tố (`DiaChiIP`, `NguonTruyCap`)** và 1 chỉ mục kiểm toán vào bảng `NHAT_KY_HE_THONG` để phục vụ cơ chế ghi vết bất biến (*Append-Only*) đối với mọi thao tác thay đổi dữ liệu khi nhân viên truy cập từ xa qua Internet hoặc qua mạng LAN tại xưởng.
+Thiết kế giữ nguyên **100% số lượng 27 bảng vật lý chuẩn 3NF** và toàn bộ quan hệ khóa ngoại, chỉ bổ sung các cột nguyên tố phục vụ **Chuẩn hóa & Phê duyệt Mã lỗi 2 bước** trên `DANH_MUC_MA_LOI`, đánh dấu **Bài học tiêu biểu (`LaBaiHocTieuBieu`)** cho Kho tri thức bảo trì trên `BAO_CAO_SU_CO`, token **`RowVersion`** chống xung đột đồng thời (`LENH_BAO_TRI`, `PHU_TUNG`), và **2 cột kiểm toán (`DiaChiIP`, `NguonTruyCap`)** trên bảng `NHAT_KY_HE_THONG` (*Append-Only*).
 
 ### 1.2. Môi trường và Tham số Kỹ thuật
 - **Hệ quản trị CSDL**: MySQL Server 8.0 hoặc cao hơn (triển khai On-Premise tại nhà máy làm *Single Source of Truth* cho cả kênh LAN và kênh Internet).
@@ -235,13 +235,29 @@ Phân nhóm dòng máy móc chính và các loại cụm chi tiết con.
 ---
 
 #### 10. Bảng `DANH_MUC_MA_LOI`
-Danh mục mã hóa sự cố hư hỏng chuẩn hóa hỗ trợ tra cứu nhanh và thống kê Pareto sự cố.
+Danh mục mã hóa sự cố hư hỏng chuẩn hóa (quản trị 2 bước: KTV đề xuất ở trạng thái `ChoDuyet` $\rightarrow$ Trưởng bộ phận duyệt `DaDuyet`), hỗ trợ phân loại theo nhóm máy, phân hệ kỹ thuật, nguồn gốc chuẩn hóa (Manual NSX / ISO / FMEA / Thực tế xưởng) và gợi ý hướng dẫn xử lý nhanh tại hiện trường.
 
 | Tên cột | Kiểu dữ liệu | Kích thước | Khóa | Ràng buộc | Mô tả ý nghĩa nghiệp vụ |
 | :--- | :--- | :---: | :---: | :--- | :--- |
-| `MaLoiId` | VARCHAR | 20 | **PK** | NOT NULL | Mã chuẩn sự cố (VD: ERR-OVERHEAT, ERR-VIBRATION, ERR-LEAK) |
-| `TenLoaiSuCo` | VARCHAR | 100 | | NOT NULL | Tên gọi chuẩn của loại sự cố (Quá nhiệt, Rung lắc, Rò rỉ dầu...) |
+| `MaLoiId` | VARCHAR | 20 | **PK** | NOT NULL | Mã chuẩn sự cố (VD: LOI-QUA-NHIET, LOI-CAM-BIEN-PLC) |
+| `TenLoaiSuCo` | VARCHAR | 100 | | NOT NULL | Tên gọi chuẩn của loại sự cố |
 | `MoTaDauHieu` | VARCHAR | 255 | | NOT NULL | Dấu hiệu nhận biết hiện tượng bất thường bên ngoài |
+| `NhomThietBiId` | VARCHAR | 30 | **FK** | NULL | Nhóm thiết bị áp dụng $\rightarrow$ `NHOM_THIET_BI(NhomThietBiId)` (`NULL` = chung mọi máy) |
+| `PhanHeKyThuat` | VARCHAR | 30 | | NOT NULL, DEFAULT 'CoKhi', CHECK (`PhanHeKyThuat` IN ('CoKhi','Dien','ThuyLuc','KhiNen','DieuKhienCNC','Nhiet','Chung')) | Phân hệ kỹ thuật của lỗi |
+| `NguonGocMaLoi` | VARCHAR | 30 | | NOT NULL, DEFAULT 'ManualNSX', CHECK (`NguonGocMaLoi` IN ('ManualNSX','TieuChuanISO','PhanTichFMEA','ThucTeXuong')) | Nguồn gốc thiết lập mã lỗi |
+| `MucUuTienMacDinhId` | INT | - | **FK** | NULL | Mức ưu tiên SLA mặc định gợi ý $\rightarrow$ `CAU_HINH_MUC_UU_TIEN(MucUuTienId)` |
+| `HuongDanXuLyNhanh` | TEXT | - | | NULL | Hướng dẫn kiểm tra/xử lý nhanh cho KTV |
+| `BienPhapPhongNguaChuan` | TEXT | - | | NULL | Biện pháp phòng ngừa lặp lại chuẩn hóa |
+| `TrangThaiDuyet` | VARCHAR | 20 | | NOT NULL, DEFAULT 'DaDuyet', CHECK (`TrangThaiDuyet` IN ('ChoDuyet','DaDuyet','NgungApDung')) | Trạng thái phê duyệt (KTV đề xuất = `ChoDuyet`, Trưởng BP duyệt = `DaDuyet`) |
+| `NguoiDeXuatId` | VARCHAR | 20 | **FK** | NULL | Nhân viên đề xuất $\rightarrow$ `NHAN_VIEN(NhanVienId)` |
+| `NguoiDuyetId` | VARCHAR | 20 | **FK** | NULL | Trưởng BP phê duyệt $\rightarrow$ `NHAN_VIEN(NhanVienId)` |
+| `NgayCapNhat` | DATETIME | - | | NULL | Thời điểm cập nhật / phê duyệt gần nhất |
+
+- **Foreign Keys**:
+  - `FK_MaLoi_NhomThietBi`: `NhomThietBiId` REFERENCES `NHOM_THIET_BI(NhomThietBiId)` ON DELETE SET NULL ON UPDATE CASCADE.
+  - `FK_MaLoi_MucUuTien`: `MucUuTienMacDinhId` REFERENCES `CAU_HINH_MUC_UU_TIEN(MucUuTienId)` ON DELETE SET NULL ON UPDATE CASCADE.
+  - `FK_MaLoi_NguoiDeXuat`: `NguoiDeXuatId` REFERENCES `NHAN_VIEN(NhanVienId)` ON DELETE SET NULL ON UPDATE CASCADE.
+  - `FK_MaLoi_NguoiDuyet`: `NguoiDuyetId` REFERENCES `NHAN_VIEN(NhanVienId)` ON DELETE SET NULL ON UPDATE CASCADE.
 
 ---
 
@@ -448,6 +464,7 @@ Thực thể giao dịch trung tâm điều phối toàn bộ các hoạt độn
 | `NhanXetNghiemThu` | TEXT | - | | NULL | Ý kiến nhận xét nghiệm thu |
 | `NguoiTaoId` | VARCHAR | 20 | **FK** | NULL | Trưởng BP tạo lệnh $\rightarrow$ `NHAN_VIEN(NhanVienId)` (NULL nếu Scheduled Job tự sinh) |
 | `NguoiDuyetDongId` | VARCHAR | 20 | **FK** | NULL | Trưởng BP duyệt đóng lệnh $\rightarrow$ `NHAN_VIEN(NhanVienId)` |
+| `RowVersion` | INT | - | | NOT NULL, DEFAULT 1 | Token kiểm soát xung đột đồng thời (Optimistic Concurrency) |
 
 - **Foreign Keys**:
   - `FK_Lenh_ThietBi`: `ThietBiId` REFERENCES `THIET_BI(ThietBiId)` ON DELETE RESTRICT ON UPDATE CASCADE.
@@ -521,6 +538,7 @@ Báo cáo phân tích chuyên sâu về sự cố và nguyên nhân gốc rễ (
 | `MucDoAnhHuongPhanTram` | INT | - | | NOT NULL, DEFAULT 100, CHECK (`MucDoAnhHuongPhanTram` BETWEEN 0 AND 100) | Tỷ lệ suy giảm năng suất (%) |
 | `BienPhapKhacPhuc` | TEXT | - | | NOT NULL | Biện pháp kỹ thuật đã xử lý |
 | `NguoiLapBaoCaoId` | VARCHAR | 20 | **FK** | NOT NULL | KTV lập báo cáo $\rightarrow$ `NHAN_VIEN(NhanVienId)` |
+| `LaBaiHocTieuBieu` | TINYINT | 1 | | NOT NULL, DEFAULT 0 | Đánh dấu ca sự cố tiêu biểu phục vụ Cơ sở học liệu (Knowledge Base) |
 
 - **Foreign Keys**:
   - `FK_BaoCao_Lenh`: `LenhBaoTriId` REFERENCES `LENH_BAO_TRI(LenhBaoTriId)` ON DELETE CASCADE ON UPDATE CASCADE.
@@ -547,6 +565,7 @@ Quản lý danh mục phụ tùng, vật tư tiêu hao và số lượng tồn k
 | `SoLuongDangDuTru` | DECIMAL | 10,2 | | NOT NULL, DEFAULT 0.00 | Số lượng đang giữ chỗ cho các phiếu bảo trì mở |
 | `MucTonToiThieu` | DECIMAL | 10,2 | | NOT NULL, DEFAULT 0.00 | Ngưỡng tồn tối thiểu kích hoạt cảnh báo thiếu hàng |
 | `MoTa` | VARCHAR | 255 | | NULL | Mô tả ghi chú thêm |
+| `RowVersion` | INT | - | | NOT NULL, DEFAULT 1 | Token kiểm soát xung đột đồng thời kho (Optimistic Concurrency) |
 
 - **Quy chuẩn 3NF**: `TonKhoKhaDung` tính động: `SoLuongTonHienCo - SoLuongDangDuTru`.
 

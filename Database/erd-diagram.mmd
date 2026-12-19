@@ -84,6 +84,16 @@ erDiagram
         varchar MaLoiId PK
         varchar TenLoaiSuCo
         varchar MoTaDauHieu
+        varchar NhomThietBiId FK
+        varchar PhanHeKyThuat
+        varchar NguonGocMaLoi
+        int MucUuTienMacDinhId FK
+        text HuongDanXuLyNhanh
+        text BienPhapPhongNguaChuan
+        varchar TrangThaiDuyet
+        varchar NguoiDeXuatId FK
+        varchar NguoiDuyetId FK
+        datetime NgayCapNhat
     }
 
     THIET_BI {
@@ -203,6 +213,7 @@ erDiagram
         text NhanXetNghiemThu
         varchar NguoiTaoId FK
         varchar NguoiDuyetDongId FK
+        int RowVersion
     }
 
     CHUYEN_MON_KTV {
@@ -247,6 +258,7 @@ erDiagram
         int MucDoAnhHuongPhanTram
         text BienPhapKhacPhuc
         varchar NguoiLapBaoCaoId FK
+        tinyint LaBaiHocTieuBieu
     }
 
     %% PHÂN HỆ 6: QUẢN LÝ PHỤ TÙNG & KHO HIỆN VẬT
@@ -260,6 +272,7 @@ erDiagram
         decimal SoLuongDangDuTru
         decimal MucTonToiThieu
         varchar MoTa
+        int RowVersion
     }
 
     DINH_MUC_LINH_KIEN {
@@ -335,7 +348,11 @@ erDiagram
     THIET_BI ||--o{ THIET_BI : "ThietBiChaId (cha-con 2 cap)"
     THIET_BI ||--o{ THONG_SO_THIET_BI : "ThietBiId"
 
-    %% Phân hệ 3
+    %% Phân hệ 2 & 3
+    NHOM_THIET_BI ||--o{ DANH_MUC_MA_LOI : "NhomThietBiId"
+    CAU_HINH_MUC_UU_TIEN ||--o{ DANH_MUC_MA_LOI : "MucUuTienMacDinhId"
+    NHAN_VIEN ||--o{ DANH_MUC_MA_LOI : "NguoiDeXuatId"
+    NHAN_VIEN ||--o{ DANH_MUC_MA_LOI : "NguoiDuyetId"
     CAU_HINH_MUC_UU_TIEN ||--o{ YEU_CAU_BAO_TRI : "MucUuTienDeXuatId"
     CAU_HINH_MUC_UU_TIEN ||--o{ YEU_CAU_BAO_TRI : "MucUuTienChinhThucId"
     THIET_BI ||--o{ YEU_CAU_BAO_TRI : "ThietBiId"

@@ -99,14 +99,15 @@ public sealed class AutoAuditMiddleware(RequestDelegate next, ILogger<AutoAuditM
                 ? masked[..MaxCapturedBodyChars] + "..."
                 : masked;
         }
-        catch
+        catch (Exception ex)
         {
+            logger.LogDebug(ex, "Could not capture request body for audit trail at {Path}.", request.Path);
             if (request.Body.CanSeek) request.Body.Position = 0;
             return string.Empty;
         }
     }
 
-    private static string MaskSensitiveJson(string raw)
+    private string MaskSensitiveJson(string raw)
     {
         try
         {
@@ -115,8 +116,9 @@ public sealed class AutoAuditMiddleware(RequestDelegate next, ILogger<AutoAuditM
             RedactNode(node);
             return node.ToJsonString();
         }
-        catch
+        catch (JsonException ex)
         {
+            logger.LogDebug(ex, "Audit body is non-JSON payload; falling back to keyword redaction.");
             return raw.Contains("matKhau", StringComparison.OrdinalIgnoreCase)
                 || raw.Contains("password", StringComparison.OrdinalIgnoreCase)
                 ? "[Dữ liệu có trường bảo mật - đã ẩn]"
