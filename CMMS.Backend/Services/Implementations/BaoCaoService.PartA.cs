@@ -1,118 +1,88 @@
 using CMMS.Backend.Entities;
 using CMMS.Backend.Helpers.Exporters;
+using CMMS.Backend.Repositories.Implementations;
+using CMMS.Backend.Repositories.Interfaces;
 using CMMS.Backend.Services.Interfaces;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CMMS.Backend.Services.Implementations;
 
 /// <summary>
-/// Phần A (TV A): Báo cáo BC1, BC4, BC5 và điều phối xuất Excel/PDF theo Strategy Pattern (IReportExporter).
+/// Phần A (TV2): Báo cáo BC1, BC3, BC4, BC5 và điều phối xuất Excel/PDF theo Decorator + Strategy Pattern (IReportExporter).
+/// Sử dụng IDashboardQueryRepository để hoàn toàn tách biệt EF Core khỏi Service TV2.
 /// </summary>
-public partial class BaoCaoService(
-    CmmsDbContext db,
-    IEnumerable<IReportExporter> exporters,
-    TimeProvider? timeProvider = null) : IBaoCaoService
+public partial class BaoCaoService : IBaoCaoService
 {
-    private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
+    private readonly CmmsDbContext db; // Giữ tham chiếu phục vụ partial BaoCaoService.PartB (TV1)
+    private readonly IEnumerable<IReportExporter> exporters;
+    private readonly IDashboardQueryRepository _queryRepo;
+    private readonly TimeProvider _timeProvider;
+
     private DateTime LocalNow => _timeProvider.GetLocalNow().DateTime;
 
-    private static bool TryNormalizeRange(ReportFilterReq filter, out DateTime start, out DateTime end, out string? error)
+    [ActivatorUtilitiesConstructor]
+    public BaoCaoService(
+        CmmsDbContext db,
+        IEnumerable<IReportExporter> exporters,
+        IDashboardQueryRepository queryRepo,
+        TimeProvider? timeProvider = null)
     {
-        start = filter.TuNgay.Date;
-        end = filter.DenNgay.TimeOfDay == TimeSpan.Zero
-            ? filter.DenNgay.Date.AddDays(1).AddTicks(-1)
-            : filter.DenNgay;
-
-        if (filter.TuNgay.Date > filter.DenNgay.Date || filter.TuNgay > end)
-        {
-            error = "Từ ngày không được lớn hơn đến ngày.";
-            return false;
-        }
-
-        error = null;
-        return true;
+        this.db = db;
+        this.exporters = exporters;
+        _queryRepo = queryRepo;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
+
+    public BaoCaoService(
+        CmmsDbContext db,
+        IEnumerable<IReportExporter> exporters,
+        TimeProvider? timeProvider = null)
+        : this(db, exporters, new EfDashboardQueryRepository(db), timeProvider) { }
 
     public async Task<ApiResponse<Bc1TongHopDto>> GetBc1TongHopAsync(ReportFilterReq filter)
     {
         if (!TryNormalizeRange(filter, out var start, out var end, out var rangeErr))
             return ApiResponse<Bc1TongHopDto>.Fail(rangeErr!);
 
-        var tbByStatus = await db.THIET_BI.AsNoTracking()
-            .GroupBy(t => t.TrangThaiVanHanh)
-            .Select(g => new TrangThaiCountDto { TrangThai = g.Key, SoLuong = g.Count() })
-            .ToListAsync();
+        var tbStatuses = await _queryRepo.GetEquipmentStatusesAsync();
+        var ycStatuses = await _queryRepo.GetRequestStatusesInRangeAsync(start, end);
+        var wos = await _queryRepo.GetWorkOrdersInRangeAsync(start, end);
 
-        var ycByStatus = await db.YEU_CAU_BAO_TRI.AsNoTracking()
-            .Where(y => y.ThoiDiemGui >= start && y.ThoiDiemGui <= end)
-            .GroupBy(y => y.TrangThaiYeuCau)
-            .Select(g => new TrangThaiCountDto { TrangThai = g.Key, SoLuong = g.Count() })
-            .ToListAsync();
+        var pmClosed = wos
+            .Where(l => l.LoaiLenh == CmmsConstants.LoaiLenh.BaoTriPhongNgua && l.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DaDong)
+            .ToList();
+        int dungHan = pmClosed.Count(l => l.ThoiDiemThucTeKetThuc.HasValue && l.ThoiDiemThucTeKetThuc.Value <= l.ThoiGianDuKienKetThuc);
+        int treHan = pmClosed.Count - dungHan;
+        double tyLe = pmClosed.Count > 0 ? Math.Round(dungHan * 100.0 / pmClosed.Count, 1) : 100.0;
 
-        var lenhs = await db.LENH_BAO_TRI.AsNoTracking()
-            .Where(l => l.ThoiGianDuKienBatDau >= start && l.ThoiGianDuKienBatDau <= end)
-            .Select(l => new
-            {
-                l.LoaiLenh,
-                l.TrangThaiLenh
-            })
-            .ToListAsync();
+        var completedAssignments = await _queryRepo.GetCompletedAssignmentsInRangeAsync(start, end);
+        decimal tongGioCong = completedAssignments.Sum(a => a.ActualHours);
 
-        // Thống kê tỷ lệ hoàn thành PM đúng hạn theo cùng mốc thời gian kết thúc với BC3
-        var pmClosed = await db.LENH_BAO_TRI.AsNoTracking()
-            .Where(l => l.LoaiLenh == CmmsConstants.LoaiLenh.BaoTriPhongNgua
-                     && l.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DaDong
-                     && (l.ThoiDiemThucTeKetThuc ?? l.ThoiGianDuKienKetThuc) >= start
-                     && (l.ThoiDiemThucTeKetThuc ?? l.ThoiGianDuKienKetThuc) <= end)
-            .Select(l => new
-            {
-                l.ThoiGianDuKienKetThuc,
-                l.ThoiDiemThucTeKetThuc
-            })
-            .ToListAsync();
+        var incidentReports = await _queryRepo.GetIncidentReportsInRangeWithFaultAndWoAsync(start, end);
+        double tongDungMay = Math.Round(incidentReports.Sum(b =>
+            b.CoDungMay && b.ThoiDiemXayRa.HasValue && b.ThoiDiemKhoiPhuc.HasValue
+                ? Math.Max(0, (b.ThoiDiemKhoiPhuc.Value - b.ThoiDiemXayRa.Value).TotalHours)
+                : 0), 2);
 
-        int pmDungHan = pmClosed.Count(l => (l.ThoiDiemThucTeKetThuc ?? l.ThoiGianDuKienKetThuc) <= l.ThoiGianDuKienKetThuc);
-        int pmTreHan = pmClosed.Count - pmDungHan;
-        double tyLeDungHan = pmClosed.Count == 0 ? 0 : Math.Round(pmDungHan * 100.0 / pmClosed.Count, 2);
-
-        var gioCongList = await db.PHAN_CONG_KTV.AsNoTracking()
-            .Where(p => p.TrangThaiPhanCong != CmmsConstants.TrangThaiPhanCong.HuyDieuChuyen
-                     && p.LenhBaoTri.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaHuy
-                     && p.KhungGioBatDau >= start && p.KhungGioBatDau <= end)
-            .Select(p => p.SoGioCongThucTe)
-            .ToListAsync();
-
-        var stopReports = await db.BAO_CAO_SU_CO.AsNoTracking()
-            .Where(b => b.CoDungMay && b.ThoiDiemXayRa.HasValue && b.ThoiDiemKhoiPhuc.HasValue
-                     && b.LenhBaoTri.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaHuy
-                     && b.ThoiDiemXayRa.Value >= start && b.ThoiDiemXayRa.Value <= end)
-            .Select(b => new { Start = b.ThoiDiemXayRa!.Value, End = b.ThoiDiemKhoiPhuc!.Value })
-            .ToListAsync();
-
-        var issuedItems = await db.CHI_TIET_PHIEU_XUAT.AsNoTracking()
-            .Where(c => c.PhieuXuat.TrangThaiPhieu == CmmsConstants.TrangThaiPhieuXuat.DaXacNhanTruTon
-                     && c.PhieuXuat.ThoiDiemXacNhan.HasValue
-                     && c.PhieuXuat.ThoiDiemXacNhan.Value >= start && c.PhieuXuat.ThoiDiemXacNhan.Value <= end)
-            .Select(c => c.SoLuongThucDung ?? 0)
-            .ToListAsync();
+        decimal tongXuat = await _queryRepo.GetConfirmedPartUsageTotalInRangeAsync(start, end);
 
         return ApiResponse<Bc1TongHopDto>.Ok(new Bc1TongHopDto
         {
             TuNgay = start,
             DenNgay = end,
-            ThietBiTheoTrangThai = tbByStatus,
-            YeuCauTheoTrangThai = ycByStatus,
-            LenhTheoLoai = lenhs.GroupBy(l => l.LoaiLenh).Select(g => new TrangThaiCountDto { TrangThai = g.Key, SoLuong = g.Count() }).ToList(),
-            LenhTheoTrangThai = lenhs.GroupBy(l => l.TrangThaiLenh).Select(g => new TrangThaiCountDto { TrangThai = g.Key, SoLuong = g.Count() }).ToList(),
-            SoKeHoachPmDungHan = pmDungHan,
-            SoKeHoachPmTreHan = pmTreHan,
-            TyLePmDungHanPhanTram = tyLeDungHan,
-            TongGioCongKtv = gioCongList.Sum(),
-            TongGioDungMaySuCo = Math.Round(stopReports.Sum(s => Math.Max(0, (s.End - s.Start).TotalHours)), 2),
-            TongSoLuongPhuTungXuat = issuedItems.Sum()
+            ThietBiTheoTrangThai = tbStatuses.GroupBy(x => x).Select(g => new TrangThaiCountDto { TrangThai = g.Key, SoLuong = g.Count() }).ToList(),
+            YeuCauTheoTrangThai = ycStatuses.GroupBy(x => x).Select(g => new TrangThaiCountDto { TrangThai = g.Key, SoLuong = g.Count() }).ToList(),
+            LenhTheoLoai = wos.GroupBy(l => l.LoaiLenh).Select(g => new TrangThaiCountDto { TrangThai = g.Key, SoLuong = g.Count() }).ToList(),
+            LenhTheoTrangThai = wos.GroupBy(l => l.TrangThaiLenh).Select(g => new TrangThaiCountDto { TrangThai = g.Key, SoLuong = g.Count() }).ToList(),
+            SoKeHoachPmDungHan = dungHan,
+            SoKeHoachPmTreHan = treHan,
+            TyLePmDungHanPhanTram = tyLe,
+            TongGioCongKtv = tongGioCong,
+            TongGioDungMaySuCo = tongDungMay,
+            TongSoLuongPhuTungXuat = tongXuat
         });
     }
 
@@ -121,13 +91,7 @@ public partial class BaoCaoService(
         if (!TryNormalizeRange(filter, out var start, out var end, out var rangeErr))
             return ApiResponse<List<Bc4SuCoMaLoiDto>>.Fail(rangeErr!);
 
-        var items = await db.BAO_CAO_SU_CO.AsNoTracking()
-            .Include(b => b.MaLoiChinhThuc)
-            .Include(b => b.LenhBaoTri)
-            .Where(b => b.LenhBaoTri.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaHuy
-                     && (b.ThoiDiemXayRa ?? b.LenhBaoTri.ThoiGianDuKienBatDau) >= start
-                     && (b.ThoiDiemXayRa ?? b.LenhBaoTri.ThoiGianDuKienBatDau) <= end)
-            .ToListAsync();
+        var items = await _queryRepo.GetIncidentReportsInRangeWithFaultAndWoAsync(start, end);
 
         var result = items
             .GroupBy(b => new { b.MaLoiChinhThucId, b.MaLoiChinhThuc.TenLoaiSuCo })
@@ -154,55 +118,48 @@ public partial class BaoCaoService(
         if (!TryNormalizeRange(filter, out var start, out var end, out var rangeErr))
             return ApiResponse<Bc5KhoiLuongKtvDto>.Fail(rangeErr!);
 
-        var items = await db.PHAN_CONG_KTV.AsNoTracking()
-            .Include(p => p.KyThuatVien).ThenInclude(n => n.DonVi)
-            .Where(p => p.TrangThaiPhanCong != CmmsConstants.TrangThaiPhanCong.HuyDieuChuyen
-                     && p.LenhBaoTri.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaHuy
-                     && p.KhungGioBatDau >= start && p.KhungGioBatDau <= end)
-            .ToListAsync();
+        var items = await _queryRepo.GetCompletedAssignmentsInRangeAsync(start, end);
 
-        var theoKtv = items
-            .GroupBy(p => new { p.KyThuatVienId, p.KyThuatVien.HoTen, p.KyThuatVien.DonVi.TenDonVi })
+        var byKtv = items
+            .GroupBy(a => new { a.Id, EmpName = a.EmpName ?? string.Empty, UnitName = a.UnitName ?? string.Empty })
             .Select(g => new Bc5KtvItemDto
             {
-                NhanVienId = g.Key.KyThuatVienId,
-                HoTen = g.Key.HoTen,
-                TenDonVi = g.Key.TenDonVi,
-                SoLenhThamGia = g.Select(x => x.LenhBaoTriId).Distinct().Count(),
-                TongGioCong = g.Sum(x => x.SoGioCongThucTe)
+                NhanVienId = g.Key.Id,
+                HoTen = g.Key.EmpName,
+                TenDonVi = g.Key.UnitName,
+                SoLenhThamGia = g.Count(),
+                TongGioCong = g.Sum(x => x.ActualHours)
             })
             .OrderByDescending(x => x.TongGioCong)
             .ToList();
 
-        var theoBoPhan = items
-            .GroupBy(p => new { p.KyThuatVien.DonViId, p.KyThuatVien.DonVi.TenDonVi })
+        var byDept = items
+            .GroupBy(a => new { UnitId = a.UnitId ?? string.Empty, UnitName = a.UnitName ?? string.Empty })
             .Select(g => new Bc5BoPhanItemDto
             {
-                DonViId = g.Key.DonViId,
-                TenDonVi = g.Key.TenDonVi,
+                DonViId = g.Key.UnitId,
+                TenDonVi = g.Key.UnitName,
                 SoLuotThamGia = g.Count(),
-                TongGioCong = g.Sum(x => x.SoGioCongThucTe)
+                TongGioCong = g.Sum(x => x.ActualHours)
             })
             .OrderByDescending(x => x.TongGioCong)
             .ToList();
 
         return ApiResponse<Bc5KhoiLuongKtvDto>.Ok(new Bc5KhoiLuongKtvDto
         {
-            TheoKyThuatVien = theoKtv,
-            TheoBoPhan = theoBoPhan
+            TheoKyThuatVien = byKtv,
+            TheoBoPhan = byDept
         });
     }
 
     public async Task<(bool Ok, byte[] Bytes, string ContentType, string FileName, string Error)> ExportAsync(
         string reportCode, string format, ReportFilterReq filter)
     {
-        var exporter = exporters.FirstOrDefault(e => e.FormatName.Equals(format, StringComparison.OrdinalIgnoreCase));
+        var exporter = exporters.FirstOrDefault(e => e.FormatName.Equals(format.Trim(), StringComparison.OrdinalIgnoreCase));
         if (exporter == null)
-            return (false, [], string.Empty, string.Empty, "Định dạng xuất không hợp lệ (chọn excel hoặc pdf).");
+            return (false, [], string.Empty, string.Empty, $"Không hỗ trợ định dạng xuất '{format}' (chỉ hỗ trợ Excel, PDF).");
 
-        var now = LocalNow;
         var code = reportCode.Trim().ToUpperInvariant();
-        var subtitle = $"Kỳ báo cáo: {filter.TuNgay:dd/MM/yyyy} - {filter.DenNgay:dd/MM/yyyy} | Xuất lúc: {now:dd/MM/yyyy HH:mm}";
         string title;
         List<string> headers;
         List<List<string>> rows = [];
@@ -290,11 +247,13 @@ public partial class BaoCaoService(
                 break;
 
             default:
-                return (false, [], string.Empty, string.Empty, $"Mã báo cáo '{reportCode}' không hợp lệ (chọn BC1..BC7).");
+                return (false, [], string.Empty, string.Empty, "Mã báo cáo không hợp lệ (chấp nhận BC1..BC7).");
         }
 
+        TryNormalizeRange(filter, out var nStart, out var nEnd, out _);
+        var subtitle = $"Kỳ dữ liệu: {nStart:dd/MM/yyyy} – {nEnd:dd/MM/yyyy} | Xuất lúc: {LocalNow:dd/MM/yyyy HH:mm}";
         var bytes = exporter.Export(title, subtitle, headers, rows);
-        var fileName = $"{code}_{now:yyyyMMdd_HHmmss}{exporter.FileExtension}";
+        var fileName = $"{code}_CMMS_{LocalNow:yyyyMMdd_HHmm}.{exporter.FileExtension}";
         return (true, bytes, exporter.ContentType, fileName, string.Empty);
     }
 
@@ -312,18 +271,18 @@ public partial class BaoCaoService(
     {
         CmmsConstants.TrangThaiYeuCau.ChoTiepNhan => "Chờ tiếp nhận",
         CmmsConstants.TrangThaiYeuCau.DaPheDuyet => "Đã phê duyệt",
+        CmmsConstants.TrangThaiYeuCau.TuChoi => "Từ chối",
         CmmsConstants.TrangThaiYeuCau.DangXuLy => "Đang xử lý",
         CmmsConstants.TrangThaiYeuCau.HoanThanh => "Hoàn thành",
-        CmmsConstants.TrangThaiYeuCau.TuChoi => "Từ chối",
         CmmsConstants.TrangThaiYeuCau.DaHuy => "Đã hủy",
         _ => status
     };
 
-    private static string FormatLoaiLenh(string loai) => loai switch
+    private static string FormatLoaiLenh(string type) => type switch
     {
         CmmsConstants.LoaiLenh.BaoTriSuCo => "Bảo trì sự cố",
         CmmsConstants.LoaiLenh.BaoTriPhongNgua => "Bảo trì phòng ngừa",
-        _ => loai
+        _ => type
     };
 
     private static string FormatTrangThaiLenh(string status) => status switch
@@ -339,12 +298,27 @@ public partial class BaoCaoService(
         _ => status
     };
 
-    private static string FormatNhomKetQuaPm(string nhom) => nhom switch
+    private static string FormatNhomKetQuaPm(string status) => status switch
     {
         "HoanThanhDungHan" => "Hoàn thành đúng hạn",
         "HoanThanhTreHan" => "Hoàn thành trễ hạn",
-        "ChuaThucHien" => "Chưa thực hiện",
         "DangQuaHan" => "Đang quá hạn",
-        _ => nhom
+        "ChuaThucHien" => "Chưa thực hiện",
+        _ => status
     };
+
+    internal static bool TryNormalizeRange(ReportFilterReq filter, out DateTime start, out DateTime end, out string? error)
+    {
+        start = filter.TuNgay.Date;
+        end = filter.DenNgay.TimeOfDay == TimeSpan.Zero
+            ? filter.DenNgay.Date.AddDays(1).AddTicks(-1)
+            : filter.DenNgay;
+        if (filter.TuNgay.Date > filter.DenNgay.Date || start > end)
+        {
+            error = "Từ ngày không được lớn hơn đến ngày.";
+            return false;
+        }
+        error = null;
+        return true;
+    }
 }

@@ -1,68 +1,81 @@
 using CMMS.Backend.Entities;
 using CMMS.Backend.Helpers;
+using CMMS.Backend.Repositories.Implementations;
+using CMMS.Backend.Repositories.Interfaces;
 using CMMS.Backend.Services.Interfaces;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CMMS.Backend.Services.Implementations;
 
-public class BieuMauService(CmmsDbContext db, FileStorageHelper files) : IBieuMauService
+public class BieuMauService : IBieuMauService
 {
+    private static readonly string[] AllowedFormExtensions = [".docx", ".pdf", ".xlsx"];
+    private readonly IBieuMauRepository _repo;
+    private readonly IUnitOfWork _uow;
+    private readonly FileStorageHelper _files;
+
+    [ActivatorUtilitiesConstructor]
+    public BieuMauService(IBieuMauRepository repo, IUnitOfWork uow, FileStorageHelper files)
+    {
+        _repo = repo;
+        _uow = uow;
+        _files = files;
+    }
+
+    public BieuMauService(CmmsDbContext db, FileStorageHelper files)
+        : this(new EfBieuMauRepository(db), new EfUnitOfWork(db), files) { }
+
     public async Task<ApiResponse<List<BieuMauDto>>> GetAllAsync()
     {
-        var list = await db.THU_VIEN_BIEU_MAU.AsNoTracking()
-            .OrderBy(b => b.BieuMauId)
-            .Select(b => new BieuMauDto
-            {
-                BieuMauId = b.BieuMauId,
-                TenBieuMau = b.TenBieuMau,
-                LoaiBieuMau = b.LoaiBieuMau,
-                DinhDangTep = b.DinhDangTep,
-                DuongDanTep = b.DuongDanTep,
-                MoTa = b.MoTa
-            })
-            .ToListAsync();
+        var items = await _repo.GetAllAsync(null);
+        var list = items.Select(b => new BieuMauDto
+        {
+            BieuMauId = b.BieuMauId,
+            TenBieuMau = b.TenBieuMau,
+            LoaiBieuMau = b.LoaiBieuMau,
+            DinhDangTep = b.DinhDangTep,
+            DuongDanTep = b.DuongDanTep,
+            MoTa = b.MoTa
+        }).ToList();
 
         return ApiResponse<List<BieuMauDto>>.Ok(list);
     }
 
     public async Task<(bool Found, byte[] Bytes, string ContentType, string FileName, string Error)> DownloadAsync(string bieuMauId)
     {
-        var bm = await db.THU_VIEN_BIEU_MAU.AsNoTracking().FirstOrDefaultAsync(b => b.BieuMauId == bieuMauId);
-        if (bm == null)
-            return (false, [], string.Empty, string.Empty, "Không tìm thấy biểu mẫu.");
+        var bm = await _repo.FindAsync(bieuMauId);
+        if (bm == null) return (false, [], string.Empty, string.Empty, "Không tìm thấy biểu mẫu.");
 
-        var fullPath = files.ResolveExistingFile(bm.DuongDanTep, "uploads/bieu_mau", "bieu-mau", "templates");
+        var fullPath = _files.ResolveExistingFile(bm.DuongDanTep, "bieu-mau", "uploads/bieu_mau");
         if (fullPath == null)
-            return (false, [], string.Empty, string.Empty, $"Không tìm thấy tệp vật lý cho biểu mẫu '{bm.BieuMauId}'.");
+            return (false, [], string.Empty, string.Empty, "Tệp biểu mẫu không tồn tại trên máy chủ.");
 
-        var bytes = await files.ReadFileBytesAsync(fullPath);
-        var contentType = bm.DinhDangTep.Equals("PDF", StringComparison.OrdinalIgnoreCase)
-            ? "application/pdf"
-            : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-
+        var bytes = await _files.ReadFileBytesAsync(fullPath);
+        var ext = Path.GetExtension(fullPath).ToLowerInvariant();
+        var contentType = ext switch
+        {
+            ".pdf" => "application/pdf",
+            ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ".xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            _ => "application/octet-stream"
+        };
         return (true, bytes, contentType, Path.GetFileName(fullPath), string.Empty);
     }
 
     public async Task<ApiResponse<BieuMauDto>> UploadVersionAsync(string bieuMauId, IFormFile file)
     {
-        var bm = await db.THU_VIEN_BIEU_MAU.FirstOrDefaultAsync(b => b.BieuMauId == bieuMauId);
-        if (bm == null)
-            return ApiResponse<BieuMauDto>.Fail($"Không tìm thấy biểu mẫu '{bieuMauId}'.");
+        var bm = await _repo.FindAsync(bieuMauId);
+        if (bm == null) return ApiResponse<BieuMauDto>.Fail("Không tìm thấy biểu mẫu.");
 
-        var saved = await files.SaveFileAsync(file, "bieu_mau", bieuMauId, [".docx", ".pdf"]);
-        if (!saved.Ok)
-            return ApiResponse<BieuMauDto>.Fail(saved.MessageOrRelativePath);
+        var saveRes = await _files.SaveFileAsync(file, "bieu_mau", bieuMauId, AllowedFormExtensions);
+        if (!saveRes.Ok) return ApiResponse<BieuMauDto>.Fail(saveRes.MessageOrRelativePath);
 
-        var oldPath = bm.DuongDanTep;
-        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-        bm.DinhDangTep = ext == ".pdf" ? "PDF" : "DOCX";
-        bm.DuongDanTep = saved.MessageOrRelativePath;
-        await db.SaveChangesAsync();
-
-        // Chỉ xóa tệp cũ nếu là bản từng upload trước đó trong uploads/ (giữ nguyên tệp seed mẫu gốc)
-        files.DeleteRelativeFile(oldPath);
+        _files.DeleteRelativeFile(bm.DuongDanTep);
+        var format = Path.GetExtension(file.FileName).TrimStart('.').ToUpperInvariant();
+        bm.UpdateFileMetadata(bm.TenBieuMau, format, saveRes.MessageOrRelativePath, bm.MoTa);
+        await _uow.SaveChangesAsync();
 
         return ApiResponse<BieuMauDto>.Ok(new BieuMauDto
         {
@@ -72,6 +85,6 @@ public class BieuMauService(CmmsDbContext db, FileStorageHelper files) : IBieuMa
             DinhDangTep = bm.DinhDangTep,
             DuongDanTep = bm.DuongDanTep,
             MoTa = bm.MoTa
-        }, $"Đã cập nhật phiên bản biểu mẫu {bm.BieuMauId} ({bm.DinhDangTep}).");
+        }, "Cập nhật phiên bản biểu mẫu thành công.");
     }
 }

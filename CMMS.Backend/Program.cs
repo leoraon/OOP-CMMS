@@ -9,6 +9,7 @@ using CMMS.Backend.Repositories.Adapters;
 using CMMS.Backend.Repositories.Implementations;
 using CMMS.Backend.Repositories.Interfaces;
 using CMMS.Backend.Security;
+using CMMS.Backend.Services;
 using CMMS.Backend.Services.Background;
 using CMMS.Backend.Services.Contracts;
 using CMMS.Backend.Services.Events;
@@ -162,6 +163,7 @@ builder.Services.AddScoped<IEquipmentPort, EfEquipmentPort>();
 builder.Services.AddScoped<IDomainEventHandler<WorkOrderStartedEvent>, WorkOrderLifecycleCrossModuleHandler>();
 builder.Services.AddScoped<IDomainEventHandler<WorkOrderClosedEvent>, WorkOrderLifecycleCrossModuleHandler>();
 builder.Services.AddScoped<IDomainEventHandler<WorkOrderCancelledEvent>, WorkOrderLifecycleCrossModuleHandler>();
+builder.Services.AddTv2Architecture();
 
 // --- SERVICES TV A ---
 builder.Services.AddScoped<IAuthService, AuthService>();

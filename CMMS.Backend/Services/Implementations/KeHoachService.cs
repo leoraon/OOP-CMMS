@@ -1,43 +1,64 @@
 using CMMS.Backend.Entities;
 using CMMS.Backend.Helpers;
+using CMMS.Backend.Repositories.Adapters;
+using CMMS.Backend.Repositories.Implementations;
+using CMMS.Backend.Repositories.Interfaces;
 using CMMS.Backend.Services.Interfaces;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CMMS.Backend.Services.Implementations;
 
-public class KeHoachService(
-    CmmsDbContext db,
-    AuditLogHelper audit,
-    TimeProvider? timeProvider = null,
-    PmSyncLock? syncLock = null) : IKeHoachService
+public class KeHoachService : IKeHoachService
 {
-    private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
-    private readonly PmSyncLock _syncLock = syncLock ?? new PmSyncLock();
+    private readonly IKeHoachRepository _repo;
+    private readonly IUnitOfWork _uow;
+    private readonly IAuditWriter _audit;
+    private readonly TimeProvider _timeProvider;
+    private readonly PmSyncLock _syncLock;
 
     private DateTime LocalNow => _timeProvider.GetLocalNow().DateTime;
 
+    [ActivatorUtilitiesConstructor]
+    public KeHoachService(
+        IKeHoachRepository repo,
+        IUnitOfWork uow,
+        IAuditWriter audit,
+        TimeProvider? timeProvider = null,
+        PmSyncLock? syncLock = null)
+    {
+        _repo = repo;
+        _uow = uow;
+        _audit = audit;
+        _timeProvider = timeProvider ?? TimeProvider.System;
+        _syncLock = syncLock ?? new PmSyncLock();
+    }
+
+    public KeHoachService(
+        CmmsDbContext db,
+        AuditLogHelper audit,
+        TimeProvider? timeProvider = null,
+        PmSyncLock? syncLock = null)
+        : this(new EfKeHoachRepository(db), new EfUnitOfWork(db), new AuditHelperAdapter(audit), timeProvider, syncLock) { }
+
     public async Task<ApiResponse<List<KeHoachBaoTriDto>>> GetAllAsync(string? thietBiId, string? trangThai, bool chiQuaHan)
     {
-        var q = db.KE_HOACH_BAO_TRI.AsNoTracking()
-            .Include(k => k.ThietBi)
-            .Include(k => k.MauChecklist)
-            .Include(k => k.LenhBaoTris)
-            .AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(thietBiId)) q = q.Where(k => k.ThietBiId == thietBiId);
-        if (!string.IsNullOrWhiteSpace(trangThai)) q = q.Where(k => k.TrangThaiKeHoach == trangThai);
-
-        var items = await q.OrderBy(k => k.NgayDenHanTiepTheo).ToListAsync();
         var today = DateOnly.FromDateTime(LocalNow);
-
+        var items = await _repo.QueryPlansAsync(thietBiId, null, trangThai);
         var list = items.Select(k => MapDto(k, today)).ToList();
         if (chiQuaHan)
             list = list.Where(x => x.TrangThaiHan is "QuaHan_ChuaCoLenh" or "QuaHan_DangCoLenh").ToList();
-
         return ApiResponse<List<KeHoachBaoTriDto>>.Ok(list);
+    }
+
+    public async Task<ApiResponse<KeHoachBaoTriDto>> GetByIdAsync(string keHoachId)
+    {
+        var kh = await _repo.GetPlanDetailedAsync(keHoachId);
+        if (kh == null) return ApiResponse<KeHoachBaoTriDto>.Fail("Không tìm thấy kế hoạch bảo trì.");
+
+        return ApiResponse<KeHoachBaoTriDto>.Ok(MapDto(kh, DateOnly.FromDateTime(LocalNow)));
     }
 
     public async Task<ApiResponse<KeHoachBaoTriDto>> CreateAsync(KeHoachUpsertReq req)
@@ -46,73 +67,60 @@ public class KeHoachService(
         var err = await ValidateKeHoachAsync(req, isCreate: true, existing: null, warnings);
         if (err != null) return ApiResponse<KeHoachBaoTriDto>.Fail(err);
 
-        var entity = new KE_HOACH_BAO_TRI
-        {
-            KeHoachId = req.KeHoachId.Trim(),
-            TenKeHoach = req.TenKeHoach.Trim(),
-            ThietBiId = req.ThietBiId,
-            MauChecklistId = req.MauChecklistId,
-            DonViChuKy = req.DonViChuKy,
-            GiaTriChuKy = req.GiaTriChuKy,
-            SoNgaySinhLenhTruoc = req.SoNgaySinhLenhTruoc,
-            ThoiGianDuKienPhut = req.ThoiGianDuKienPhut,
-            NgayBatDauApDung = req.NgayBatDauApDung,
-            NgayDenHanTiepTheo = ComputeExpectedNextDue(req, null),
-            TrangThaiKeHoach = req.TrangThaiKeHoach,
-            MoTa = req.MoTa?.Trim()
-        };
-        db.KE_HOACH_BAO_TRI.Add(entity);
-        await db.SaveChangesAsync();
+        var nextDue = ComputeExpectedNextDue(req, null);
+        var entity = KE_HOACH_BAO_TRI.Create(
+            req.KeHoachId,
+            req.TenKeHoach,
+            req.ThietBiId,
+            req.MauChecklistId,
+            req.DonViChuKy,
+            req.GiaTriChuKy,
+            req.SoNgaySinhLenhTruoc,
+            req.ThoiGianDuKienPhut,
+            req.NgayBatDauApDung,
+            nextDue,
+            req.MoTa,
+            req.TrangThaiKeHoach);
 
-        var saved = await db.KE_HOACH_BAO_TRI.AsNoTracking()
-            .Include(k => k.ThietBi).Include(k => k.MauChecklist).Include(k => k.LenhBaoTris)
-            .FirstAsync(k => k.KeHoachId == entity.KeHoachId);
-        return ApiResponse<KeHoachBaoTriDto>.Ok(
-            MapDto(saved, DateOnly.FromDateTime(LocalNow)),
-            "Tạo kế hoạch bảo trì định kỳ thành công.",
-            warnings);
+        await _repo.AddPlanAsync(entity);
+        await _uow.SaveChangesAsync();
+
+        var res = await GetByIdAsync(entity.KeHoachId);
+        res.Message = "Tạo kế hoạch bảo trì định kỳ thành công.";
+        res.Warnings = warnings;
+        return res;
     }
 
     public async Task<ApiResponse<KeHoachBaoTriDto>> UpdateAsync(string keHoachId, KeHoachUpsertReq req)
     {
-        var entity = await db.KE_HOACH_BAO_TRI
-            .Include(k => k.LenhBaoTris)
-            .FirstOrDefaultAsync(k => k.KeHoachId == keHoachId);
+        var entity = await _repo.FindPlanAsync(keHoachId);
         if (entity == null) return ApiResponse<KeHoachBaoTriDto>.Fail("Không tìm thấy kế hoạch bảo trì.");
-
-        bool coLenhMo = entity.LenhBaoTris.Any(l =>
-            l.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaDong
-            && l.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaHuy);
-        if (coLenhMo && (entity.ThietBiId != req.ThietBiId || entity.MauChecklistId != req.MauChecklistId))
-            return ApiResponse<KeHoachBaoTriDto>.Fail("Không thể thay đổi thiết bị hoặc mẫu checklist khi kế hoạch đang có lệnh bảo trì mở.");
+        if (!string.Equals(entity.ThietBiId, req.ThietBiId?.Trim(), StringComparison.OrdinalIgnoreCase))
+            return ApiResponse<KeHoachBaoTriDto>.Fail("Không thể đổi thiết bị của kế hoạch bảo trì đã tồn tại; hãy ngừng áp dụng kế hoạch cũ và tạo kế hoạch mới cho thiết bị khác.");
 
         req.KeHoachId = keHoachId;
+        req.ThietBiId = entity.ThietBiId;
         var warnings = new List<string>();
         var err = await ValidateKeHoachAsync(req, isCreate: false, existing: entity, warnings);
         if (err != null) return ApiResponse<KeHoachBaoTriDto>.Fail(err);
 
-        // Ngày đến hạn tiếp theo luôn do hệ thống tự tính theo chu kỳ + ngày hoàn thành gần nhất
-        entity.NgayDenHanTiepTheo = ComputeExpectedNextDue(req, entity);
+        var nextDue = ComputeExpectedNextDue(req, entity);
+        entity.UpdateSchedule(
+            req.TenKeHoach,
+            req.MauChecklistId,
+            req.DonViChuKy,
+            req.GiaTriChuKy,
+            req.SoNgaySinhLenhTruoc,
+            req.ThoiGianDuKienPhut,
+            nextDue,
+            req.MoTa);
+        entity.ChangeStatus(req.TrangThaiKeHoach);
 
-        entity.TenKeHoach = req.TenKeHoach.Trim();
-        entity.ThietBiId = req.ThietBiId;
-        entity.MauChecklistId = req.MauChecklistId;
-        entity.DonViChuKy = req.DonViChuKy;
-        entity.GiaTriChuKy = req.GiaTriChuKy;
-        entity.SoNgaySinhLenhTruoc = req.SoNgaySinhLenhTruoc;
-        entity.ThoiGianDuKienPhut = req.ThoiGianDuKienPhut;
-        entity.NgayBatDauApDung = req.NgayBatDauApDung;
-        entity.TrangThaiKeHoach = req.TrangThaiKeHoach;
-        entity.MoTa = req.MoTa?.Trim();
-
-        await db.SaveChangesAsync();
-        var saved = await db.KE_HOACH_BAO_TRI.AsNoTracking()
-            .Include(k => k.ThietBi).Include(k => k.MauChecklist).Include(k => k.LenhBaoTris)
-            .FirstAsync(k => k.KeHoachId == keHoachId);
-        return ApiResponse<KeHoachBaoTriDto>.Ok(
-            MapDto(saved, DateOnly.FromDateTime(LocalNow)),
-            "Cập nhật kế hoạch bảo trì thành công.",
-            warnings);
+        await _uow.SaveChangesAsync();
+        var res = await GetByIdAsync(keHoachId);
+        res.Message = "Cập nhật kế hoạch bảo trì định kỳ thành công.";
+        res.Warnings = warnings;
+        return res;
     }
 
     public async Task<ApiResponse<bool>> UpdateTrangThaiAsync(string keHoachId, string trangThaiMoi)
@@ -120,10 +128,7 @@ public class KeHoachService(
         if (trangThaiMoi is not (CmmsConstants.TrangThaiKeHoach.DangApDung or CmmsConstants.TrangThaiKeHoach.TamDung or CmmsConstants.TrangThaiKeHoach.NgungApDung))
             return ApiResponse<bool>.Fail("Trạng thái kế hoạch không hợp lệ.");
 
-        var kh = await db.KE_HOACH_BAO_TRI
-            .Include(k => k.ThietBi)
-            .Include(k => k.MauChecklist)
-            .FirstOrDefaultAsync(k => k.KeHoachId == keHoachId);
+        var kh = await _repo.GetPlanWithRelationsForStatusAsync(keHoachId);
         if (kh == null) return ApiResponse<bool>.Fail("Không tìm thấy kế hoạch bảo trì.");
 
         if (trangThaiMoi == CmmsConstants.TrangThaiKeHoach.DangApDung)
@@ -134,60 +139,24 @@ public class KeHoachService(
             if (kh.MauChecklist.TrangThaiHieuLuc != CmmsConstants.TrangThaiHieuLuc.DangApDung)
                 return ApiResponse<bool>.Fail("Mẫu checklist gắn với kế hoạch đã ngừng áp dụng, vui lòng cập nhật mẫu mới trước khi kích hoạt.");
 
-            bool dupActive = await db.KE_HOACH_BAO_TRI.AnyAsync(k =>
-                k.KeHoachId != keHoachId
-                && k.ThietBiId == kh.ThietBiId
-                && k.MauChecklistId == kh.MauChecklistId
-                && k.TrangThaiKeHoach == CmmsConstants.TrangThaiKeHoach.DangApDung);
-            if (dupActive)
+            if (await _repo.DuplicateActivePlanExistsAsync(keHoachId, kh.ThietBiId, kh.MauChecklistId))
                 return ApiResponse<bool>.Fail("Thiết bị này đã có một kế hoạch đang áp dụng khác cho cùng mẫu checklist.");
         }
 
-        kh.TrangThaiKeHoach = trangThaiMoi;
-        await db.SaveChangesAsync();
+        kh.ChangeStatus(trangThaiMoi);
+        await _uow.SaveChangesAsync();
         return ApiResponse<bool>.Ok(true, $"Đã chuyển kế hoạch sang trạng thái {trangThaiMoi}.");
     }
 
     public async Task<ApiResponse<List<LichSuBaoTriThietBiDto>>> GetLichSuKyAsync(string keHoachId)
     {
-        if (!await db.KE_HOACH_BAO_TRI.AnyAsync(k => k.KeHoachId == keHoachId))
+        if (!await _repo.PlanExistsAsync(keHoachId))
             return ApiResponse<List<LichSuBaoTriThietBiDto>>.Fail("Không tìm thấy kế hoạch bảo trì.");
 
-        var list = await db.LENH_BAO_TRI.AsNoTracking()
-            .Where(l => l.KeHoachId == keHoachId && l.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DaDong)
-            .OrderByDescending(l => l.ThoiDiemThucTeKetThuc)
-            .Select(l => new LichSuBaoTriThietBiDto
-            {
-                LenhBaoTriId = l.LenhBaoTriId,
-                LoaiLenh = l.LoaiLenh,
-                NoiDungCongViec = l.NoiDungCongViec,
-                ThoiDiemThucTeBatDau = l.ThoiDiemThucTeBatDau,
-                ThoiDiemThucTeKetThuc = l.ThoiDiemThucTeKetThuc,
-                TrangThaiLenh = l.TrangThaiLenh,
-                TinhTrangSauBaoTri = l.TinhTrangSauBaoTri,
-                NhanXetNghiemThu = l.NhanXetNghiemThu
-            })
-            .ToListAsync();
-
+        var list = await _repo.GetClosedPlanWorkOrdersAsync(keHoachId);
         if (list.Count > 0)
         {
-            var woIds = list.Select(x => x.LenhBaoTriId).ToList();
-            var usedParts = await db.CHI_TIET_PHIEU_XUAT.AsNoTracking()
-                .Include(c => c.PhuTung)
-                .Where(c => woIds.Contains(c.PhieuXuat.LenhBaoTriId)
-                         && c.PhieuXuat.TrangThaiPhieu == CmmsConstants.TrangThaiPhieuXuat.DaXacNhanTruTon
-                         && (c.SoLuongThucDung ?? 0) > 0)
-                .Select(c => new
-                {
-                    c.PhieuXuat.LenhBaoTriId,
-                    Label = $"{c.PhuTung.TenPhuTung} ({c.SoLuongThucDung:0.##} {c.PhuTung.DonViTinh})"
-                })
-                .ToListAsync();
-
-            var byWo = usedParts
-                .GroupBy(x => x.LenhBaoTriId)
-                .ToDictionary(g => g.Key, g => g.Select(x => x.Label).ToList());
-
+            var byWo = await _repo.GetUsedPartLabelsByWorkOrdersAsync(list.Select(x => x.LenhBaoTriId).ToList());
             foreach (var item in list)
             {
                 if (byWo.TryGetValue(item.LenhBaoTriId, out var parts))
@@ -206,17 +175,8 @@ public class KeHoachService(
         if (denNgay.DayNumber - tuNgay.DayNumber > 731)
             return ApiResponse<List<LichBaoTriDuKienItemDto>>.Fail("Khoảng thời gian dự kiến lịch tối đa là 731 ngày (2 năm).");
 
-        var q = db.KE_HOACH_BAO_TRI.AsNoTracking()
-            .Include(k => k.ThietBi).ThenInclude(t => t.NhomThietBi)
-            .Include(k => k.LenhBaoTris)
-            .Where(k => k.TrangThaiKeHoach == CmmsConstants.TrangThaiKeHoach.DangApDung
-                     && k.ThietBi.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.NgungSuDung);
-
-        if (!string.IsNullOrWhiteSpace(thietBiId)) q = q.Where(k => k.ThietBiId == thietBiId);
-        if (!string.IsNullOrWhiteSpace(nhomThietBiId)) q = q.Where(k => k.ThietBi.NhomThietBiId == nhomThietBiId);
-
-        var plans = await q.ToListAsync();
-        var shiftsByGroup = await LoadQualifiedShiftsByGroupAsync();
+        var plans = await _repo.GetActivePlansForProjectionAsync(thietBiId, nhomThietBiId);
+        var shiftsByGroup = await _repo.LoadQualifiedShiftsByGroupAsync();
         var today = DateOnly.FromDateTime(LocalNow);
         var items = new List<LichBaoTriDuKienItemDto>();
 
@@ -315,25 +275,18 @@ public class KeHoachService(
             var now = LocalNow;
             var today = DateOnly.FromDateTime(now);
 
-            var plans = await db.KE_HOACH_BAO_TRI
-                .Include(k => k.ThietBi)
-                .Include(k => k.LenhBaoTris)
-                .Where(k => k.TrangThaiKeHoach == CmmsConstants.TrangThaiKeHoach.DangApDung)
-                .ToListAsync();
-
-            var shiftsByGroup = await LoadQualifiedShiftsByGroupAsync();
-            bool hasPriority2 = await db.CAU_HINH_MUC_UU_TIEN.AnyAsync(u => u.MucUuTienId == 2);
+            var plans = await _repo.GetActivePlansForSyncAsync();
+            var shiftsByGroup = await _repo.LoadQualifiedShiftsByGroupAsync();
+            bool hasPriority2 = await _repo.PriorityExistsAsync(2);
 
             var head = $"WO-{now:yyyyMM}-";
-            var existingCodes = await db.LENH_BAO_TRI
-                .Where(l => l.LenhBaoTriId.StartsWith(head))
-                .Select(l => l.LenhBaoTriId)
-                .ToListAsync();
+            var existingCodes = await _repo.GetExistingWorkOrderCodesWithPrefixAsync(head);
 
             int nextSeq = 0;
             foreach (var id in existingCodes)
                 if (int.TryParse(id[head.Length..], out var n) && n > nextSeq) nextSeq = n;
 
+            var newOrders = new List<LENH_BAO_TRI>();
             var newIds = new List<string>();
             foreach (var kh in plans)
             {
@@ -344,7 +297,6 @@ public class KeHoachService(
                 if (today < ngaySinhLenh)
                     continue;
 
-                // 4.3.1: Đảm bảo mỗi kế hoạch chỉ tồn tại tối đa một lệnh đang mở tại cùng một thời điểm
                 bool coLenhMo = kh.LenhBaoTris.Any(l =>
                     l.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaDong
                     && l.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaHuy);
@@ -358,45 +310,43 @@ public class KeHoachService(
                 var batDau = kh.NgayDenHanTiepTheo.ToDateTime(startTime);
                 int mucUuTienId = today > kh.NgayDenHanTiepTheo && hasPriority2 ? 2 : 3;
 
-                db.LENH_BAO_TRI.Add(new LENH_BAO_TRI
-                {
-                    LenhBaoTriId = woId,
-                    ThietBiId = kh.ThietBiId,
-                    LoaiLenh = CmmsConstants.LoaiLenh.BaoTriPhongNgua,
-                    KeHoachId = kh.KeHoachId,
-                    NoiDungCongViec = $"Bảo trì định kỳ theo kế hoạch: {kh.TenKeHoach}",
-                    MucUuTienId = mucUuTienId,
-                    ThoiGianDuKienBatDau = batDau,
-                    ThoiGianDuKienKetThuc = batDau.AddMinutes(kh.ThoiGianDuKienPhut),
-                    TrangThaiLenh = CmmsConstants.TrangThaiLenh.MoiTao,
-                    NguoiTaoId = null
-                });
+                newOrders.Add(LENH_BAO_TRI.CreatePreventive(
+                    woId,
+                    kh.ThietBiId,
+                    kh.KeHoachId,
+                    $"Bảo trì định kỳ theo kế hoạch: {kh.TenKeHoach}",
+                    mucUuTienId,
+                    batDau,
+                    batDau.AddMinutes(kh.ThoiGianDuKienPhut)));
                 newIds.Add(woId);
             }
 
-            if (newIds.Count > 0)
+            if (newOrders.Count > 0)
             {
-                using var tx = await db.Database.BeginTransactionAsync();
+                await _uow.BeginTransactionAsync();
                 try
                 {
-                    await db.SaveChangesAsync();
-                    await audit.WriteAsync(
-                        actorTaiKhoanId > 0 ? actorTaiKhoanId : null,
+                    await _repo.AddWorkOrdersAsync(newOrders);
+                    await _uow.SaveChangesAsync();
+                    await _audit.WriteAsync(
+                        actorTaiKhoanId is > 0 ? actorTaiKhoanId : null,
                         CmmsConstants.LoaiThaoTacLog.PhatLenhBaoTri,
                         string.Join(", ", newIds),
-                        $"Đồng bộ kế hoạch bảo trì định kỳ, tự động sinh {newIds.Count} lệnh bảo trì mới.");
-                    await tx.CommitAsync();
+                        $"Đồng bộ tự động sinh {newIds.Count} lệnh bảo trì định kỳ đến hạn: {string.Join(", ", newIds)}.");
+                    await _uow.CommitAsync();
                 }
                 catch
                 {
-                    await tx.RollbackAsync();
+                    await _uow.RollbackAsync();
                     throw;
                 }
             }
 
-            return ApiResponse<SyncWorkOrdersResultDto>.Ok(
-                new SyncWorkOrdersResultDto { SoLenhMoiSinh = newIds.Count, DanhSachMaLenhMoi = newIds },
-                $"Đã đồng bộ kế hoạch: tự động sinh {newIds.Count} lệnh bảo trì định kỳ.");
+            return ApiResponse<SyncWorkOrdersResultDto>.Ok(new SyncWorkOrdersResultDto
+            {
+                SoLenhMoiSinh = newIds.Count,
+                DanhSachMaLenhMoi = newIds
+            }, newIds.Count > 0 ? $"Đã sinh tự động {newIds.Count} lệnh bảo trì phòng ngừa." : "Không có kế hoạch nào đến hạn cần sinh lệnh.");
         }
         finally
         {
@@ -404,18 +354,17 @@ public class KeHoachService(
         }
     }
 
-    private async Task<Dictionary<string, List<string?>>> LoadQualifiedShiftsByGroupAsync()
+    public async Task<ApiResponse<bool>> DeleteAsync(string keHoachId)
     {
-        var rows = await db.CHUYEN_MON_KTV.AsNoTracking()
-            .Include(c => c.NhanVien)
-            .Where(c => c.NhanVien.TrangThai == CmmsConstants.TrangThaiNhanVien.DangLamViec
-                     && c.NhanVien.TrangThaiSanSang != CmmsConstants.TrangThaiSanSang.NghiPhep)
-            .Select(c => new { c.NhomThietBiId, c.NhanVien.CaLamViec })
-            .ToListAsync();
+        var entity = await _repo.FindPlanAsync(keHoachId);
+        if (entity == null) return ApiResponse<bool>.Fail("Không tìm thấy kế hoạch bảo trì.");
 
-        return rows
-            .GroupBy(x => x.NhomThietBiId)
-            .ToDictionary(g => g.Key, g => g.Select(x => x.CaLamViec).ToList());
+        if (await _repo.HasAnyWorkOrderForPlanAsync(keHoachId))
+            return ApiResponse<bool>.Fail("Không thể xóa kế hoạch đã có lệnh bảo trì liên kết. Vui lòng chuyển sang NgungApDung.");
+
+        _repo.RemovePlan(entity);
+        await _uow.SaveChangesAsync();
+        return ApiResponse<bool>.Ok(true, "Đã xóa kế hoạch bảo trì.");
     }
 
     private async Task<string?> ValidateKeHoachAsync(
@@ -424,25 +373,25 @@ public class KeHoachService(
         if (string.IsNullOrWhiteSpace(req.KeHoachId) || string.IsNullOrWhiteSpace(req.TenKeHoach))
             return "Mã và tên kế hoạch không được để trống.";
         var khId = req.KeHoachId.Trim();
-        if (isCreate && await db.KE_HOACH_BAO_TRI.AnyAsync(k => k.KeHoachId == khId))
+        if (isCreate && await _repo.PlanExistsAsync(khId))
             return $"Mã kế hoạch '{khId}' đã tồn tại.";
 
         if (req.TrangThaiKeHoach is not (CmmsConstants.TrangThaiKeHoach.DangApDung or CmmsConstants.TrangThaiKeHoach.TamDung or CmmsConstants.TrangThaiKeHoach.NgungApDung))
             return "Trạng thái kế hoạch không hợp lệ.";
 
-        var tb = await db.THIET_BI.FindAsync(req.ThietBiId);
-        if (tb == null || tb.TrangThaiVanHanh == CmmsConstants.TrangThaiThietBi.NgungSuDung)
+        var tbInfo = await _repo.GetEquipmentPlanInfoAsync(req.ThietBiId);
+        if (!tbInfo.Exists || tbInfo.TrangThaiVanHanh == CmmsConstants.TrangThaiThietBi.NgungSuDung)
             return "Thiết bị không tồn tại hoặc đã ngừng sử dụng.";
 
-        var mau = await db.MAU_CHECKLIST.FindAsync(req.MauChecklistId);
+        var mau = await _repo.FindChecklistTemplateAsync(req.MauChecklistId);
         if (mau == null)
             return "Mẫu checklist không tồn tại.";
         if (mau.TrangThaiHieuLuc != CmmsConstants.TrangThaiHieuLuc.DangApDung
             && (isCreate || existing?.MauChecklistId != req.MauChecklistId || req.TrangThaiKeHoach == CmmsConstants.TrangThaiKeHoach.DangApDung))
             return "Mẫu checklist đã ngừng áp dụng, vui lòng chọn mẫu đang hiệu lực.";
 
-        if (mau.NhomThietBiId != tb.NhomThietBiId)
-            return $"Mẫu checklist '{mau.TenMau}' thuộc nhóm '{mau.NhomThietBiId}', không khớp với nhóm của thiết bị ('{tb.NhomThietBiId}').";
+        if (mau.NhomThietBiId != tbInfo.NhomThietBiId)
+            return $"Mẫu checklist '{mau.TenMau}' thuộc nhóm '{mau.NhomThietBiId}', không khớp với nhóm của thiết bị ('{tbInfo.NhomThietBiId}').";
 
         if (req.DonViChuKy is not (CmmsConstants.DonViChuKy.Ngay or CmmsConstants.DonViChuKy.Tuan
             or CmmsConstants.DonViChuKy.Thang or CmmsConstants.DonViChuKy.Quy or CmmsConstants.DonViChuKy.Nam))
@@ -481,30 +430,18 @@ public class KeHoachService(
             }
         }
 
-        if (req.TrangThaiKeHoach == CmmsConstants.TrangThaiKeHoach.DangApDung)
+        if (req.TrangThaiKeHoach == CmmsConstants.TrangThaiKeHoach.DangApDung
+            && await _repo.DuplicateActivePlanExistsAsync(khId, req.ThietBiId, req.MauChecklistId))
         {
-            bool dupActive = await db.KE_HOACH_BAO_TRI.AnyAsync(k =>
-                k.KeHoachId != khId
-                && k.ThietBiId == req.ThietBiId
-                && k.MauChecklistId == req.MauChecklistId
-                && k.TrangThaiKeHoach == CmmsConstants.TrangThaiKeHoach.DangApDung);
-            if (dupActive)
-                return $"Thiết bị '{req.ThietBiId}' đã có một kế hoạch đang áp dụng khác sử dụng mẫu checklist '{req.MauChecklistId}'.";
+            return $"Thiết bị '{req.ThietBiId}' đã có một kế hoạch đang áp dụng khác sử dụng mẫu checklist '{req.MauChecklistId}'.";
         }
 
-        if (estDays > tb.ChuKyBaoTriKhuyenNghiNgay)
-            warnings.Add($"Cảnh báo: Chu kỳ kế hoạch (~{estDays} ngày) dài hơn chu kỳ bảo trì khuyến nghị của thiết bị ({tb.ChuKyBaoTriKhuyenNghiNgay} ngày).");
+        if (estDays > tbInfo.ChuKyKhuyenNghiNgay)
+            warnings.Add($"Cảnh báo: Chu kỳ kế hoạch (~{estDays} ngày) dài hơn chu kỳ bảo trì khuyến nghị của thiết bị ({tbInfo.ChuKyKhuyenNghiNgay} ngày).");
 
         return null;
     }
 
-    /// <summary>
-    /// Tính ngày đến hạn tiếp theo hợp lệ (nguồn sự thật duy nhất, không nhận giá trị nhập tay):
-    /// - Kế hoạch mới: kỳ đầu tiên = ngày bắt đầu áp dụng.
-    /// - Đã có ngày hoàn thành gần nhất và đổi chu kỳ/ngày bắt đầu: = ngày hoàn thành gần nhất + chu kỳ mới (không sớm hơn ngày bắt đầu).
-    /// - Chưa từng thực hiện và đổi ngày bắt đầu: = ngày bắt đầu mới.
-    /// - Còn lại: giữ nguyên ngày đến hạn hệ thống đã tính khi đóng lệnh kỳ trước.
-    /// </summary>
     internal static DateOnly ComputeExpectedNextDue(KeHoachUpsertReq req, KE_HOACH_BAO_TRI? existing)
     {
         if (existing == null) return req.NgayBatDauApDung;
@@ -536,7 +473,6 @@ public class KeHoachService(
             .OrderByDescending(l => l.ThoiGianDuKienBatDau)
             .FirstOrDefault();
 
-        // 4.2.2: Phân biệt quá hạn chưa có lệnh vs đang có lệnh (đối chiếu theo mốc dự kiến mới nhất của lệnh mở)
         DateOnly mocHan = openWo != null
             ? DateOnly.FromDateTime(openWo.ThoiGianDuKienKetThuc)
             : k.NgayDenHanTiepTheo;

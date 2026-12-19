@@ -1,4 +1,5 @@
 using CMMS.Backend.Entities;
+using CMMS.Backend.Helpers;
 using CMMS.Backend.Services.Contracts;
 using CMMS.Backend.Services.Events;
 using CMMS.Shared.Enums;
@@ -180,8 +181,12 @@ public sealed class WorkOrderLifecycleCrossModuleHandler(
             if (plan != null)
             {
                 var doneDate = DateOnly.FromDateTime(ev.OccurredOn);
-                var nextDue = MaintenanceScheduleHelper.AdvanceNextDueDate(
-                    doneDate, plan.DonViChuKy, plan.GiaTriChuKy);
+                var nextDue = MaintenanceScheduleHelper.CalculateNextDueDateAfterCompletion(
+                    plan.NgayDenHanTiepTheo,
+                    doneDate,
+                    plan.DonViChuKy,
+                    plan.GiaTriChuKy,
+                    plan.NgayBatDauApDung);
                 plan.RecordWorkOrderClosed(doneDate, nextDue);
             }
         }
@@ -198,4 +203,20 @@ public sealed class WorkOrderLifecycleCrossModuleHandler(
                 req.TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.DaPheDuyet;
         }
     }
+}
+
+/// <summary>
+/// EventBus gọn dùng cho các test tích hợp khởi tạo Service trực tiếp không qua DI container.
+/// </summary>
+public sealed class DirectDomainEventBus(WorkOrderLifecycleCrossModuleHandler handler) : IDomainEventBus
+{
+    public Task PublishAsync<TEvent>(TEvent domainEvent, CancellationToken ct = default)
+        where TEvent : IDomainEvent
+        => domainEvent switch
+        {
+            WorkOrderStartedEvent started => handler.HandleAsync(started, ct),
+            WorkOrderClosedEvent closed => handler.HandleAsync(closed, ct),
+            WorkOrderCancelledEvent cancelled => handler.HandleAsync(cancelled, ct),
+            _ => Task.CompletedTask
+        };
 }

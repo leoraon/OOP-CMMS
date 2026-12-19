@@ -275,6 +275,15 @@ public class LENH_BAO_TRI : CmmsDocumentBase
         }
     }
 
+    public void RevertToCreatedIfNoActiveAssignments()
+    {
+        if (TrangThaiLenh == CmmsConstants.TrangThaiLenh.DaPhanCong
+            && !_phanCongKtvs.Any(p => p.TrangThaiPhanCong != CmmsConstants.TrangThaiPhanCong.HuyDieuChuyen))
+        {
+            TrangThaiLenh = CmmsConstants.TrangThaiLenh.MoiTao;
+        }
+    }
+
     /// <summary>
     /// Cho phép khởi tạo chính xác trạng thái phục vụ bộ test tích hợp lịch sử/audit mà không phá invariant bên ngoài.
     /// </summary>

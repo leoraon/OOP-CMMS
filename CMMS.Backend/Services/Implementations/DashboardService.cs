@@ -1,105 +1,100 @@
 using CMMS.Backend.Entities;
+using CMMS.Backend.Repositories.Adapters;
+using CMMS.Backend.Repositories.Implementations;
+using CMMS.Backend.Repositories.Interfaces;
+using CMMS.Backend.Services.Contracts;
 using CMMS.Backend.Services.Interfaces;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CMMS.Backend.Services.Implementations;
 
-public class DashboardService(CmmsDbContext db, TimeProvider? timeProvider = null) : IDashboardService
+public class DashboardService : IDashboardService
 {
-    private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
+    private readonly IDashboardQueryRepository _repo;
+    private readonly IEquipmentPort _equipmentPort;
+    private readonly TimeProvider _timeProvider;
+
+    [ActivatorUtilitiesConstructor]
+    public DashboardService(
+        IDashboardQueryRepository repo,
+        IEquipmentPort equipmentPort,
+        TimeProvider? timeProvider = null)
+    {
+        _repo = repo;
+        _equipmentPort = equipmentPort;
+        _timeProvider = timeProvider ?? TimeProvider.System;
+    }
+
+    public DashboardService(CmmsDbContext db, TimeProvider? timeProvider = null)
+        : this(new EfDashboardQueryRepository(db), new EfEquipmentPort(db), timeProvider) { }
 
     public async Task<ApiResponse<DashboardSummaryDto>> GetSummaryAsync()
     {
         var now = _timeProvider.GetLocalNow().DateTime;
-        var today = DateOnly.FromDateTime(now.Date);
-        var dauThang = new DateTime(now.Year, now.Month, 1);
-        var dauThangSau = dauThang.AddMonths(1);
+        var today = DateOnly.FromDateTime(now);
+        var monthStart = new DateTime(now.Year, now.Month, 1);
 
-        var allDevices = await db.THIET_BI.AsNoTracking()
-            .Include(t => t.ThietBiCha)
-            .Include(t => t.NhomThietBi)
-            .Include(t => t.ViTriLapDat)
-            .Include(t => t.BoPhanQuanLy)
-            .ToListAsync();
+        var fleet = await _equipmentPort.GetFleetSummaryAsync();
+        var equipments = await _repo.GetAllEquipmentsWithRelationsAsync();
+        var wos = await _repo.GetAllWorkOrdersInRangeOrOpenAsync(monthStart);
 
-        var activeDevices = allDevices.Where(t => t.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.NgungSuDung).ToList();
-        var activeDeviceIds = activeDevices.Select(t => t.ThietBiId).ToHashSet();
-
-        var maintainedRaw = await db.LENH_BAO_TRI.AsNoTracking()
-            .Where(l => l.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DaDong
-                     && (l.ThoiDiemThucTeKetThuc ?? l.ThoiGianDuKienKetThuc) >= dauThang
-                     && (l.ThoiDiemThucTeKetThuc ?? l.ThoiGianDuKienKetThuc) < dauThangSau)
-            .Select(l => l.ThietBiId)
-            .Distinct()
-            .ToListAsync();
-        var maintainedDeviceIds = maintainedRaw.Where(id => activeDeviceIds.Contains(id)).ToHashSet();
-
-        var allOrders = await db.LENH_BAO_TRI.AsNoTracking()
-            .Select(l => l.TrangThaiLenh)
-            .ToListAsync();
-
-        var coCauLenh = allOrders
-            .GroupBy(s => s)
+        var coCauLenh = wos
+            .GroupBy(w => w.TrangThaiLenh)
             .Select(g => new TrangThaiCountDto { TrangThai = g.Key, SoLuong = g.Count() })
-            .OrderBy(x => x.TrangThai)
+            .OrderByDescending(x => x.SoLuong)
             .ToList();
 
-        var incidentsThisMonth = await db.BAO_CAO_SU_CO.AsNoTracking()
-            .Where(b => b.CoDungMay && b.ThoiDiemXayRa.HasValue && b.ThoiDiemKhoiPhuc.HasValue
-                     && b.LenhBaoTri.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaHuy
-                     && b.ThoiDiemXayRa.Value >= dauThang
-                     && b.ThoiDiemXayRa.Value < dauThangSau)
-            .Select(b => new { Start = b.ThoiDiemXayRa!.Value, End = b.ThoiDiemKhoiPhuc!.Value })
-            .ToListAsync();
+        var pendingRequests = await _repo.GetPendingRequestsWithDetailsAsync();
+        var overdueRequestsRaw = pendingRequests
+            .Where(y => y.HanPhanHoi < now)
+            .OrderBy(y => y.HanPhanHoi)
+            .ToList();
 
-        double totalDowntime = Math.Round(incidentsThisMonth.Sum(x => Math.Max(0, (x.End - x.Start).TotalHours)), 2);
-
-        var keHoachs = await db.KE_HOACH_BAO_TRI.AsNoTracking()
-            .Include(k => k.ThietBi)
-            .Include(k => k.MauChecklist)
-            .Include(k => k.LenhBaoTris)
-            .Where(k => k.TrangThaiKeHoach == CmmsConstants.TrangThaiKeHoach.DangApDung
-                     && k.ThietBi.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.NgungSuDung)
-            .ToListAsync();
-
-        var overduePlans = keHoachs
+        var activePlans = await _repo.GetActivePlansWithDetailsAsync();
+        var overduePlans = activePlans
             .Select(k => KeHoachService.MapDto(k, today))
-            .Where(k => k.TrangThaiHan is "QuaHan_ChuaCoLenh" or "QuaHan_DangCoLenh")
+            .Where(dto => dto.TrangThaiHan is "QuaHan_DangCoLenh" or "QuaHan_ChuaCoLenh")
+            .OrderBy(dto => dto.MocHanMoiNhat)
             .ToList();
 
-        var overdueRequestsRaw = await db.YEU_CAU_BAO_TRI.AsNoTracking()
-            .Include(y => y.ThietBi)
-            .Include(y => y.NguoiBao)
-            .Include(y => y.MucUuTienDeXuat)
-            .Include(y => y.MucUuTienChinhThuc)
-            .Include(y => y.MaLoi)
-            .Include(y => y.NguoiDuyet)
-            .Where(y => y.TrangThaiYeuCau == CmmsConstants.TrangThaiYeuCau.ChoTiepNhan && y.HanPhanHoi < now)
-            .OrderBy(y => y.MucUuTienDeXuat.ThuTuUuTien)
-            .ThenBy(y => y.HanPhanHoi)
-            .ToListAsync();
-
-        var parts = await db.PHU_TUNG.AsNoTracking().ToListAsync();
+        var parts = await _repo.GetAllPartsAsync();
         var lowStockParts = parts
-            .Where(p => p.SoLuongTonHienCo <= p.MucTonToiThieu)
             .Select(KhoService.MapPhuTungDto)
-            .OrderBy(p => p.SoLuongTonHienCo)
+            .Where(p => p.IsDuoiMucToiThieu)
+            .OrderBy(p => p.TonKhoKhaDung)
             .ToList();
 
-        var stoppedMachines = allDevices
-            .Where(t => t.TrangThaiVanHanh == CmmsConstants.TrangThaiThietBi.DungDoSuCo)
+        var downtimeReports = await _repo.GetStoppedDowntimeReportsAsync(monthStart, now);
+        double totalDowntime = Math.Round(downtimeReports.Sum(b =>
+            b.CoDungMay && b.ThoiDiemXayRa.HasValue && b.ThoiDiemKhoiPhuc.HasValue
+                ? Math.Max(0, (b.ThoiDiemKhoiPhuc.Value - b.ThoiDiemXayRa.Value).TotalHours)
+                : 0), 2);
+
+        var maintainedDeviceIds = wos
+            .Where(w => w.ThoiGianDuKienBatDau >= monthStart && w.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaHuy)
+            .Select(w => w.ThietBiId)
+            .Distinct()
+            .ToHashSet();
+
+        var stoppedMachines = equipments
+            .Where(e => e.TrangThaiVanHanh == CmmsConstants.TrangThaiThietBi.DungDoSuCo)
+            .OrderBy(e => e.ThietBiId)
             .Select(ThietBiService.MapDto)
+            .ToList();
+
+        var activeDevices = equipments
+            .Where(e => e.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.NgungSuDung)
             .ToList();
 
         return ApiResponse<DashboardSummaryDto>.Ok(new DashboardSummaryDto
         {
-            TongSoThietBi = allDevices.Count,
-            SoMayDaBaoTriTrongThang = maintainedDeviceIds.Count,
-            SoMayChuaBaoTriTrongThang = Math.Max(0, activeDevices.Count - maintainedDeviceIds.Count),
+            SoMayDaBaoTriTrongThang = activeDevices.Count(e => maintainedDeviceIds.Contains(e.ThietBiId)),
+            SoMayChuaBaoTriTrongThang = activeDevices.Count(e => !maintainedDeviceIds.Contains(e.ThietBiId)),
             SoMayQuaHanPM = overduePlans.Select(k => k.ThietBiId).Distinct().Count(),
+            TongSoThietBi = fleet.TongThietBi,
             TongPhuTung = parts.Count,
             SoPhuTungDuoiToiThieu = lowStockParts.Count,
             TongGioDungMayTrongThang = totalDowntime,
