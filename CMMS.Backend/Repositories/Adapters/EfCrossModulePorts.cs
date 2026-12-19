@@ -180,9 +180,9 @@ public sealed class WorkOrderLifecycleCrossModuleHandler(
             if (plan != null)
             {
                 var doneDate = DateOnly.FromDateTime(ev.OccurredOn);
-                plan.NgayHoanThanhGanNhat = doneDate;
-                plan.NgayDenHanTiepTheo = MaintenanceScheduleHelper.AdvanceNextDueDate(
+                var nextDue = MaintenanceScheduleHelper.AdvanceNextDueDate(
                     doneDate, plan.DonViChuKy, plan.GiaTriChuKy);
+                plan.RecordWorkOrderClosed(doneDate, nextDue);
             }
         }
     }

@@ -551,6 +551,28 @@ public class CmmsDbContext(DbContextOptions<CmmsDbContext> options) : DbContext(
             e.HasOne(x => x.PhieuXuat).WithMany(p => p.ChiTiets).HasForeignKey(x => x.PhieuXuatId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.PhuTung).WithMany(p => p.ChiTietPhieuXuats).HasForeignKey(x => x.PhuTungId).OnDelete(DeleteBehavior.Restrict);
         });
+
+        // Backing-field binding cho các Rich Domain Collections của TV2
+        modelBuilder.Entity<VAI_TRO>(e =>
+        {
+            e.Navigation(x => x.VAI_TRO_QUYEN).HasField("_vaiTroQuyens").UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.Navigation(x => x.TAI_KHOAN).HasField("_taiKhoans").UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+        modelBuilder.Entity<TAI_KHOAN>().Navigation(x => x.NhatKys).UsePropertyAccessMode(PropertyAccessMode.Field);
+        modelBuilder.Entity<NHAN_VIEN>().Navigation(x => x.ChuyenMonKtvs).UsePropertyAccessMode(PropertyAccessMode.Field);
+        modelBuilder.Entity<MAU_CHECKLIST>(e =>
+        {
+            e.Navigation(x => x.HangMucs).UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.Navigation(x => x.KeHoachs).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+        modelBuilder.Entity<HANG_MUC_CHECKLIST>().Navigation(x => x.KetQuas).UsePropertyAccessMode(PropertyAccessMode.Field);
+        modelBuilder.Entity<KE_HOACH_BAO_TRI>().Navigation(x => x.LenhBaoTris).UsePropertyAccessMode(PropertyAccessMode.Field);
+        modelBuilder.Entity<LENH_BAO_TRI>(e =>
+        {
+            e.Navigation(x => x.PhanCongKtvs).UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.Navigation(x => x.KetQuaChecklists).UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.Navigation(x => x.PhieuDuTruXuatDungs).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
