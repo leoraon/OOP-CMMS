@@ -182,6 +182,7 @@ public class BaoCaoSuCoDto
     public string BienPhapKhacPhuc { get; set; } = string.Empty;
     public string NguoiLapBaoCaoId { get; set; } = string.Empty;
     public string TenNguoiLap { get; set; } = string.Empty;
+    public bool LaBaiHocTieuBieu { get; set; }
 }
 
 public class BaoCaoSuCoUpsertReq

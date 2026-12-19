@@ -271,6 +271,12 @@ public sealed class EfLenhBaoTriRepository(CmmsDbContext db) : ILenhBaoTriReposi
     public Task<bool> HasIncidentReportAsync(string lenhBaoTriId)
         => db.BAO_CAO_SU_CO.AnyAsync(b => b.LenhBaoTriId == lenhBaoTriId);
 
+    public Task<bool> IsTypicalLessonAsync(long baoCaoSuCoId)
+        => db.BAO_CAO_SU_CO.AsNoTracking()
+            .Where(b => b.BaoCaoSuCoId == baoCaoSuCoId)
+            .Select(b => EF.Property<bool>(b, "LaBaiHocTieuBieu"))
+            .FirstOrDefaultAsync();
+
     public void AttachIncidentReport(LENH_BAO_TRI wo, BAO_CAO_SU_CO report)
         => db.BAO_CAO_SU_CO.Add(report);
 }

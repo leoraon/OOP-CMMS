@@ -54,11 +54,15 @@ import {
   ThunderboltOutlined,
   StopOutlined,
   EyeOutlined,
+  StarFilled,
+  StarOutlined,
+  BulbOutlined,
 } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
 import { maintenanceApi } from '../../api/maintenanceApi';
 import { equipmentApi } from '../../api/equipmentApi';
 import { catalogApi } from '../../api/catalogApi';
+import { knowledgeApi } from '../../api/knowledgeApi';
 import { useAuthStore } from '../../store/authStore';
 import {
   DonViChuKyLabelMap,
@@ -85,8 +89,16 @@ import {
   MauChecklistDto,
   MucUuTienDto,
   NhanVienCatalogDto,
+  NhomThietBiDto,
   PhuTungDto,
 } from '../../types/catalog';
+import {
+  FaultCodeDetailDto,
+  FaultCodeProposeReq,
+  KnowledgeArticleDto,
+  NguonGocMaLoiLabelMap,
+  PhanHeKyThuatLabelMap,
+} from '../../types/knowledge';
 import {
   DinhMucLinhKienDto,
   KeHoachBaoTriDto,
@@ -131,6 +143,17 @@ export const MaintenanceView: React.FC = () => {
   );
   const canDeclareParts = hasPermission(MaQuyen.MATERIAL_DECLARE);
   const canApproveOverdraft = hasPermission(MaQuyen.STOCK_ADJUST_APPROVE);
+  const canProposeFault = hasPermission(
+    MaQuyen.INCIDENT_REPORT_CREATE,
+    MaQuyen.WO_EXECUTE,
+    MaQuyen.DEVICE_MANAGE,
+    MaQuyen.REQUEST_APPROVE
+  );
+  const canToggleTypical = hasPermission(
+    MaQuyen.WO_CREATE_DISPATCH,
+    MaQuyen.REPORT_MAINTENANCE_VIEW,
+    MaQuyen.REPORT_VIEW_ALL
+  );
 
   const canViewRequestsTab = hasPermission(
     MaQuyen.REQUEST_CREATE,
@@ -190,6 +213,8 @@ export const MaintenanceView: React.FC = () => {
   const [devices, setDevices] = useState<ThietBiListDto[]>([]);
   const [slas, setSlas] = useState<MucUuTienDto[]>([]);
   const [maLois, setMaLois] = useState<MaLoiDto[]>([]);
+  const [approvedFaultCodes, setApprovedFaultCodes] = useState<FaultCodeDetailDto[]>([]);
+  const [nhomThietBis, setNhomThietBis] = useState<NhomThietBiDto[]>([]);
   const [checklistTemplates, setChecklistTemplates] = useState<MauChecklistDto[]>([]);
   const [ktvList, setKtvList] = useState<ChuyenMonKtvDto[]>([]);
   const [staffList, setStaffList] = useState<NhanVienCatalogDto[]>([]);
@@ -397,10 +422,20 @@ export const MaintenanceView: React.FC = () => {
 
   // Báo cáo xử lý sự cố & tính thời gian dừng máy (4.4.3)
   const [incForm] = Form.useForm();
+  const incSelectedFaultWatch = Form.useWatch('maLoiChinhThucId', incForm) as
+    | string
+    | undefined;
   const [incCoDungMay, setIncCoDungMay] = useState<boolean>(true);
   const [incStartTime, setIncStartTime] = useState<Dayjs | null>(null);
   const [incEndTime, setIncEndTime] = useState<Dayjs | null>(null);
   const [incSaving, setIncSaving] = useState<boolean>(false);
+  const [kbSuggestQuery, setKbSuggestQuery] = useState<string>('');
+  const [kbSuggestItems, setKbSuggestItems] = useState<KnowledgeArticleDto[]>([]);
+  const [kbSuggestLoading, setKbSuggestLoading] = useState<boolean>(false);
+  const [proposeFaultOpen, setProposeFaultOpen] = useState<boolean>(false);
+  const [proposeFaultSubmitting, setProposeFaultSubmitting] = useState<boolean>(false);
+  const [proposeFaultForm] = Form.useForm<FaultCodeProposeReq>();
+  const [typicalToggling, setTypicalToggling] = useState<boolean>(false);
 
   // Lập phiếu dự trù phụ tùng theo lệnh (4.3.4) & Khai báo thực dùng (4.4.4)
   const [partPlanRows, setPartPlanRows] = useState<
@@ -439,30 +474,37 @@ export const MaintenanceView: React.FC = () => {
       }
 
       if (isTechnicianOnly) {
-        const [tbRes, slaRes, mlRes, ckRes, ptRes] = await Promise.all([
+        const [tbRes, slaRes, mlRes, ckRes, ptRes, approvedRes, nhomRes] = await Promise.all([
           equipmentApi.search(),
           catalogApi.getMucUuTiens(),
           catalogApi.getMaLois(),
           catalogApi.getMauChecklists(),
           catalogApi.getPhuTungs(),
+          knowledgeApi.searchFaultCodes({ trangThaiDuyet: 'DaDuyet' }),
+          catalogApi.getNhomThietBis(),
         ]);
         if (tbRes.success && tbRes.data) setDevices(tbRes.data);
         if (slaRes.success && slaRes.data) setSlas(slaRes.data);
         if (mlRes.success && mlRes.data) setMaLois(mlRes.data);
         if (ckRes.success && ckRes.data) setChecklistTemplates(ckRes.data);
         if (ptRes.success && ptRes.data) setSpareParts(ptRes.data);
+        if (approvedRes.success && approvedRes.data) setApprovedFaultCodes(approvedRes.data);
+        if (nhomRes.success && nhomRes.data) setNhomThietBis(nhomRes.data);
         return;
       }
 
-      const [tbRes, slaRes, mlRes, ckRes, ktvRes, nvRes, ptRes] = await Promise.all([
-        equipmentApi.search(),
-        catalogApi.getMucUuTiens(),
-        catalogApi.getMaLois(),
-        catalogApi.getMauChecklists(),
-        catalogApi.getHoSoKtv(),
-        catalogApi.getNhanViens(),
-        catalogApi.getPhuTungs(),
-      ]);
+      const [tbRes, slaRes, mlRes, ckRes, ktvRes, nvRes, ptRes, approvedRes, nhomRes] =
+        await Promise.all([
+          equipmentApi.search(),
+          catalogApi.getMucUuTiens(),
+          catalogApi.getMaLois(),
+          catalogApi.getMauChecklists(),
+          catalogApi.getHoSoKtv(),
+          catalogApi.getNhanViens(),
+          catalogApi.getPhuTungs(),
+          knowledgeApi.searchFaultCodes({ trangThaiDuyet: 'DaDuyet' }),
+          catalogApi.getNhomThietBis(),
+        ]);
       if (tbRes.success && tbRes.data) setDevices(tbRes.data);
       if (slaRes.success && slaRes.data) setSlas(slaRes.data);
       if (mlRes.success && mlRes.data) setMaLois(mlRes.data);
@@ -470,6 +512,8 @@ export const MaintenanceView: React.FC = () => {
       if (ktvRes.success && ktvRes.data) setKtvList(ktvRes.data);
       if (nvRes.success && nvRes.data) setStaffList(nvRes.data);
       if (ptRes.success && ptRes.data) setSpareParts(ptRes.data);
+      if (approvedRes.success && approvedRes.data) setApprovedFaultCodes(approvedRes.data);
+      if (nhomRes.success && nhomRes.data) setNhomThietBis(nhomRes.data);
     } catch (err) {
       console.error('Lỗi tải danh mục dùng chung cho Vận hành bảo trì:', err);
     }
@@ -1439,6 +1483,17 @@ export const MaintenanceView: React.FC = () => {
             nguyenNhanGocRe: bc?.nguyenNhanGocRe || '',
             bienPhapKhacPhuc: bc?.bienPhapKhacPhuc || '',
           });
+          setKbSuggestQuery(w.noiDungCongViec || '');
+          knowledgeApi
+            .searchKnowledgeBase({ keyword: w.noiDungCongViec || undefined })
+            .then((kbRes) => {
+              if (kbRes.success && kbRes.data) {
+                setKbSuggestItems(kbRes.data.items.slice(0, 3));
+              }
+            })
+            .catch(() => {
+              setKbSuggestItems([]);
+            });
         }
 
         // Khởi tạo form Nghiệm thu bàn giao BM-06
@@ -1749,6 +1804,79 @@ export const MaintenanceView: React.FC = () => {
       message.error(err.response?.data?.message || 'Lỗi khi lưu báo cáo sự cố.');
     } finally {
       setIncSaving(false);
+    }
+  };
+
+  const handleSearchKbSuggestions = async (overrideQuery?: string) => {
+    const q = overrideQuery !== undefined ? overrideQuery : kbSuggestQuery;
+    setKbSuggestLoading(true);
+    try {
+      const res = await knowledgeApi.searchKnowledgeBase({
+        keyword: q.trim() || undefined,
+      });
+      if (res.success && res.data) {
+        setKbSuggestItems(res.data.items.slice(0, 4));
+      } else {
+        setKbSuggestItems([]);
+      }
+    } catch {
+      setKbSuggestItems([]);
+    } finally {
+      setKbSuggestLoading(false);
+    }
+  };
+
+  const handleToggleTypicalLessonOnWo = async () => {
+    if (!woDetail?.baoCaoSuCo) return;
+    const nextVal = !woDetail.baoCaoSuCo.laBaiHocTieuBieu;
+    setTypicalToggling(true);
+    try {
+      const res = await knowledgeApi.toggleTypicalLesson(
+        woDetail.baoCaoSuCo.baoCaoSuCoId,
+        nextVal
+      );
+      if (res.success) {
+        message.success(
+          res.message ||
+            (nextVal
+              ? 'Đã gắn báo cáo sự cố vào Kho Bài học tiêu biểu.'
+              : 'Đã gỡ khỏi danh mục Bài học tiêu biểu.')
+        );
+        await refreshWoDetail(woDetail.lenhBaoTriId);
+      } else {
+        message.error(res.message || 'Không thể cập nhật bài học tiêu biểu.');
+      }
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Lỗi khi cập nhật bài học tiêu biểu.');
+    } finally {
+      setTypicalToggling(false);
+    }
+  };
+
+  const handleSubmitProposeFaultFromWo = async (values: FaultCodeProposeReq) => {
+    setProposeFaultSubmitting(true);
+    try {
+      const res = await knowledgeApi.proposeFaultCode({
+        ...values,
+        maLoiId: values.maLoiId?.trim() || undefined,
+        tenLoaiSuCo: values.tenLoaiSuCo.trim(),
+        moTaDauHieu: values.moTaDauHieu.trim(),
+        huongDanXuLyNhanh: values.huongDanXuLyNhanh?.trim() || undefined,
+        bienPhapPhongNguaChuan: values.bienPhapPhongNguaChuan?.trim() || undefined,
+      });
+      if (res.success && res.data) {
+        message.info(
+          `Đã gửi đề xuất mã lỗi ${res.data.maLoiId} (Chờ Trưởng bộ phận duyệt tại Kho tri thức & Mã lỗi trước khi chọn chính thức).`,
+          6
+        );
+        setProposeFaultOpen(false);
+      } else {
+        message.error(res.message || 'Không thể gửi đề xuất mã lỗi mới.');
+      }
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Lỗi khi đề xuất mã lỗi mới.');
+    } finally {
+      setProposeFaultSubmitting(false);
     }
   };
 
@@ -3704,10 +3832,15 @@ export const MaintenanceView: React.FC = () => {
                             value: '',
                             label: '-- Chưa xác định (Chờ KTV kiểm tra thực tế) --',
                           },
-                          ...maLois.map((m) => ({
-                            value: m.maLoiId,
-                            label: `${m.maLoiId} — ${m.tenLoaiSuCo}`,
-                          })),
+                          ...(approvedFaultCodes.length > 0
+                            ? approvedFaultCodes.map((m) => ({
+                                value: m.maLoiId,
+                                label: `${m.maLoiId} — ${m.tenLoaiSuCo}`,
+                              }))
+                            : maLois.map((m) => ({
+                                value: m.maLoiId,
+                                label: `${m.maLoiId} — ${m.tenLoaiSuCo}`,
+                              }))),
                         ]}
                       />
                     </Form.Item>
@@ -4895,6 +5028,178 @@ export const MaintenanceView: React.FC = () => {
                       </Space>
                     ) : (
                       // KHU VỰC LẬP BÁO CÁO XỬ LÝ SỰ CỐ & TÍNH THỜI GIAN DỪNG MÁY (4.4.3)
+                      <Space direction="vertical" size={12} style={{ width: '100%' }}>
+                        {woDetail.trangThaiLenh === 'DaDong' && woDetail.baoCaoSuCo && (
+                          <Card
+                            size="small"
+                            style={{
+                              borderRadius: 8,
+                              borderColor: woDetail.baoCaoSuCo.laBaiHocTieuBieu
+                                ? '#f59e0b'
+                                : '#99f6e4',
+                              background: woDetail.baoCaoSuCo.laBaiHocTieuBieu
+                                ? '#fffbeb'
+                                : '#f0fdfa',
+                            }}
+                          >
+                            <Row gutter={12} align="middle" justify="space-between">
+                              <Col xs={24} sm={16}>
+                                <Space>
+                                  {woDetail.baoCaoSuCo.laBaiHocTieuBieu ? (
+                                    <StarFilled style={{ color: '#d97706', fontSize: 18 }} />
+                                  ) : (
+                                    <BulbOutlined style={{ color: '#0f766e', fontSize: 18 }} />
+                                  )}
+                                  <div>
+                                    <Text strong>
+                                      {woDetail.baoCaoSuCo.laBaiHocTieuBieu
+                                        ? 'Hồ sơ này đã được gắn làm Bài học tiêu biểu trong Kho Tri thức'
+                                        : 'Hồ sơ đã đóng lệnh — Có thể lưu làm Bài học tiêu biểu (QT-11)'}
+                                    </Text>
+                                    <div style={{ fontSize: 12, color: '#475569' }}>
+                                      Kinh nghiệm thực tế từ ca sửa chữa đã đóng sẽ giúp KTV khác tra cứu nhanh khi gặp triệu chứng tương tự.
+                                    </div>
+                                  </div>
+                                </Space>
+                              </Col>
+                              {canToggleTypical && (
+                                <Col xs={24} sm={8} style={{ textAlign: 'right' }}>
+                                  <Button
+                                    type={
+                                      woDetail.baoCaoSuCo.laBaiHocTieuBieu ? 'primary' : 'default'
+                                    }
+                                    loading={typicalToggling}
+                                    icon={
+                                      woDetail.baoCaoSuCo.laBaiHocTieuBieu ? (
+                                        <StarFilled />
+                                      ) : (
+                                        <StarOutlined />
+                                      )
+                                    }
+                                    style={
+                                      woDetail.baoCaoSuCo.laBaiHocTieuBieu
+                                        ? {
+                                            backgroundColor: '#d97706',
+                                            borderColor: '#d97706',
+                                          }
+                                        : undefined
+                                    }
+                                    onClick={handleToggleTypicalLessonOnWo}
+                                  >
+                                    {woDetail.baoCaoSuCo.laBaiHocTieuBieu
+                                      ? 'Bỏ gắn Tiêu biểu'
+                                      : 'Gắn Bài học tiêu biểu'}
+                                  </Button>
+                                </Col>
+                              )}
+                            </Row>
+                          </Card>
+                        )}
+
+                        <Card
+                          size="small"
+                          title={
+                            <Space>
+                              <BulbOutlined style={{ color: '#008080' }} />
+                              <span>Tra cứu nhanh Kho Tri thức &amp; Ca sự cố tương tự đã đóng</span>
+                            </Space>
+                          }
+                          extra={
+                            canProposeFault &&
+                            !['DaNghiemThu', 'DaDong', 'DaHuy'].includes(
+                              woDetail.trangThaiLenh
+                            ) && (
+                              <Button
+                                size="small"
+                                icon={<PlusOutlined />}
+                                onClick={() => {
+                                  proposeFaultForm.resetFields();
+                                  proposeFaultForm.setFieldsValue({
+                                    phanHeKyThuat: 'CoKhi',
+                                    nguonGocMaLoi: 'ThucTeXuong',
+                                  });
+                                  setProposeFaultOpen(true);
+                                }}
+                              >
+                                Đề xuất mã lỗi mới (ChoDuyet)
+                              </Button>
+                            )
+                          }
+                          style={{ borderRadius: 8, background: '#f8fafc' }}
+                        >
+                          <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                            <Input.Search
+                              allowClear
+                              size="small"
+                              aria-label="Tìm kiếm kinh nghiệm xử lý sự cố tương tự"
+                              placeholder="Nhập triệu chứng tự nhiên (VD: rung lắc ồn lớn quá nhiệt kẹt cảm biến)..."
+                              value={kbSuggestQuery}
+                              onChange={(e) => setKbSuggestQuery(e.target.value)}
+                              onSearch={(v) => handleSearchKbSuggestions(v)}
+                              loading={kbSuggestLoading}
+                              enterButton="Gợi ý kinh nghiệm"
+                            />
+                            {kbSuggestItems.length > 0 && (
+                              <Space direction="vertical" size={6} style={{ width: '100%' }}>
+                                {kbSuggestItems.map((kb) => {
+                                  const canApplyFault =
+                                    approvedFaultCodes.some((a) => a.maLoiId === kb.maLoiId) &&
+                                    canRecordIncident &&
+                                    canActAsAssignedKtv &&
+                                    !['DaNghiemThu', 'DaDong', 'DaHuy'].includes(
+                                      woDetail.trangThaiLenh
+                                    );
+                                  return (
+                                    <div
+                                      key={kb.baoCaoSuCoId}
+                                      style={{
+                                        background: '#fff',
+                                        border: '1px solid #e2e8f0',
+                                        borderRadius: 6,
+                                        padding: '8px 10px',
+                                      }}
+                                    >
+                                      <Row gutter={8} justify="space-between" align="top">
+                                        <Col xs={24} sm={18}>
+                                          <Space wrap size={4}>
+                                            <Tag color="volcano">{kb.maLoiId}</Tag>
+                                            <Text strong>{kb.tenLoaiSuCo}</Text>
+                                            {kb.laBaiHocTieuBieu && (
+                                              <Tag color="gold" icon={<StarFilled />}>
+                                                Tiêu biểu
+                                              </Tag>
+                                            )}
+                                          </Space>
+                                          <div style={{ fontSize: 12, marginTop: 4 }}>
+                                            <Text strong>Nguyên nhân:</Text> {kb.nguyenNhanGocRe}
+                                          </div>
+                                          <div style={{ fontSize: 12 }}>
+                                            <Text strong>Khắc phục:</Text> {kb.bienPhapKhacPhuc}
+                                          </div>
+                                        </Col>
+                                        {canApplyFault && (
+                                          <Col xs={24} sm={6} style={{ textAlign: 'right' }}>
+                                            <Button
+                                              size="small"
+                                              type="link"
+                                              onClick={() => {
+                                                incForm.setFieldValue('maLoiChinhThucId', kb.maLoiId);
+                                                message.info(`Đã chọn mã lỗi gợi ý ${kb.maLoiId}`);
+                                              }}
+                                            >
+                                              Áp mã lỗi này
+                                            </Button>
+                                          </Col>
+                                        )}
+                                      </Row>
+                                    </div>
+                                  );
+                                })}
+                              </Space>
+                            )}
+                          </Space>
+                        </Card>
+
                       <Form
                         form={incForm}
                         layout="vertical"
@@ -4923,7 +5228,7 @@ export const MaintenanceView: React.FC = () => {
                           <Col xs={24} sm={14}>
                             <Form.Item
                               name="maLoiChinhThucId"
-                              label="Mã lỗi sự cố chính thức"
+                              label="Mã lỗi sự cố chính thức (Đã phê duyệt - QT-10)"
                               rules={[
                                 {
                                   required: true,
@@ -4935,10 +5240,20 @@ export const MaintenanceView: React.FC = () => {
                                 showSearch
                                 optionFilterProp="label"
                                 placeholder="-- Chọn mã lỗi thực tế sau khi kiểm tra hiện trường --"
-                                options={maLois.map((m) => ({
-                                  value: m.maLoiId,
-                                  label: `${m.maLoiId} — ${m.tenLoaiSuCo}`,
-                                }))}
+                                options={
+                                  approvedFaultCodes.length > 0
+                                    ? approvedFaultCodes.map((m) => ({
+                                        value: m.maLoiId,
+                                        label: `${m.maLoiId} — ${m.tenLoaiSuCo} (${
+                                          PhanHeKyThuatLabelMap[m.phanHeKyThuat]?.label ||
+                                          m.phanHeKyThuat
+                                        })`,
+                                      }))
+                                    : maLois.map((m) => ({
+                                        value: m.maLoiId,
+                                        label: `${m.maLoiId} — ${m.tenLoaiSuCo}`,
+                                      }))
+                                }
                               />
                             </Form.Item>
                           </Col>
@@ -4957,6 +5272,43 @@ export const MaintenanceView: React.FC = () => {
                             </Form.Item>
                           </Col>
                         </Row>
+
+                        {(() => {
+                          const selectedFault = approvedFaultCodes.find(
+                            (f) => f.maLoiId === incSelectedFaultWatch
+                          );
+                          if (
+                            !selectedFault ||
+                            (!selectedFault.huongDanXuLyNhanh &&
+                              !selectedFault.bienPhapPhongNguaChuan)
+                          ) {
+                            return null;
+                          }
+                          return (
+                            <Alert
+                              type="success"
+                              showIcon
+                              style={{ marginBottom: 12 }}
+                              message={`Hướng dẫn chuẩn theo mã lỗi ${selectedFault.maLoiId}`}
+                              description={
+                                <>
+                                  {selectedFault.huongDanXuLyNhanh && (
+                                    <div>
+                                      <strong>Xử lý nhanh:</strong>{' '}
+                                      {selectedFault.huongDanXuLyNhanh}
+                                    </div>
+                                  )}
+                                  {selectedFault.bienPhapPhongNguaChuan && (
+                                    <div>
+                                      <strong>Phòng ngừa chuẩn:</strong>{' '}
+                                      {selectedFault.bienPhapPhongNguaChuan}
+                                    </div>
+                                  )}
+                                </>
+                              }
+                            />
+                          );
+                        })()}
 
                         <Row gutter={16} align="middle">
                           <Col xs={24} sm={6}>
@@ -5128,6 +5480,7 @@ export const MaintenanceView: React.FC = () => {
                             </div>
                           )}
                       </Form>
+                      </Space>
                     ),
                 },
                 {
@@ -5981,6 +6334,108 @@ export const MaintenanceView: React.FC = () => {
             >
               Xác nhận Hủy lệnh
             </Button>
+          </div>
+        </Form>
+      </Modal>
+
+      {/* MODAL PHỤ 3G: ĐỀ XUẤT BỔ SUNG MÃ LỖI MỚI (TRẠNG THÁI ChoDuyet) */}
+      <Modal
+        title="Đề xuất Mã lỗi Mới từ Hiện trường"
+        open={proposeFaultOpen}
+        onCancel={() => setProposeFaultOpen(false)}
+        footer={null}
+        width={640}
+        destroyOnClose
+      >
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message="Mã lỗi mới đề xuất sẽ ở trạng thái 'Chờ phê duyệt' (ChoDuyet)"
+          description="Trưởng bộ phận bảo trì sẽ rà soát và phê duyệt chuẩn hóa tại mục 'Kho tri thức & Mã lỗi' trước khi chọn chính thức vào báo cáo."
+        />
+        <Form form={proposeFaultForm} layout="vertical" onFinish={handleSubmitProposeFaultFromWo}>
+          <Row gutter={12}>
+            <Col xs={24} sm={10}>
+              <Form.Item name="maLoiId" label="Mã lỗi gợi ý (Tùy chọn)">
+                <Input maxLength={20} placeholder="Để trống để tự sinh" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={14}>
+              <Form.Item
+                name="tenLoaiSuCo"
+                label="Tên loại sự cố"
+                rules={[{ required: true, message: 'Vui lòng nhập tên loại sự cố!' }]}
+              >
+                <Input maxLength={150} placeholder="VD: Rung lắc trục chính vượt ngưỡng" />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={12}>
+            <Col xs={24} sm={8}>
+              <Form.Item name="nhomThietBiId" label="Nhóm thiết bị">
+                <Select
+                  allowClear
+                  placeholder="Áp dụng chung"
+                  options={nhomThietBis.map((n) => ({
+                    value: n.nhomThietBiId,
+                    label: n.tenNhom,
+                  }))}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={8}>
+              <Form.Item name="phanHeKyThuat" label="Phân hệ kỹ thuật" rules={[{ required: true }]}>
+                <Select
+                  options={Object.entries(PhanHeKyThuatLabelMap).map(([k, v]) => ({
+                    value: k,
+                    label: v.label,
+                  }))}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={8}>
+              <Form.Item name="nguonGocMaLoi" label="Nguồn gốc" rules={[{ required: true }]}>
+                <Select
+                  options={Object.entries(NguonGocMaLoiLabelMap).map(([k, v]) => ({
+                    value: k,
+                    label: v.label,
+                  }))}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item
+            name="moTaDauHieu"
+            label="Dấu hiệu nhận biết tại hiện trường"
+            rules={[{ required: true, message: 'Vui lòng nhập dấu hiệu nhận biết!' }]}
+          >
+            <Input.TextArea rows={2} placeholder="Mô tả tiếng ồn, độ rung, cảnh báo PLC..." />
+          </Form.Item>
+          <Row gutter={12}>
+            <Col xs={24} sm={12}>
+              <Form.Item name="huongDanXuLyNhanh" label="Hướng dẫn xử lý nhanh">
+                <Input.TextArea rows={2} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item name="bienPhapPhongNguaChuan" label="Biện pháp phòng ngừa">
+                <Input.TextArea rows={2} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <div style={{ textAlign: 'right' }}>
+            <Space>
+              <Button onClick={() => setProposeFaultOpen(false)}>Đóng</Button>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={proposeFaultSubmitting}
+                style={{ backgroundColor: '#008080', borderColor: '#008080' }}
+              >
+                Gửi đề xuất mã lỗi
+              </Button>
+            </Space>
           </div>
         </Form>
       </Modal>

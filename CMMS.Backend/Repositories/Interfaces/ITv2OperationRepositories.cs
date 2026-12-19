@@ -70,6 +70,7 @@ public interface ILenhBaoTriRepository
 
     Task<DANH_MUC_MA_LOI?> FindFaultCodeAsync(string maLoiId);
     Task<bool> HasIncidentReportAsync(string lenhBaoTriId);
+    Task<bool> IsTypicalLessonAsync(long baoCaoSuCoId);
     void AttachIncidentReport(LENH_BAO_TRI wo, BAO_CAO_SU_CO report);
 }
 

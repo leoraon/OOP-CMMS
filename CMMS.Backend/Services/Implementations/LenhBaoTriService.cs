@@ -164,7 +164,8 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
                 MucDoAnhHuongPhanTram = l.BaoCaoSuCo.MucDoAnhHuongPhanTram,
                 BienPhapKhacPhuc = l.BaoCaoSuCo.BienPhapKhacPhuc,
                 NguoiLapBaoCaoId = l.BaoCaoSuCo.NguoiLapBaoCaoId,
-                TenNguoiLap = l.BaoCaoSuCo.NguoiLapBaoCao.HoTen
+                TenNguoiLap = l.BaoCaoSuCo.NguoiLapBaoCao.HoTen,
+                LaBaiHocTieuBieu = await _repo.IsTypicalLessonAsync(l.BaoCaoSuCo.BaoCaoSuCoId)
             },
             PhieuVatTu = l.PhieuDuTruXuatDungs.OrderBy(p => p.ThoiDiemLap).Select(KhoService.MapPhieuXuatDto).ToList()
         };

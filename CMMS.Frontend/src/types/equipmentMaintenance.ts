@@ -279,6 +279,7 @@ export interface BaoCaoSuCoDto {
   bienPhapKhacPhuc: string;
   nguoiLapBaoCaoId: string;
   tenNguoiLap: string;
+  laBaiHocTieuBieu?: boolean;
 }
 
 export interface BaoCaoSuCoUpsertReq {
