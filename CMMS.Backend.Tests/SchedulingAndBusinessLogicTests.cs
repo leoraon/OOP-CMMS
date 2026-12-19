@@ -73,18 +73,15 @@ public class SchedulingAndBusinessLogicTests
             NhaSanXuat = "Yaskawa", NgayDuaVaoSuDung = new DateOnly(2024, 1, 1), ChuKyBaoTriKhuyenNghiNgay = 30,
             CongDungMoTa = "Hàn tự động", TrangThaiVanHanh = CmmsConstants.TrangThaiThietBi.DangHoatDong
         });
-        h.Db.NHAN_VIEN.Add(new NHAN_VIEN
-        {
-            NhanVienId = "NV009", HoTen = "Vũ Ca Hai", SoDienThoai = "0900000009", Email = "ca2@cmms.vn",
-            DonViId = "BP-BAOTRI", ChucVu = "KTV", CaLamViec = CmmsConstants.CaLamViec.Ca2,
-            TrangThaiSanSang = CmmsConstants.TrangThaiSanSang.SanSang, TrangThai = CmmsConstants.TrangThaiNhanVien.DangLamViec
-        });
-        h.Db.CHUYEN_MON_KTV.Add(new CHUYEN_MON_KTV { NhanVienId = "NV009", NhomThietBiId = "NHOM-ROBOT-HAN", GhiChu = "Chính" });
-        h.Db.MAU_CHECKLIST.Add(new MAU_CHECKLIST
-        {
-            MauChecklistId = "CK-RB-01", TenMau = "Checklist Robot", NhomThietBiId = "NHOM-ROBOT-HAN", TrangThaiHieuLuc = "DangApDung",
-            HangMucs = [new HANG_MUC_CHECKLIST { NhomBoPhan = "Mỏ hàn", NoiDungCongViec = "Vệ sinh béc", KieuKetQua = "Dat_KhongDat", TieuChuanYeuCau = "Sạch", ThuTuThucHien = 1 }]
-        });
+        h.Db.NHAN_VIEN.Add(NHAN_VIEN.Create(
+            "NV009", "Vũ Ca Hai", "0900000009", "ca2@cmms.vn",
+            "BP-BAOTRI", "KTV", caLamViec: CmmsConstants.CaLamViec.Ca2,
+            trangThaiSanSang: CmmsConstants.TrangThaiSanSang.SanSang,
+            trangThai: CmmsConstants.TrangThaiNhanVien.DangLamViec));
+        h.Db.CHUYEN_MON_KTV.Add(CHUYEN_MON_KTV.Create("NV009", "NHOM-ROBOT-HAN", "Chính"));
+        h.Db.MAU_CHECKLIST.Add(MAU_CHECKLIST.Create(
+            "CK-RB-01", "Checklist Robot", "NHOM-ROBOT-HAN", null,
+            [HANG_MUC_CHECKLIST.Create("CK-RB-01", "Mỏ hàn", "Vệ sinh béc", "Dat_KhongDat", "Sạch", null, null, null, 1)]));
         await h.Db.SaveChangesAsync();
 
         // Chặn SoNgaySinhLenhTruoc > chu kỳ (Ngay = 2 nhưng sinh trước 5 ngày)
@@ -306,20 +303,20 @@ public class SchedulingAndBusinessLogicTests
                 db.Database.EnsureCreated();
                 TestDbContextHandle.Seed(db);
 
-                db.KE_HOACH_BAO_TRI.Add(new KE_HOACH_BAO_TRI
-                {
-                    KeHoachId = "KH-AUTO-01",
-                    TenKeHoach = "Tự động đồng bộ khi khởi động",
-                    ThietBiId = "TB-CNC-01",
-                    MauChecklistId = "CK-CNC-01",
-                    DonViChuKy = CmmsConstants.DonViChuKy.Thang,
-                    GiaTriChuKy = 1,
-                    SoNgaySinhLenhTruoc = 3,
-                    ThoiGianDuKienPhut = 60,
-                    NgayBatDauApDung = DateOnly.FromDateTime(DateTime.Today),
-                    NgayDenHanTiepTheo = DateOnly.FromDateTime(DateTime.Today),
-                    TrangThaiKeHoach = CmmsConstants.TrangThaiKeHoach.DangApDung
-                });
+                var today = DateOnly.FromDateTime(DateTime.Today);
+                db.KE_HOACH_BAO_TRI.Add(KE_HOACH_BAO_TRI.Create(
+                    "KH-AUTO-01",
+                    "Tự động đồng bộ khi khởi động",
+                    "TB-CNC-01",
+                    "CK-CNC-01",
+                    CmmsConstants.DonViChuKy.Thang,
+                    1,
+                    3,
+                    60,
+                    today,
+                    today,
+                    null,
+                    CmmsConstants.TrangThaiKeHoach.DangApDung));
                 db.SaveChanges();
             });
         });
@@ -686,13 +683,19 @@ public class SchedulingAndBusinessLogicTests
             NhaSanXuat = "Doosan", NgayDuaVaoSuDung = new DateOnly(2024, 1, 1), ChuKyBaoTriKhuyenNghiNgay = 30,
             CongDungMoTa = "Tiện", TrangThaiVanHanh = CmmsConstants.TrangThaiThietBi.DangHoatDong
         });
-        h.Db.KE_HOACH_BAO_TRI.Add(new KE_HOACH_BAO_TRI
-        {
-            KeHoachId = "KH-OCT-OVERDUE", TenKeHoach = "Quá hạn từ tháng 10", ThietBiId = "TB-CNC-02",
-            MauChecklistId = "CK-CNC-01", DonViChuKy = "Thang", GiaTriChuKy = 1, SoNgaySinhLenhTruoc = 3,
-            ThoiGianDuKienPhut = 60, NgayBatDauApDung = new DateOnly(2026, 10, 15),
-            NgayDenHanTiepTheo = new DateOnly(2026, 10, 15), TrangThaiKeHoach = CmmsConstants.TrangThaiKeHoach.DangApDung
-        });
+        h.Db.KE_HOACH_BAO_TRI.Add(KE_HOACH_BAO_TRI.Create(
+            "KH-OCT-OVERDUE",
+            "Quá hạn từ tháng 10",
+            "TB-CNC-02",
+            "CK-CNC-01",
+            "Thang",
+            1,
+            3,
+            60,
+            new DateOnly(2026, 10, 15),
+            new DateOnly(2026, 10, 15),
+            null,
+            CmmsConstants.TrangThaiKeHoach.DangApDung));
         await h.Db.SaveChangesAsync();
 
         clock.SetLocalTime(new DateTime(2026, 11, 20, 10, 0, 0));

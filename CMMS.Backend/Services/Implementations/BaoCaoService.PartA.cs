@@ -36,7 +36,7 @@ public partial class BaoCaoService : IBaoCaoService
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public BaoCaoService(
+    internal BaoCaoService(
         CmmsDbContext db,
         IEnumerable<IReportExporter> exporters,
         TimeProvider? timeProvider = null)

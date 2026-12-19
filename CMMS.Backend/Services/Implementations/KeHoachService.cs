@@ -36,7 +36,7 @@ public class KeHoachService : IKeHoachService
         _syncLock = syncLock ?? new PmSyncLock();
     }
 
-    public KeHoachService(
+    internal KeHoachService(
         CmmsDbContext db,
         AuditLogHelper audit,
         TimeProvider? timeProvider = null,

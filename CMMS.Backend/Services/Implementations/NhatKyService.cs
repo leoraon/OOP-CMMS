@@ -20,7 +20,7 @@ public class NhatKyService : INhatKyService
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public NhatKyService(Entities.CmmsDbContext db, TimeProvider? timeProvider = null)
+    internal NhatKyService(Entities.CmmsDbContext db, TimeProvider? timeProvider = null)
         : this(new EfNhatKyRepository(db), timeProvider) { }
 
     public async Task<ApiResponse<List<NhatKyDto>>> SearchAsync(NhatKyFilterReq filter)

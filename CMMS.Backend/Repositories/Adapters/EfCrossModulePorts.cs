@@ -142,9 +142,7 @@ public sealed class WorkOrderLifecycleCrossModuleHandler(
     public async Task HandleAsync(WorkOrderStartedEvent ev, CancellationToken ct = default)
     {
         var current = await db.THIET_BI.FirstOrDefaultAsync(t => t.ThietBiId == ev.ThietBiId, ct);
-        if (current != null
-            && current.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.DungDoSuCo
-            && current.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.NgungSuDung)
+        if (current != null && current.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.NgungSuDung)
         {
             await equipmentPort.UpdateOperatingStatusAsync(
                 ev.ThietBiId,
@@ -163,11 +161,6 @@ public sealed class WorkOrderLifecycleCrossModuleHandler(
 
     public async Task HandleAsync(WorkOrderClosedEvent ev, CancellationToken ct = default)
     {
-        await equipmentPort.UpdateOperatingStatusAsync(
-            ev.ThietBiId,
-            CmmsConstants.TrangThaiThietBi.DangHoatDong,
-            ct);
-
         if (!string.IsNullOrWhiteSpace(ev.YeuCauId))
         {
             var req = await db.YEU_CAU_BAO_TRI.FirstOrDefaultAsync(y => y.YeuCauId == ev.YeuCauId, ct);
@@ -190,6 +183,47 @@ public sealed class WorkOrderLifecycleCrossModuleHandler(
                 plan.RecordWorkOrderClosed(doneDate, nextDue);
             }
         }
+
+        await RecoverEquipmentOperatingStatusAsync(ev.ThietBiId, ev.LenhBaoTriId, ev.YeuCauId, ct);
+    }
+
+    private async Task RecoverEquipmentOperatingStatusAsync(
+        string thietBiId,
+        string excludedWorkOrderId,
+        string? excludedRequestId,
+        CancellationToken ct)
+    {
+        var current = await db.THIET_BI.AsNoTracking().FirstOrDefaultAsync(t => t.ThietBiId == thietBiId, ct);
+        if (current == null || (current.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.DangBaoTri
+            && current.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.DungDoSuCo))
+        {
+            return;
+        }
+
+        bool hasOtherRunningWo = await db.LENH_BAO_TRI.AnyAsync(l =>
+            l.ThietBiId == thietBiId
+            && l.LenhBaoTriId != excludedWorkOrderId
+            && (l.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DangThucHien
+                || l.TrangThaiLenh == CmmsConstants.TrangThaiLenh.TamDung), ct);
+
+        if (hasOtherRunningWo)
+        {
+            await equipmentPort.UpdateOperatingStatusAsync(thietBiId, CmmsConstants.TrangThaiThietBi.DangBaoTri, ct);
+            return;
+        }
+
+        bool hasPendingStoppageRequest = await db.YEU_CAU_BAO_TRI.AnyAsync(y =>
+            y.ThietBiId == thietBiId
+            && (excludedRequestId == null || y.YeuCauId != excludedRequestId)
+            && y.MayDangDung
+            && (y.TrangThaiYeuCau == CmmsConstants.TrangThaiYeuCau.ChoTiepNhan
+                || y.TrangThaiYeuCau == CmmsConstants.TrangThaiYeuCau.DaPheDuyet
+                || y.TrangThaiYeuCau == CmmsConstants.TrangThaiYeuCau.DangXuLy), ct);
+
+        await equipmentPort.UpdateOperatingStatusAsync(
+            thietBiId,
+            hasPendingStoppageRequest ? CmmsConstants.TrangThaiThietBi.DungDoSuCo : CmmsConstants.TrangThaiThietBi.DangHoatDong,
+            ct);
     }
 
     public async Task HandleAsync(WorkOrderCancelledEvent ev, CancellationToken ct = default)
@@ -202,6 +236,8 @@ public sealed class WorkOrderLifecycleCrossModuleHandler(
             if (req != null && req.TrangThaiYeuCau == CmmsConstants.TrangThaiYeuCau.DangXuLy)
                 req.TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.DaPheDuyet;
         }
+
+        await RecoverEquipmentOperatingStatusAsync(ev.ThietBiId, ev.LenhBaoTriId, null, ct);
     }
 }
 

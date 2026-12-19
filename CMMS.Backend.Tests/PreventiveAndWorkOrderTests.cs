@@ -22,14 +22,13 @@ public class PreventiveAndWorkOrderTests
         var lenhSvc = new LenhBaoTriService(h.Db, audit);
 
         // Thêm KTV ca đêm Ca 3 để kiểm tra chuẩn logic qua đêm
-        h.Db.NHAN_VIEN.Add(new NHAN_VIEN
-        {
-            NhanVienId = "NV098", HoTen = "Trần Ca Đêm", SoDienThoai = "0977777777",
-            Email = "cadem@cmms.vn", DonViId = "BP-BAOTRI", ChucVu = "KTV",
-            CaLamViec = CmmsConstants.CaLamViec.Ca3, TrangThaiSanSang = CmmsConstants.TrangThaiSanSang.SanSang,
-            TrangThai = CmmsConstants.TrangThaiNhanVien.DangLamViec
-        });
-        h.Db.CHUYEN_MON_KTV.Add(new CHUYEN_MON_KTV { NhanVienId = "NV098", NhomThietBiId = "NHOM-TIEN-CNC" });
+        h.Db.NHAN_VIEN.Add(NHAN_VIEN.Create(
+            "NV098", "Trần Ca Đêm", "0977777777",
+            "cadem@cmms.vn", "BP-BAOTRI", "KTV",
+            caLamViec: CmmsConstants.CaLamViec.Ca3,
+            trangThaiSanSang: CmmsConstants.TrangThaiSanSang.SanSang,
+            trangThai: CmmsConstants.TrangThaiNhanVien.DangLamViec));
+        h.Db.CHUYEN_MON_KTV.Add(CHUYEN_MON_KTV.Create("NV098", "NHOM-TIEN-CNC"));
         await h.Db.SaveChangesAsync();
 
         // 1. Tạo kế hoạch PM đến hạn hôm nay dùng CK-CNC-01 -> CK-CNC-01 bị khóa chỉnh sửa
@@ -112,11 +111,9 @@ public class PreventiveAndWorkOrderTests
         var khoSvc = new KhoService(h.Db, audit, clock);
 
         // Tạo thêm 1 mẫu checklist khác để test chặn gửi nhầm mẫu checklist
-        h.Db.MAU_CHECKLIST.Add(new MAU_CHECKLIST
-        {
-            MauChecklistId = "CK-OTHER", TenMau = "Mẫu khác", NhomThietBiId = "NHOM-PHAY-CNC", TrangThaiHieuLuc = "DangApDung",
-            HangMucs = [new HANG_MUC_CHECKLIST { NhomBoPhan = "X", NoiDungCongViec = "Y", KieuKetQua = "Dat_KhongDat", TieuChuanYeuCau = "OK", ThuTuThucHien = 1 }]
-        });
+        h.Db.MAU_CHECKLIST.Add(MAU_CHECKLIST.Create(
+            "CK-OTHER", "Mẫu khác", "NHOM-PHAY-CNC", null,
+            [HANG_MUC_CHECKLIST.Create("CK-OTHER", "X", "Y", "Dat_KhongDat", "OK", null, null, null, 1)]));
         await h.Db.SaveChangesAsync();
 
         // Tạo kế hoạch & sinh lệnh PM

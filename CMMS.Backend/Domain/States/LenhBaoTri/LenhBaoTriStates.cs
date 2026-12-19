@@ -58,6 +58,7 @@ public sealed class DaPhanCongState() : WorkOrderStateBase(CmmsConstants.TrangTh
 public sealed class DangThucHienState() : WorkOrderStateBase(CmmsConstants.TrangThaiLenh.DangThucHien)
 {
     public override void EnsureCanReschedule(LENH_BAO_TRI wo) { }
+    public override void EnsureCanAssignTechnician(LENH_BAO_TRI wo) { }
     public override void EnsureCanStart(LENH_BAO_TRI wo) { } // Idempotent cho KTV thứ 2 vào ca
     public override void EnsureCanPause(LENH_BAO_TRI wo) { }
     public override void EnsureCanComplete(LENH_BAO_TRI wo) { }
@@ -68,6 +69,7 @@ public sealed class DangThucHienState() : WorkOrderStateBase(CmmsConstants.Trang
 public sealed class TamDungState() : WorkOrderStateBase(CmmsConstants.TrangThaiLenh.TamDung)
 {
     public override void EnsureCanReschedule(LENH_BAO_TRI wo) { }
+    public override void EnsureCanAssignTechnician(LENH_BAO_TRI wo) { }
     public override void EnsureCanStart(LENH_BAO_TRI wo) { }
     public override void EnsureCanCancel(LENH_BAO_TRI wo) { }
 }

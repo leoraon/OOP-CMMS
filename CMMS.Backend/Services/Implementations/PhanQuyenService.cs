@@ -25,7 +25,7 @@ public class PhanQuyenService : IPhanQuyenService
         _audit = audit;
     }
 
-    public PhanQuyenService(CmmsDbContext db, AuditLogHelper audit)
+    internal PhanQuyenService(CmmsDbContext db, AuditLogHelper audit)
         : this(new EfPhanQuyenRepository(db), new EfUnitOfWork(db), new AuditHelperAdapter(audit)) { }
 
     public async Task<ApiResponse<List<VaiTroDto>>> GetAllVaiTrosAsync()

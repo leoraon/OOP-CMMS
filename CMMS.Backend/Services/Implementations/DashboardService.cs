@@ -28,7 +28,7 @@ public class DashboardService : IDashboardService
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public DashboardService(CmmsDbContext db, TimeProvider? timeProvider = null)
+    internal DashboardService(CmmsDbContext db, TimeProvider? timeProvider = null)
         : this(new EfDashboardQueryRepository(db), new EfEquipmentPort(db), timeProvider) { }
 
     public async Task<ApiResponse<DashboardSummaryDto>> GetSummaryAsync()

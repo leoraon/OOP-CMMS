@@ -53,7 +53,7 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public LenhBaoTriService(CmmsDbContext db, AuditLogHelper audit, TimeProvider? timeProvider = null)
+    internal LenhBaoTriService(CmmsDbContext db, AuditLogHelper audit, TimeProvider? timeProvider = null)
         : this(
             new EfLenhBaoTriRepository(db),
             new EfUnitOfWork(db),
@@ -349,9 +349,7 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
 
         try
         {
-            // Hỗ trợ phân công bổ sung ngay cả khi lệnh DangThucHien như bản gốc
-            if (lenh.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DangThucHien)
-                _stateRegistry.Resolve(lenh.TrangThaiLenh).EnsureCanAssignTechnician(lenh);
+            _stateRegistry.Resolve(lenh.TrangThaiLenh).EnsureCanAssignTechnician(lenh);
         }
         catch (InvalidStateTransitionException)
         {
@@ -820,7 +818,11 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
                 lenh.StartOrResume(actualStart);
             }
 
-            lenh.Complete(actualEnd);
+            lenh.Complete(
+                actualEnd,
+                string.IsNullOrWhiteSpace(actorNhanVienId) && req.ThoiDiemThucTeBatDau.HasValue
+                    ? actualStart
+                    : null);
 
             if (lenh.BaoCaoSuCo is { CoDungMay: true })
             {
@@ -1246,42 +1248,47 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
 
     private static bool IsWithinShift(string? caLamViec, DateTime start, DateTime end)
     {
-        if (start.Date != end.Date && (end - start).TotalHours > 12)
+        if (end <= start)
             return false;
-
-        var s = TimeOnly.FromDateTime(start);
-        var e = TimeOnly.FromDateTime(end);
 
         return caLamViec switch
         {
-            CmmsConstants.CaLamViec.Ca1 => start.Date == end.Date && s >= new TimeOnly(6, 0) && e <= new TimeOnly(14, 0),
-            CmmsConstants.CaLamViec.Ca2 => start.Date == end.Date && s >= new TimeOnly(14, 0) && e <= new TimeOnly(22, 0),
-            CmmsConstants.CaLamViec.HanhChinh => start.Date == end.Date && s >= new TimeOnly(8, 0) && e <= new TimeOnly(17, 0),
-            CmmsConstants.CaLamViec.Ca3 =>
-                (start.Date == end.Date && ((s >= new TimeOnly(22, 0)) || (s >= new TimeOnly(0, 0) && e <= new TimeOnly(6, 0))))
-                || (start.Date.AddDays(1) == end.Date && s >= new TimeOnly(22, 0) && e <= new TimeOnly(6, 0)),
+            CmmsConstants.CaLamViec.Ca1 => start.TimeOfDay >= TimeSpan.FromHours(6) && start.TimeOfDay < TimeSpan.FromHours(14),
+            CmmsConstants.CaLamViec.Ca2 => start.TimeOfDay >= TimeSpan.FromHours(14) && start.TimeOfDay < TimeSpan.FromHours(22),
+            CmmsConstants.CaLamViec.HanhChinh => start.TimeOfDay >= TimeSpan.FromHours(8) && start.TimeOfDay < TimeSpan.FromHours(17),
+            CmmsConstants.CaLamViec.Ca3 => start.TimeOfDay >= TimeSpan.FromHours(22) || start.TimeOfDay < TimeSpan.FromHours(6),
             _ => true
         };
     }
 
+    private static DateTime GetShiftStartDateTime(string? ca, DateTime anchor)
+        => ca switch
+        {
+            CmmsConstants.CaLamViec.Ca1 => anchor.Date.AddHours(6),
+            CmmsConstants.CaLamViec.Ca2 => anchor.Date.AddHours(14),
+            CmmsConstants.CaLamViec.HanhChinh => anchor.Date.AddHours(8),
+            CmmsConstants.CaLamViec.Ca3 => anchor.TimeOfDay < TimeSpan.FromHours(6)
+                ? anchor.Date.AddDays(-1).AddHours(22)
+                : anchor.Date.AddHours(22),
+            _ => anchor.Date
+        };
+
     private static bool CanStartShiftAt(string? caLamViec, DateTime khungGioBatDau, DateTime now, out string? error)
     {
         error = null;
-        var shiftWindowStart = caLamViec switch
-        {
-            CmmsConstants.CaLamViec.Ca1 => khungGioBatDau.Date.AddHours(6),
-            CmmsConstants.CaLamViec.Ca2 => khungGioBatDau.Date.AddHours(14),
-            CmmsConstants.CaLamViec.HanhChinh => khungGioBatDau.Date.AddHours(8),
-            CmmsConstants.CaLamViec.Ca3 => khungGioBatDau.TimeOfDay < TimeSpan.FromHours(6)
-                ? khungGioBatDau.Date.AddDays(-1).AddHours(22)
-                : khungGioBatDau.Date.AddHours(22),
-            _ => khungGioBatDau
-        };
+        if (string.IsNullOrWhiteSpace(caLamViec))
+            return true;
 
-        var earliestAllowed = (shiftWindowStart < khungGioBatDau ? shiftWindowStart : khungGioBatDau).AddMinutes(-15);
+        var assignedShiftStart = GetShiftStartDateTime(caLamViec, khungGioBatDau);
+        var currentDayShiftStart = GetShiftStartDateTime(caLamViec, now);
+        var effectiveShiftStart = assignedShiftStart > currentDayShiftStart
+            ? assignedShiftStart
+            : currentDayShiftStart;
+
+        var earliestAllowed = effectiveShiftStart.AddMinutes(-15);
         if (now < earliestAllowed)
         {
-            error = $"Chưa đến ca làm việc ({caLamViec ?? "được phân công"} bắt đầu lúc {shiftWindowStart:HH:mm dd/MM/yyyy}); chỉ được phép bấm Bắt đầu trước giờ vào ca tối đa 15 phút.";
+            error = $"Chưa đến ca làm việc ({caLamViec} bắt đầu lúc {effectiveShiftStart:HH:mm dd/MM/yyyy}); chỉ được phép bấm Bắt đầu trước giờ vào ca tối đa 15 phút (từ {earliestAllowed:HH:mm dd/MM/yyyy}).";
             return false;
         }
         return true;

@@ -160,7 +160,9 @@ public class LENH_BAO_TRI : CmmsDocumentBase
         DateTime now)
     {
         if (TrangThaiLenh != CmmsConstants.TrangThaiLenh.MoiTao
-            && TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaPhanCong)
+            && TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaPhanCong
+            && TrangThaiLenh != CmmsConstants.TrangThaiLenh.DangThucHien
+            && TrangThaiLenh != CmmsConstants.TrangThaiLenh.TamDung)
         {
             throw new InvalidStateTransitionException($"Không thể phân công KTV khi lệnh đang ở trạng thái '{TrangThaiLenh}'.");
         }
@@ -213,10 +215,13 @@ public class LENH_BAO_TRI : CmmsDocumentBase
         TrangThaiLenh = CmmsConstants.TrangThaiLenh.TamDung;
     }
 
-    public void Complete(DateTime actualEnd)
+    public void Complete(DateTime actualEnd, DateTime? overrideActualStart = null)
     {
         if (TrangThaiLenh != CmmsConstants.TrangThaiLenh.DangThucHien)
             throw new InvalidStateTransitionException("Chỉ được hoàn thành lệnh khi đang ở trạng thái Đang thực hiện.");
+
+        if (overrideActualStart.HasValue)
+            ThoiDiemThucTeBatDau = overrideActualStart.Value;
 
         if (ThoiDiemThucTeBatDau.HasValue && actualEnd < ThoiDiemThucTeBatDau.Value)
             throw new ValidationException("Thời điểm hoàn thành không được trước thời điểm bắt đầu.");
@@ -287,11 +292,19 @@ public class LENH_BAO_TRI : CmmsDocumentBase
     /// <summary>
     /// Cho phép khởi tạo chính xác trạng thái phục vụ bộ test tích hợp lịch sử/audit mà không phá invariant bên ngoài.
     /// </summary>
-    internal void ForceStateForAuditSeed(string targetState, string? nguoiBanGiaoId = null, DateTime? thoiDiemBatDau = null, DateTime? thoiDiemKetThuc = null)
+    internal void ForceStateForAuditSeed(
+        string targetState,
+        string? nguoiBanGiaoId = null,
+        DateTime? thoiDiemBatDau = null,
+        DateTime? thoiDiemKetThuc = null,
+        string? tinhTrangSauBaoTri = null,
+        string? nguoiDuyetDongId = null)
     {
         TrangThaiLenh = targetState;
         if (!string.IsNullOrWhiteSpace(nguoiBanGiaoId)) NguoiBanGiaoId = nguoiBanGiaoId;
         if (thoiDiemBatDau.HasValue) ThoiDiemThucTeBatDau = thoiDiemBatDau;
         if (thoiDiemKetThuc.HasValue) ThoiDiemThucTeKetThuc = thoiDiemKetThuc;
+        if (!string.IsNullOrWhiteSpace(tinhTrangSauBaoTri)) TinhTrangSauBaoTri = tinhTrangSauBaoTri;
+        if (!string.IsNullOrWhiteSpace(nguoiDuyetDongId)) NguoiDuyetDongId = nguoiDuyetDongId;
     }
 }

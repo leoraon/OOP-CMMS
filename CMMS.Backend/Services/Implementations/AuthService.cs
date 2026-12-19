@@ -46,7 +46,7 @@ public class AuthService : IAuthService
         _logger = logger ?? NullLogger<AuthService>.Instance;
     }
 
-    public AuthService(
+    internal AuthService(
         CmmsDbContext db,
         JwtTokenHelper jwt,
         AuditLogHelper audit,

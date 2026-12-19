@@ -24,7 +24,7 @@ public class BieuMauService : IBieuMauService
         _files = files;
     }
 
-    public BieuMauService(CmmsDbContext db, FileStorageHelper files)
+    internal BieuMauService(CmmsDbContext db, FileStorageHelper files)
         : this(new EfBieuMauRepository(db), new EfUnitOfWork(db), files) { }
 
     public async Task<ApiResponse<List<BieuMauDto>>> GetAllAsync()

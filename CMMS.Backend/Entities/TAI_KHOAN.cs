@@ -129,8 +129,11 @@ public class TAI_KHOAN
         ThoiDiemMoKhoaTam = null;
     }
 
-    public void ResubmitPending(string matKhauHash, int vaiTroId, DateTime now)
+    public void ResubmitPending(string tenDangNhap, string matKhauHash, int vaiTroId, DateTime now)
     {
+        if (string.IsNullOrWhiteSpace(tenDangNhap))
+            throw new ValidationException("Tên đăng nhập không được để trống.");
+        TenDangNhap = tenDangNhap.Trim();
         MatKhauHash = matKhauHash;
         VaiTroId = vaiTroId;
         TrangThaiTaiKhoan = CmmsConstants.TrangThaiTaiKhoan.ChoDuyet;

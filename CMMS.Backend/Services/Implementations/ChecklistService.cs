@@ -21,7 +21,7 @@ public class ChecklistService : IChecklistService
         _uow = uow;
     }
 
-    public ChecklistService(CmmsDbContext db)
+    internal ChecklistService(CmmsDbContext db)
         : this(new EfChecklistRepository(db), new EfUnitOfWork(db)) { }
 
     public async Task<ApiResponse<List<MauChecklistDto>>> GetAllAsync(string? nhomThietBiId, string? trangThaiHieuLuc)

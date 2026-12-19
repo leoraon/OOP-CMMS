@@ -33,7 +33,7 @@ public class NhanSuService : INhanSuService
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public NhanSuService(CmmsDbContext db, AuditLogHelper audit, TimeProvider? timeProvider = null)
+    internal NhanSuService(CmmsDbContext db, AuditLogHelper audit, TimeProvider? timeProvider = null)
         : this(new EfNhanSuRepository(db), new EfUnitOfWork(db), new AuditHelperAdapter(audit), timeProvider) { }
 
     public async Task<ApiResponse<List<NhanVienDto>>> GetNhanViensAsync(string? keyword, string? donViId, string? trangThai)
@@ -221,7 +221,7 @@ public class NhanSuService : INhanSuService
                 return ApiResponse<TaiKhoanDto>.Fail("Tên đăng nhập đã tồn tại.");
 
             tk = nv.TaiKhoan;
-            tk.ResubmitPending(BCrypt.Net.BCrypt.HashPassword(req.MatKhauKhoiTao), vaiTro.VaiTroId, LocalNow);
+            tk.ResubmitPending(uname, BCrypt.Net.BCrypt.HashPassword(req.MatKhauKhoiTao), vaiTro.VaiTroId, LocalNow);
         }
         else
         {
