@@ -28,6 +28,7 @@ import {
   MenuUnfoldOutlined,
   SearchOutlined,
   LockOutlined,
+  BulbOutlined,
 } from '@ant-design/icons';
 import { NetworkBadge } from '../components/NetworkBadge';
 import { useAuthStore } from '../store/authStore';
@@ -173,6 +174,22 @@ export const InternalLayout: React.FC = () => {
         MaQuyen.WO_ACCEPTANCE_SIGN,
         MaQuyen.MATERIAL_DECLARE,
         MaQuyen.KPI_MONITOR,
+        MaQuyen.REPORT_VIEW_ALL
+      ),
+    },
+    {
+      key: '/knowledge',
+      icon: <BulbOutlined />,
+      label: 'Kho tri thức & Mã lỗi',
+      visible: hasPermission(
+        MaQuyen.WO_CREATE_DISPATCH,
+        MaQuyen.WO_EXECUTE,
+        MaQuyen.INCIDENT_REPORT_CREATE,
+        MaQuyen.REQUEST_CREATE,
+        MaQuyen.REQUEST_APPROVE,
+        MaQuyen.DEVICE_MANAGE,
+        MaQuyen.DEVICE_STATUS_VIEW,
+        MaQuyen.REPORT_MAINTENANCE_VIEW,
         MaQuyen.REPORT_VIEW_ALL
       ),
     },

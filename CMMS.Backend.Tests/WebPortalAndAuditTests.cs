@@ -10,6 +10,7 @@ using CMMS.Backend.Tests.Fixtures;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -27,6 +28,10 @@ namespace CMMS.Backend.Tests;
 public sealed class CmmsWebPortalFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection;
+
+    // Cố định đồng hồ lúc 09:00 sáng trong khung Ca 1 để tránh flaky theo giờ chạy máy thật
+    public FixedTimeProvider Clock { get; } = new(DateTime.Today.AddHours(9));
+    public DateTime Now => Clock.GetLocalNow().DateTime;
 
     public CmmsWebPortalFactory()
     {
@@ -48,7 +53,20 @@ public sealed class CmmsWebPortalFactory : WebApplicationFactory<Program>
             services.RemoveAll<IDbContextOptionsConfiguration<CmmsDbContext>>();
             services.RemoveAll<DbContextOptions<CmmsDbContext>>();
             services.RemoveAll<CmmsDbContext>();
+            services.RemoveAll<TimeProvider>();
 
+            services.AddSingleton<TimeProvider>(Clock);
+            services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, opt =>
+            {
+                opt.TimeProvider = Clock;
+                opt.TokenValidationParameters.LifetimeValidator = (notBefore, expires, _, _) =>
+                {
+                    var utcNow = Clock.GetUtcNow().UtcDateTime;
+                    if (notBefore.HasValue && utcNow < notBefore.Value.AddMinutes(-5)) return false;
+                    if (expires.HasValue && utcNow > expires.Value.AddMinutes(5)) return false;
+                    return true;
+                };
+            });
             services.AddDbContext<CmmsDbContext>(opt => opt.UseSqlite(_connection));
 
             using var sp = services.BuildServiceProvider();
@@ -61,10 +79,8 @@ public sealed class CmmsWebPortalFactory : WebApplicationFactory<Program>
             var hash = BCrypt.Net.BCrypt.HashPassword("123456");
             foreach (var acc in db.TAI_KHOAN)
             {
-                acc.MatKhauHash = hash;
-                acc.TrangThaiTaiKhoan = CmmsConstants.TrangThaiTaiKhoan.DangHoatDong;
-                acc.ThoiDiemMoKhoaTam = null;
-                acc.SoLanDangNhapSai = 0;
+                acc.Unlock();
+                acc.UpdatePasswordHash(hash);
             }
             db.SaveChanges();
         });
@@ -290,7 +306,7 @@ public class WebPortalAndAuditTests
     {
         using var h = new TestDbContextHandle();
         var acc = h.Db.TAI_KHOAN.Single(x => x.TenDangNhap == "op.cuong");
-        acc.TrangThaiTaiKhoan = CmmsConstants.TrangThaiTaiKhoan.DangKhoa;
+        acc.Lock();
         h.Db.SaveChanges();
 
         var jwt = new JwtTokenHelper(Options.Create(new JwtSettings
@@ -333,38 +349,65 @@ public class WebPortalAndAuditTests
             var prio = db.CAU_HINH_MUC_UU_TIEN.FirstOrDefault();
             if (prio is null)
             {
-                prio = new CAU_HINH_MUC_UU_TIEN { MucUuTienId = 1, TenMucUuTien = "Trung bình", ThuTuUuTien = 2, MaMauHienThi = "#D97706", ThoiHanPhanHoiPhut = 240 };
+                prio = CAU_HINH_MUC_UU_TIEN.Create(1, "Trung bình", 2, "#D97706", 240);
                 db.CAU_HINH_MUC_UU_TIEN.Add(prio);
                 db.SaveChanges();
             }
 
-            db.LENH_BAO_TRI.Add(new LENH_BAO_TRI
-            {
-                LenhBaoTriId = closedWoId,
-                ThietBiId = "TB-CNC-01",
-                LoaiLenh = CmmsConstants.LoaiLenh.BaoTriSuCo,
-                NoiDungCongViec = "Thay vòng bi trục chính CNC",
-                MucUuTienId = prio.MucUuTienId,
-                ThoiGianDuKienBatDau = DateTime.Now.AddHours(-3),
-                ThoiGianDuKienKetThuc = DateTime.Now.AddHours(-1),
-                ThoiDiemThucTeBatDau = DateTime.Now.AddHours(-3),
-                ThoiDiemThucTeKetThuc = DateTime.Now.AddHours(-1),
-                TrangThaiLenh = CmmsConstants.TrangThaiLenh.DaDong,
-                TinhTrangSauBaoTri = CmmsConstants.TinhTrangSauBaoTri.DatChuan,
-                NguoiTaoId = "NV002",
-                NguoiDuyetDongId = "NV002"
-            });
+            var refNow = factory.Now;
+            db.YEU_CAU_BAO_TRI.AddRange(
+                new YEU_CAU_BAO_TRI
+                {
+                    YeuCauId = "YC-TEST-HIST-01",
+                    ThietBiId = "TB-CNC-01",
+                    NguoiBaoId = "NV013",
+                    ThoiDiemGui = refNow.AddHours(-4),
+                    MoTaTrieuChung = "Hỏng vòng bi",
+                    MayDangDung = true,
+                    MucUuTienDeXuatId = prio.MucUuTienId,
+                    HanPhanHoi = refNow.AddHours(-3),
+                    TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.HoanThanh
+                },
+                new YEU_CAU_BAO_TRI
+                {
+                    YeuCauId = "YC-TEST-CLOSED-02",
+                    ThietBiId = "TB-CNC-01",
+                    NguoiBaoId = "NV013",
+                    ThoiDiemGui = refNow.AddHours(-6),
+                    MoTaTrieuChung = "Yêu cầu test đóng",
+                    MayDangDung = false,
+                    MucUuTienDeXuatId = prio.MucUuTienId,
+                    HanPhanHoi = refNow.AddHours(-4),
+                    TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.HoanThanh
+                });
+
+            var histWo = LENH_BAO_TRI.CreateIncident(
+                closedWoId,
+                "TB-CNC-01",
+                "YC-TEST-HIST-01",
+                "Thay vòng bi trục chính CNC",
+                prio.MucUuTienId,
+                refNow.AddHours(-3),
+                refNow.AddHours(-1),
+                "NV002");
+            histWo.ForceStateForAuditSeed(
+                CmmsConstants.TrangThaiLenh.DaDong,
+                thoiDiemBatDau: refNow.AddHours(-3),
+                thoiDiemKetThuc: refNow.AddHours(-1),
+                tinhTrangSauBaoTri: CmmsConstants.TinhTrangSauBaoTri.DatChuan,
+                nguoiDuyetDongId: "NV002");
+            db.LENH_BAO_TRI.Add(histWo);
 
             db.PHIEU_DU_TRU_XUAT_DUNG.Add(new PHIEU_DU_TRU_XUAT_DUNG
             {
                 PhieuXuatId = issuedVoucherId,
                 LenhBaoTriId = closedWoId,
                 NguoiLapDuTruId = "NV002",
-                ThoiDiemLap = DateTime.Now.AddHours(-3),
+                ThoiDiemLap = refNow.AddHours(-3),
                 NguoiKhaiBaoId = "NV003",
-                ThoiDiemKhaiBao = DateTime.Now.AddHours(-2),
+                ThoiDiemKhaiBao = refNow.AddHours(-2),
                 NguoiXacNhanXuatId = "NV002",
-                ThoiDiemXacNhan = DateTime.Now.AddHours(-1),
+                ThoiDiemXacNhan = refNow.AddHours(-1),
                 TrangThaiPhieu = CmmsConstants.TrangThaiPhieuXuat.DaXacNhanTruTon
             });
 
@@ -376,25 +419,24 @@ public class WebPortalAndAuditTests
                 SoLuongThucDung = 2
             });
 
-            db.LENH_BAO_TRI.Add(new LENH_BAO_TRI
-            {
-                LenhBaoTriId = closedOverdraftWoId,
-                ThietBiId = "TB-CNC-01",
-                LoaiLenh = CmmsConstants.LoaiLenh.BaoTriSuCo,
-                NoiDungCongViec = "Lệnh đã đóng để test chặn duyệt vượt",
-                MucUuTienId = prio.MucUuTienId,
-                ThoiGianDuKienBatDau = DateTime.Now.AddHours(-5),
-                ThoiGianDuKienKetThuc = DateTime.Now.AddHours(-4),
-                TrangThaiLenh = CmmsConstants.TrangThaiLenh.DaDong,
-                NguoiTaoId = "NV002"
-            });
+            var overdraftWo = LENH_BAO_TRI.CreateIncident(
+                closedOverdraftWoId,
+                "TB-CNC-01",
+                "YC-TEST-CLOSED-02",
+                "Lệnh đã đóng để test chặn duyệt vượt",
+                prio.MucUuTienId,
+                refNow.AddHours(-5),
+                refNow.AddHours(-4),
+                "NV002");
+            overdraftWo.ForceStateForAuditSeed(CmmsConstants.TrangThaiLenh.DaDong);
+            db.LENH_BAO_TRI.Add(overdraftWo);
 
             db.PHIEU_DU_TRU_XUAT_DUNG.Add(new PHIEU_DU_TRU_XUAT_DUNG
             {
                 PhieuXuatId = closedOverdraftVoucherId,
                 LenhBaoTriId = closedOverdraftWoId,
                 NguoiLapDuTruId = "NV002",
-                ThoiDiemLap = DateTime.Now.AddHours(-5),
+                ThoiDiemLap = refNow.AddHours(-5),
                 TrangThaiPhieu = CmmsConstants.TrangThaiPhieuXuat.ChoDuyetVuotDuTru
             });
 
@@ -474,35 +516,12 @@ public class WebPortalAndAuditTests
         factory.WithDb(db =>
         {
             var hash = BCrypt.Net.BCrypt.HashPassword("123456");
-            db.NHAN_VIEN.Add(new NHAN_VIEN
-            {
-                NhanVienId = "NV004",
-                HoTen = "Phạm Văn Nam",
-                SoDienThoai = "0900000004",
-                Email = "nam@cmms.vn",
-                DonViId = "BP-BAOTRI",
-                ChucVu = "KTV Cơ khí",
-                ChuyenNganh = "Cơ khí",
-                BacTho = "5/7",
-                CaLamViec = "Ca 1",
-                TrangThaiSanSang = "SanSang",
-                TrangThai = "DangLamViec"
-            });
-            db.TAI_KHOAN.Add(new TAI_KHOAN
-            {
-                NhanVienId = "NV004",
-                TenDangNhap = "ktv.nam",
-                MatKhauHash = hash,
-                VaiTroId = 4,
-                TrangThaiTaiKhoan = CmmsConstants.TrangThaiTaiKhoan.DangHoatDong,
-                NgayTao = DateTime.Now
-            });
-            db.CHUYEN_MON_KTV.Add(new CHUYEN_MON_KTV
-            {
-                NhanVienId = "NV004",
-                NhomThietBiId = "NHOM-TIEN-CNC",
-                GhiChu = "Phụ"
-            });
+            db.NHAN_VIEN.Add(NHAN_VIEN.Create(
+                "NV004", "Phạm Văn Nam", "0900000004", "nam@cmms.vn",
+                "BP-BAOTRI", "KTV Cơ khí", chuyenNganh: "Cơ khí", bacTho: "5/7",
+                caLamViec: "Ca 1", trangThaiSanSang: "SanSang", trangThai: "DangLamViec"));
+            db.TAI_KHOAN.Add(TAI_KHOAN.CreateActive("NV004", "ktv.nam", hash, 4, factory.Now, "NV020"));
+            db.CHUYEN_MON_KTV.Add(CHUYEN_MON_KTV.Create("NV004", "NHOM-TIEN-CNC", "Phụ"));
             db.SaveChanges();
         });
 
@@ -690,7 +709,7 @@ public class WebPortalAndAuditTests
         Assert.Equal(HttpStatusCode.BadRequest, (await leadClient.PutAsync($"/api/phieuxuat/{pxId}/xac-nhan-xuat", null)).StatusCode);
 
         // KTV NV003 lưu báo cáo sự cố và kết thúc lệnh
-        var nowRef1 = DateTime.Now;
+        var nowRef1 = factory.Now;
         Assert.Equal(HttpStatusCode.OK, (await ktvAssignedClient.PostAsJsonAsync($"/api/lenh/{woId}/baocao-suco", new BaoCaoSuCoUpsertReq
         {
             MaLoiChinhThucId = "LOI-QUA-NHIET",
@@ -837,20 +856,20 @@ public class WebPortalAndAuditTests
         var startWoRes = await ktvClient.PutAsync($"/api/lenh/{woDto.LenhBaoTriId}/bat-dau", null);
         Assert.Equal(HttpStatusCode.OK, startWoRes.StatusCode);
 
-        var nowRef = DateTime.Now;
+        var nowRef = factory.Now;
         // Lùi mốc bắt đầu về 2.52 giờ trước để xác minh backend tự cộng dồn giờ công khi hoàn thành
         factory.WithDb(db =>
         {
             var startedAt = nowRef.AddHours(-2.52);
             var lenhEntity = db.LENH_BAO_TRI.Find(woDto.LenhBaoTriId)!;
-            lenhEntity.ThoiDiemThucTeBatDau = startedAt;
+            db.Entry(lenhEntity).Property(nameof(LENH_BAO_TRI.ThoiDiemThucTeBatDau)).CurrentValue = startedAt;
             var pcEntity = db.PHAN_CONG_KTV.Find(pcDto.PhanCongId)!;
-            pcEntity.ThoiDiemPhanCong = nowRef.AddHours(-2.6);
+            db.Entry(pcEntity).Property(nameof(PHAN_CONG_KTV.ThoiDiemPhanCong)).CurrentValue = nowRef.AddHours(-2.6);
             var startLog = db.NHAT_KY_HE_THONG
                 .Where(n => n.DoiTuongTacDong == woDto.LenhBaoTriId && n.MoTaChiTiet.StartsWith("[WO_START]"))
                 .OrderByDescending(n => n.NhatKyId)
                 .First();
-            startLog.ThoiDiem = startedAt;
+            db.Entry(startLog).Property(nameof(NHAT_KY_HE_THONG.ThoiDiem)).CurrentValue = startedAt;
             db.SaveChanges();
         });
 

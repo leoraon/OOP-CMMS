@@ -1,44 +1,65 @@
 using CMMS.Backend.Entities;
 using CMMS.Backend.Helpers;
+using CMMS.Backend.Repositories.Adapters;
+using CMMS.Backend.Repositories.Implementations;
+using CMMS.Backend.Repositories.Interfaces;
 using CMMS.Backend.Services.Interfaces;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CMMS.Backend.Services.Implementations;
 
-public class NhanSuService(
-    CmmsDbContext db,
-    AuditLogHelper audit,
-    TimeProvider? timeProvider = null) : INhanSuService
+public class NhanSuService : INhanSuService
 {
-    private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
+    private readonly INhanSuRepository _repo;
+    private readonly IUnitOfWork _uow;
+    private readonly IAuditWriter _audit;
+    private readonly TimeProvider _timeProvider;
+
     private DateTime LocalNow => _timeProvider.GetLocalNow().DateTime;
+
+    [ActivatorUtilitiesConstructor]
+    public NhanSuService(
+        INhanSuRepository repo,
+        IUnitOfWork uow,
+        IAuditWriter audit,
+        TimeProvider? timeProvider = null)
+    {
+        _repo = repo;
+        _uow = uow;
+        _audit = audit;
+        _timeProvider = timeProvider ?? TimeProvider.System;
+    }
+
+    internal NhanSuService(CmmsDbContext db, AuditLogHelper audit, TimeProvider? timeProvider = null)
+        : this(new EfNhanSuRepository(db), new EfUnitOfWork(db), new AuditHelperAdapter(audit), timeProvider) { }
+
     public async Task<ApiResponse<List<NhanVienDto>>> GetNhanViensAsync(string? keyword, string? donViId, string? trangThai)
     {
-        var q = db.NHAN_VIEN.AsNoTracking()
-            .Include(n => n.DonVi)
-            .Include(n => n.TaiKhoan).ThenInclude(t => t!.VaiTro)
-            .Include(n => n.ChuyenMonKtvs)
-            .AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(donViId)) q = q.Where(n => n.DonViId == donViId);
-        if (!string.IsNullOrWhiteSpace(trangThai)) q = q.Where(n => n.TrangThai == trangThai);
-
-        var entities = await q.OrderBy(n => n.NhanVienId).ToListAsync();
+        var entities = await _repo.QueryEmployeesAsync(donViId, trangThai);
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             entities = entities
-                .Where(n => TextSearchHelper.MatchesKeyword(
-                    keyword,
-                    n.NhanVienId,
-                    n.HoTen,
-                    n.Email,
-                    n.SoDienThoai,
-                    n.ChucVu,
-                    n.ChuyenNganh,
-                    n.DonVi?.TenDonVi))
+                .Select(n => new
+                {
+                    Entity = n,
+                    Match = TextSearchHelper.ScoreNatural(
+                        keyword,
+                        null,
+                        n.HoTen,
+                        n.NhanVienId,
+                        n.ChucVu,
+                        n.ChuyenNganh,
+                        n.DonVi?.TenDonVi,
+                        n.Email,
+                        n.SoDienThoai)
+                })
+                .Where(x => x.Match.IsMatch)
+                .OrderByDescending(x => x.Match.Score)
+                .ThenBy(x => x.Entity.NhanVienId)
+                .Select(x => x.Entity)
                 .ToList();
         }
 
@@ -51,14 +72,7 @@ public class NhanSuService(
 
     public async Task<ApiResponse<List<NhanVienDto>>> GetKyThuatViensAsync()
     {
-        var entities = await db.NHAN_VIEN.AsNoTracking()
-            .Include(n => n.DonVi)
-            .Include(n => n.TaiKhoan).ThenInclude(t => t!.VaiTro)
-            .Include(n => n.ChuyenMonKtvs)
-            .Where(n => n.TrangThai == CmmsConstants.TrangThaiNhanVien.DangLamViec)
-            .OrderBy(n => n.NhanVienId)
-            .ToListAsync();
-
+        var entities = await _repo.GetActiveTechniciansAsync();
         var list = entities
             .Where(IsMaintenanceTechnician)
             .Select(n => MapNhanVien(n, n.DonVi.TenDonVi, n.TaiKhoan != null))
@@ -72,30 +86,29 @@ public class NhanSuService(
         var validation = await ValidateNhanVienAsync(req, isCreate: true);
         if (validation != null) return ApiResponse<NhanVienDto>.Fail(validation);
 
-        var nv = new NHAN_VIEN
-        {
-            NhanVienId = req.NhanVienId.Trim(),
-            HoTen = req.HoTen.Trim(),
-            SoDienThoai = req.SoDienThoai.Trim(),
-            Email = req.Email.Trim(),
-            DonViId = req.DonViId.Trim(),
-            ChucVu = req.ChucVu.Trim(),
-            ChuyenNganh = req.ChuyenNganh?.Trim(),
-            BacTho = req.BacTho?.Trim(),
-            CaLamViec = req.CaLamViec,
-            TrangThaiSanSang = req.TrangThaiSanSang,
-            TrangThai = string.IsNullOrWhiteSpace(req.TrangThai) ? CmmsConstants.TrangThaiNhanVien.DangLamViec : req.TrangThai
-        };
-        db.NHAN_VIEN.Add(nv);
-        await db.SaveChangesAsync();
+        var nv = NHAN_VIEN.Create(
+            req.NhanVienId,
+            req.HoTen,
+            req.SoDienThoai,
+            req.Email,
+            req.DonViId,
+            req.ChucVu,
+            req.ChuyenNganh,
+            req.BacTho,
+            req.CaLamViec,
+            req.TrangThaiSanSang,
+            string.IsNullOrWhiteSpace(req.TrangThai) ? CmmsConstants.TrangThaiNhanVien.DangLamViec : req.TrangThai);
 
-        var dv = await db.PHAN_XUONG_BO_PHAN.FindAsync(nv.DonViId);
-        return ApiResponse<NhanVienDto>.Ok(MapNhanVien(nv, dv!.TenDonVi, false), "Thêm hồ sơ nhân viên thành công.");
+        await _repo.AddEmployeeAsync(nv);
+        await _uow.SaveChangesAsync();
+
+        var tenDonVi = await _repo.GetDepartmentNameAsync(nv.DonViId) ?? string.Empty;
+        return ApiResponse<NhanVienDto>.Ok(MapNhanVien(nv, tenDonVi, false), "Thêm hồ sơ nhân viên thành công.");
     }
 
     public async Task<ApiResponse<NhanVienDto>> UpdateNhanVienAsync(string nhanVienId, NhanVienUpsertReq req, int actorTaiKhoanId)
     {
-        var nv = await db.NHAN_VIEN.Include(n => n.TaiKhoan).FirstOrDefaultAsync(n => n.NhanVienId == nhanVienId);
+        var nv = await _repo.GetEmployeeWithAccountAsync(nhanVienId);
         if (nv == null) return ApiResponse<NhanVienDto>.Fail("Không tìm thấy nhân viên.");
 
         req.NhanVienId = nhanVienId;
@@ -108,88 +121,78 @@ public class NhanSuService(
         if (dangChuyenNghiViec && nv.TaiKhoan != null && nv.TaiKhoan.TaiKhoanId == actorTaiKhoanId)
             return ApiResponse<NhanVienDto>.Fail("Không thể chuyển chính tài khoản đang đăng nhập sang DaNghiViec.");
 
-        if (dangChuyenNghiViec && await HasActiveWorkOrderExecutionAsync(nhanVienId))
+        if (dangChuyenNghiViec && await _repo.HasActiveWorkOrderExecutionAsync(nhanVienId))
             return ApiResponse<NhanVienDto>.Fail("Không thể chuyển sang DaNghiViec khi nhân viên đang trực tiếp thực hiện lệnh bảo trì.");
 
         if (req.TrangThaiSanSang == CmmsConstants.TrangThaiSanSang.NghiPhep
             && nv.TrangThaiSanSang != CmmsConstants.TrangThaiSanSang.NghiPhep
-            && await HasActiveWorkOrderExecutionAsync(nhanVienId))
+            && await _repo.HasActiveWorkOrderExecutionAsync(nhanVienId))
             return ApiResponse<NhanVienDto>.Fail("Không thể chuyển sang NghiPhep khi kỹ thuật viên đang trực tiếp thực hiện lệnh bảo trì.");
 
-        nv.HoTen = req.HoTen.Trim();
-        nv.SoDienThoai = req.SoDienThoai.Trim();
-        nv.Email = req.Email.Trim();
-        nv.DonViId = req.DonViId.Trim();
-        nv.ChucVu = req.ChucVu.Trim();
-        nv.ChuyenNganh = req.ChuyenNganh?.Trim();
-        nv.BacTho = req.BacTho?.Trim();
-        nv.CaLamViec = req.CaLamViec;
-        nv.TrangThaiSanSang = req.TrangThaiSanSang;
-        nv.TrangThai = string.IsNullOrWhiteSpace(req.TrangThai) ? nv.TrangThai : req.TrangThai;
+        nv.UpdateByAdmin(
+            req.HoTen,
+            req.SoDienThoai,
+            req.Email,
+            req.DonViId,
+            req.ChucVu,
+            req.ChuyenNganh,
+            req.BacTho,
+            req.CaLamViec,
+            req.TrangThaiSanSang,
+            string.IsNullOrWhiteSpace(req.TrangThai) ? nv.TrangThai : req.TrangThai);
 
         if (nv.TrangThai == CmmsConstants.TrangThaiNhanVien.DaNghiViec && nv.TaiKhoan != null)
-            nv.TaiKhoan.TrangThaiTaiKhoan = CmmsConstants.TrangThaiTaiKhoan.DangKhoa;
+            nv.TaiKhoan.Lock();
 
-        await db.SaveChangesAsync();
+        await _uow.SaveChangesAsync();
 
         if (dangChuyenNghiViec)
         {
-            await audit.WriteAsync(actorTaiKhoanId, CmmsConstants.LoaiThaoTacLog.KhoaTaiKhoan, nhanVienId,
+            await _audit.WriteAsync(actorTaiKhoanId, CmmsConstants.LoaiThaoTacLog.KhoaTaiKhoan, nhanVienId,
                 $"Cập nhật nhân viên {nv.HoTen} sang trạng thái DaNghiViec và khóa tài khoản.");
         }
 
-        var dv = await db.PHAN_XUONG_BO_PHAN.FindAsync(nv.DonViId);
-        return ApiResponse<NhanVienDto>.Ok(MapNhanVien(nv, dv!.TenDonVi, nv.TaiKhoan != null), "Cập nhật nhân viên thành công.");
+        var tenDonVi = await _repo.GetDepartmentNameAsync(nv.DonViId) ?? string.Empty;
+        return ApiResponse<NhanVienDto>.Ok(MapNhanVien(nv, tenDonVi, nv.TaiKhoan != null), "Cập nhật nhân viên thành công.");
     }
 
     public async Task<ApiResponse<bool>> NgungCongTacNhanVienAsync(string nhanVienId, int actorTaiKhoanId)
     {
-        var nv = await db.NHAN_VIEN.Include(n => n.TaiKhoan).FirstOrDefaultAsync(n => n.NhanVienId == nhanVienId);
+        var nv = await _repo.GetEmployeeWithAccountAsync(nhanVienId);
         if (nv == null) return ApiResponse<bool>.Fail("Không tìm thấy nhân viên.");
 
-        // 1.1.1: Không xóa hồ sơ nhân viên, chuyển trạng thái công tác & khóa tài khoản nếu có
         if (nv.TaiKhoan != null && nv.TaiKhoan.TaiKhoanId == actorTaiKhoanId)
             return ApiResponse<bool>.Fail("Không thể ngừng công tác chính tài khoản đang đăng nhập.");
-        if (await HasActiveWorkOrderExecutionAsync(nhanVienId))
+        if (await _repo.HasActiveWorkOrderExecutionAsync(nhanVienId))
             return ApiResponse<bool>.Fail("Không thể ngừng công tác khi nhân viên đang trực tiếp thực hiện lệnh bảo trì.");
 
-        nv.TrangThai = CmmsConstants.TrangThaiNhanVien.DaNghiViec;
-        if (nv.TaiKhoan != null)
-            nv.TaiKhoan.TrangThaiTaiKhoan = CmmsConstants.TrangThaiTaiKhoan.DangKhoa;
-        await db.SaveChangesAsync();
-        await audit.WriteAsync(actorTaiKhoanId, CmmsConstants.LoaiThaoTacLog.KhoaTaiKhoan, nhanVienId,
+        nv.MarkResigned();
+        nv.TaiKhoan?.Lock();
+        await _uow.SaveChangesAsync();
+
+        await _audit.WriteAsync(actorTaiKhoanId, CmmsConstants.LoaiThaoTacLog.KhoaTaiKhoan, nhanVienId,
             $"Chuyển nhân viên {nv.HoTen} sang trạng thái DaNghiViec (bảo toàn lịch sử).");
         return ApiResponse<bool>.Ok(true, "Đã chuyển trạng thái nhân viên sang ngừng công tác.");
     }
 
     public async Task<ApiResponse<List<TaiKhoanDto>>> GetTaiKhoansAsync(string? trangThai)
     {
-        var q = db.TAI_KHOAN.AsNoTracking()
-            .Include(t => t.NhanVien)
-            .Include(t => t.VaiTro)
-            .Include(t => t.NguoiDuyet)
-            .AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(trangThai))
-            q = q.Where(t => t.TrangThaiTaiKhoan == trangThai);
-
-        var list = await q.OrderBy(t => t.TaiKhoanId)
-            .Select(t => new TaiKhoanDto
-            {
-                TaiKhoanId = t.TaiKhoanId,
-                NhanVienId = t.NhanVienId,
-                HoTenNhanVien = t.NhanVien.HoTen,
-                TenDangNhap = t.TenDangNhap,
-                VaiTroId = t.VaiTroId,
-                TenVaiTro = t.VaiTro.TenVaiTro,
-                TrangThaiTaiKhoan = t.TrangThaiTaiKhoan,
-                SoLanDangNhapSai = t.SoLanDangNhapSai,
-                ThoiDiemMoKhoaTam = t.ThoiDiemMoKhoaTam,
-                NgayTao = t.NgayTao,
-                NguoiDuyetId = t.NguoiDuyetId,
-                TenNguoiDuyet = t.NguoiDuyet != null ? t.NguoiDuyet.HoTen : null
-            })
-            .ToListAsync();
+        var items = await _repo.QueryAccountsAsync(trangThai);
+        var list = items.Select(t => new TaiKhoanDto
+        {
+            TaiKhoanId = t.TaiKhoanId,
+            NhanVienId = t.NhanVienId,
+            HoTenNhanVien = t.NhanVien.HoTen,
+            TenDangNhap = t.TenDangNhap,
+            VaiTroId = t.VaiTroId,
+            TenVaiTro = t.VaiTro.TenVaiTro,
+            TrangThaiTaiKhoan = t.TrangThaiTaiKhoan,
+            SoLanDangNhapSai = t.SoLanDangNhapSai,
+            ThoiDiemMoKhoaTam = t.ThoiDiemMoKhoaTam,
+            NgayTao = t.NgayTao,
+            NguoiDuyetId = t.NguoiDuyetId,
+            TenNguoiDuyet = t.NguoiDuyet != null ? t.NguoiDuyet.HoTen : null
+        }).ToList();
 
         return ApiResponse<List<TaiKhoanDto>>.Ok(list);
     }
@@ -199,13 +202,13 @@ public class NhanSuService(
         if (string.IsNullOrWhiteSpace(req.TenDangNhap) || string.IsNullOrWhiteSpace(req.MatKhauKhoiTao) || req.MatKhauKhoiTao.Length < 6)
             return ApiResponse<TaiKhoanDto>.Fail("Tên đăng nhập không được trống và mật khẩu tối thiểu 6 ký tự.");
 
-        var nv = await db.NHAN_VIEN.Include(n => n.TaiKhoan).FirstOrDefaultAsync(n => n.NhanVienId == req.NhanVienId);
+        var nv = await _repo.GetEmployeeWithAccountAsync(req.NhanVienId);
         if (nv == null) return ApiResponse<TaiKhoanDto>.Fail("Không tìm thấy nhân viên.");
         if (nv.TrangThai != CmmsConstants.TrangThaiNhanVien.DangLamViec)
             return ApiResponse<TaiKhoanDto>.Fail("Không thể cấp tài khoản cho nhân viên đã nghỉ việc.");
 
         var uname = req.TenDangNhap.Trim();
-        var vaiTro = await db.VAI_TRO.FindAsync(req.VaiTroId);
+        var vaiTro = await _repo.FindRoleAsync(req.VaiTroId);
         if (vaiTro == null) return ApiResponse<TaiKhoanDto>.Fail("Vai trò không hợp lệ.");
 
         TAI_KHOAN tk;
@@ -214,39 +217,29 @@ public class NhanSuService(
             if (nv.TaiKhoan.TrangThaiTaiKhoan != CmmsConstants.TrangThaiTaiKhoan.TuChoi)
                 return ApiResponse<TaiKhoanDto>.Fail("Nhân viên này đã có tài khoản trên hệ thống.");
 
-            if (await db.TAI_KHOAN.AnyAsync(t => t.TenDangNhap == uname && t.TaiKhoanId != nv.TaiKhoan.TaiKhoanId))
+            if (await _repo.UsernameExistsAsync(uname, nv.TaiKhoan.TaiKhoanId))
                 return ApiResponse<TaiKhoanDto>.Fail("Tên đăng nhập đã tồn tại.");
 
             tk = nv.TaiKhoan;
-            tk.TenDangNhap = uname;
-            tk.MatKhauHash = BCrypt.Net.BCrypt.HashPassword(req.MatKhauKhoiTao);
-            tk.VaiTroId = vaiTro.VaiTroId;
-            tk.TrangThaiTaiKhoan = CmmsConstants.TrangThaiTaiKhoan.ChoDuyet;
-            tk.NguoiDuyetId = null;
-            tk.SoLanDangNhapSai = 0;
-            tk.ThoiDiemMoKhoaTam = null;
-            tk.NgayTao = LocalNow;
+            tk.ResubmitPending(uname, BCrypt.Net.BCrypt.HashPassword(req.MatKhauKhoiTao), vaiTro.VaiTroId, LocalNow);
         }
         else
         {
-            if (await db.TAI_KHOAN.AnyAsync(t => t.TenDangNhap == uname))
+            if (await _repo.UsernameExistsAsync(uname))
                 return ApiResponse<TaiKhoanDto>.Fail("Tên đăng nhập đã tồn tại.");
 
-            tk = new TAI_KHOAN
-            {
-                NhanVienId = nv.NhanVienId,
-                TenDangNhap = uname,
-                MatKhauHash = BCrypt.Net.BCrypt.HashPassword(req.MatKhauKhoiTao),
-                VaiTroId = vaiTro.VaiTroId,
-                TrangThaiTaiKhoan = CmmsConstants.TrangThaiTaiKhoan.ChoDuyet,
-                NgayTao = LocalNow
-            };
-            db.TAI_KHOAN.Add(tk);
+            tk = TAI_KHOAN.CreatePending(
+                nv.NhanVienId,
+                uname,
+                BCrypt.Net.BCrypt.HashPassword(req.MatKhauKhoiTao),
+                vaiTro.VaiTroId,
+                LocalNow);
+            await _repo.AddAccountAsync(tk);
         }
 
-        await db.SaveChangesAsync();
+        await _uow.SaveChangesAsync();
 
-        await audit.WriteAsync(actorTaiKhoanId, CmmsConstants.LoaiThaoTacLog.DeXuatTaiKhoan, uname,
+        await _audit.WriteAsync(actorTaiKhoanId, CmmsConstants.LoaiThaoTacLog.DeXuatTaiKhoan, uname,
             $"Đề xuất cấp tài khoản mới cho nhân viên {nv.HoTen} (vai trò {vaiTro.TenVaiTro}).");
 
         return ApiResponse<TaiKhoanDto>.Ok(new TaiKhoanDto
@@ -265,7 +258,7 @@ public class NhanSuService(
     public async Task<ApiResponse<bool>> PheDuyetTaiKhoanAsync(
         int taiKhoanId, PheDuyetTaiKhoanReq req, string nguoiDuyetId, int actorTaiKhoanId)
     {
-        var tk = await db.TAI_KHOAN.Include(t => t.NhanVien).FirstOrDefaultAsync(t => t.TaiKhoanId == taiKhoanId);
+        var tk = await _repo.GetAccountWithEmployeeAsync(taiKhoanId);
         if (tk == null) return ApiResponse<bool>.Fail("Không tìm thấy tài khoản.");
         if (tk.TrangThaiTaiKhoan != CmmsConstants.TrangThaiTaiKhoan.ChoDuyet)
             return ApiResponse<bool>.Fail("Chỉ được phê duyệt các tài khoản đang ở trạng thái ChoDuyet.");
@@ -276,13 +269,11 @@ public class NhanSuService(
         if (!req.PheDuyet && string.IsNullOrWhiteSpace(req.GhiChu))
             return ApiResponse<bool>.Fail("Bắt buộc nhập lý do khi từ chối đề xuất cấp tài khoản.");
 
-        tk.NguoiDuyetId = nguoiDuyetId;
-        tk.TrangThaiTaiKhoan = req.PheDuyet
-            ? CmmsConstants.TrangThaiTaiKhoan.DangHoatDong
-            : CmmsConstants.TrangThaiTaiKhoan.TuChoi;
+        if (req.PheDuyet) tk.Approve(nguoiDuyetId);
+        else tk.Reject(nguoiDuyetId);
 
-        await db.SaveChangesAsync();
-        await audit.WriteAsync(actorTaiKhoanId,
+        await _uow.SaveChangesAsync();
+        await _audit.WriteAsync(actorTaiKhoanId,
             req.PheDuyet ? CmmsConstants.LoaiThaoTacLog.PheDuyetTaiKhoan : CmmsConstants.LoaiThaoTacLog.TuChoiTaiKhoan,
             tk.TenDangNhap,
             req.PheDuyet ? $"Phê duyệt kích hoạt tài khoản {tk.TenDangNhap}." : $"Từ chối cấp tài khoản {tk.TenDangNhap}: {req.GhiChu}");
@@ -292,7 +283,7 @@ public class NhanSuService(
 
     public async Task<ApiResponse<bool>> KhoaMoTaiKhoanAsync(int taiKhoanId, KhoaMoTaiKhoanReq req, int actorTaiKhoanId)
     {
-        var tk = await db.TAI_KHOAN.Include(t => t.NhanVien).FirstOrDefaultAsync(t => t.TaiKhoanId == taiKhoanId);
+        var tk = await _repo.GetAccountWithEmployeeAsync(taiKhoanId);
         if (tk == null) return ApiResponse<bool>.Fail("Không tìm thấy tài khoản.");
 
         if (req.Khoa)
@@ -301,7 +292,7 @@ public class NhanSuService(
                 return ApiResponse<bool>.Fail("Không thể tự khóa tài khoản đang đăng nhập.");
             if (tk.TrangThaiTaiKhoan != CmmsConstants.TrangThaiTaiKhoan.DangHoatDong)
                 return ApiResponse<bool>.Fail("Chỉ có thể khóa tài khoản đang ở trạng thái DangHoatDong.");
-            tk.TrangThaiTaiKhoan = CmmsConstants.TrangThaiTaiKhoan.DangKhoa;
+            tk.Lock();
         }
         else
         {
@@ -312,13 +303,11 @@ public class NhanSuService(
             if (string.IsNullOrWhiteSpace(tk.NguoiDuyetId))
                 return ApiResponse<bool>.Fail("Tài khoản chưa được Quản lý nhà máy phê duyệt kích hoạt, không thể mở khóa.");
 
-            tk.TrangThaiTaiKhoan = CmmsConstants.TrangThaiTaiKhoan.DangHoatDong;
-            tk.SoLanDangNhapSai = 0;
-            tk.ThoiDiemMoKhoaTam = null;
+            tk.Unlock();
         }
 
-        await db.SaveChangesAsync();
-        await audit.WriteAsync(actorTaiKhoanId,
+        await _uow.SaveChangesAsync();
+        await _audit.WriteAsync(actorTaiKhoanId,
             req.Khoa ? CmmsConstants.LoaiThaoTacLog.KhoaTaiKhoan : CmmsConstants.LoaiThaoTacLog.MoKhoaTaiKhoan,
             tk.TenDangNhap,
             req.Khoa ? $"Khóa tài khoản {tk.TenDangNhap}. Lý do: {req.LyDo}" : $"Mở khóa tài khoản {tk.TenDangNhap}.");
@@ -333,13 +322,13 @@ public class NhanSuService(
             || string.IsNullOrWhiteSpace(req.DonViId) || string.IsNullOrWhiteSpace(req.ChucVu))
             return "Vui lòng nhập đầy đủ mã nhân viên, họ tên, SĐT, email, đơn vị và chức vụ.";
 
-        if (isCreate && await db.NHAN_VIEN.AnyAsync(n => n.NhanVienId == req.NhanVienId.Trim()))
+        if (isCreate && await _repo.EmployeeExistsAsync(req.NhanVienId.Trim()))
             return $"Mã nhân viên '{req.NhanVienId}' đã tồn tại.";
 
-        if (await db.NHAN_VIEN.AnyAsync(n => n.Email == req.Email.Trim() && n.NhanVienId != req.NhanVienId.Trim()))
+        if (await _repo.EmailExistsOtherAsync(req.Email.Trim(), req.NhanVienId.Trim()))
             return $"Email '{req.Email}' đã được sử dụng.";
 
-        if (!await db.PHAN_XUONG_BO_PHAN.AnyAsync(d => d.DonViId == req.DonViId.Trim()))
+        if (!await _repo.DepartmentExistsAsync(req.DonViId.Trim()))
             return "Đơn vị trực thuộc không tồn tại.";
 
         if (!string.IsNullOrEmpty(req.CaLamViec) && req.CaLamViec is not (
@@ -356,12 +345,6 @@ public class NhanSuService(
 
         return null;
     }
-
-    private Task<bool> HasActiveWorkOrderExecutionAsync(string nhanVienId)
-        => db.PHAN_CONG_KTV.AnyAsync(p =>
-            p.KyThuatVienId == nhanVienId
-            && p.TrangThaiPhanCong == CmmsConstants.TrangThaiPhanCong.DangLam
-            && p.LenhBaoTri.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DangThucHien);
 
     private static bool IsMaintenanceTechnician(NHAN_VIEN n)
     {

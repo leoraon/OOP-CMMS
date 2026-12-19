@@ -1,0 +1,61 @@
+using CMMS.Backend.Security;
+using CMMS.Backend.Services.Interfaces;
+using CMMS.Shared.DTOs;
+using CMMS.Shared.DTOs.Common;
+using CMMS.Shared.Enums;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CMMS.Backend.Controllers;
+
+[Route("api")]
+[Authorize]
+public class KnowledgeBaseController(IKnowledgeBaseService svc) : ApiControllerBase
+{
+    [HttpGet("maloi/nang-cao")]
+    public async Task<IActionResult> SearchFaultCodes(
+        [FromQuery] string? keyword,
+        [FromQuery] string? nhomThietBiId,
+        [FromQuery] string? phanHeKyThuat,
+        [FromQuery] string? trangThaiDuyet)
+        => FromResult(await svc.SearchFaultCodesAsync(keyword, nhomThietBiId, phanHeKyThuat, trangThaiDuyet));
+
+    [HttpPost("maloi/de-xuat")]
+    [RequirePermission(MaQuyen.INCIDENT_REPORT_CREATE, MaQuyen.WO_EXECUTE, MaQuyen.DEVICE_MANAGE, MaQuyen.REQUEST_APPROVE)]
+    public async Task<IActionResult> ProposeFaultCode([FromBody] FaultCodeProposeReq req)
+        => FromResult(await svc.ProposeFaultCodeAsync(req, CurrentNhanVienId, CurrentTaiKhoanId));
+
+    [HttpPut("maloi/{id}/duyet")]
+    [RequirePermission(MaQuyen.DEVICE_MANAGE, MaQuyen.REQUEST_APPROVE)]
+    public async Task<IActionResult> ReviewFaultCode(string id, [FromBody] FaultCodeApproveReq req)
+        => FromResult(await svc.ReviewFaultCodeAsync(id, req, CurrentNhanVienId, CurrentTaiKhoanId));
+
+    [HttpGet("trithuc/tim-kiem")]
+    public async Task<IActionResult> SearchKnowledgeBase(
+        [FromQuery] string? keyword,
+        [FromQuery] string? nhomThietBiId,
+        [FromQuery] string? maLoiId,
+        [FromQuery] bool? onlyTypical)
+        => FromResult(await svc.SearchKnowledgeBaseAsync(keyword, nhomThietBiId, maLoiId, onlyTypical));
+
+    [HttpPut("trithuc/baocao-suco/{baoCaoSuCoId:long}/tieu-bieu")]
+    [RequirePermission(MaQuyen.WO_CREATE_DISPATCH, MaQuyen.REPORT_MAINTENANCE_VIEW, MaQuyen.REPORT_VIEW_ALL)]
+    public async Task<IActionResult> ToggleTypicalLesson(long baoCaoSuCoId, [FromBody] MarkTypicalLessonReq req)
+        => FromResult(await svc.ToggleTypicalLessonAsync(baoCaoSuCoId, req.LaBaiHocTieuBieu, CurrentNhanVienId, CurrentTaiKhoanId));
+
+    [HttpGet("trithuc/export")]
+    [RequirePermission(MaQuyen.WO_CREATE_DISPATCH, MaQuyen.REPORT_MAINTENANCE_VIEW, MaQuyen.REPORT_VIEW_ALL, MaQuyen.INCIDENT_REPORT_CREATE)]
+    public async Task<IActionResult> ExportKnowledge(
+        [FromQuery] string format = "excel",
+        [FromQuery] string? keyword = null,
+        [FromQuery] string? nhomThietBiId = null,
+        [FromQuery] string? maLoiId = null,
+        [FromQuery] bool? onlyTypical = null)
+    {
+        var res = await svc.ExportKnowledgeReportAsync(format, keyword, nhomThietBiId, maLoiId, onlyTypical);
+        if (!res.Success)
+            return BadRequest(ApiResponse<object>.Fail(res.ErrorMessage));
+
+        return File(res.Bytes, res.ContentType, res.FileName);
+    }
+}

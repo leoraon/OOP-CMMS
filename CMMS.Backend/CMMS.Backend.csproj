@@ -24,4 +24,8 @@
     <ProjectReference Include="..\CMMS.Shared\CMMS.Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="CMMS.Backend.Tests" />
+  </ItemGroup>
+
 </Project>

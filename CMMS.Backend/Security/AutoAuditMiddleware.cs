@@ -72,7 +72,7 @@ public sealed class AutoAuditMiddleware(RequestDelegate next, ILogger<AutoAuditM
         }
     }
 
-    private static async Task<string> CaptureRequestSummaryAsync(HttpRequest request)
+    private async Task<string> CaptureRequestSummaryAsync(HttpRequest request)
     {
         try
         {

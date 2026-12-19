@@ -1,0 +1,388 @@
+using System.Text.RegularExpressions;
+using CMMS.Backend.Entities;
+using CMMS.Backend.Helpers;
+using CMMS.Backend.Helpers.Exporters;
+using CMMS.Backend.Helpers.Search;
+using CMMS.Backend.Repositories.Interfaces;
+using CMMS.Backend.Services.Events;
+using CMMS.Backend.Services.Interfaces;
+using CMMS.Shared.Domain.Abstractions;
+using CMMS.Shared.DTOs;
+using CMMS.Shared.DTOs.Common;
+using CMMS.Shared.Enums;
+
+namespace CMMS.Backend.Services.Implementations;
+
+public sealed class KnowledgeBaseService(
+    IKnowledgeBaseRepository repo,
+    IUnitOfWork uow,
+    ISearchScoringStrategy searchStrategy,
+    DocumentSubmissionValidator documentValidator,
+    IDomainEventBus eventBus,
+    IAuditWriter audit,
+    IEnumerable<IReportExporter> exporters,
+    TimeProvider? timeProvider = null) : IKnowledgeBaseService
+{
+    private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
+    private DateTime LocalNow => _timeProvider.GetLocalNow().DateTime;
+
+    public async Task<ApiResponse<List<FaultCodeDetailDto>>> SearchFaultCodesAsync(
+        string? query,
+        string? nhomThietBiId = null,
+        string? phanHeKyThuat = null,
+        string? trangThaiDuyet = null)
+    {
+        var items = await repo.QueryFaultCodesAsync(nhomThietBiId, phanHeKyThuat, trangThaiDuyet);
+        var hasQuery = !string.IsNullOrWhiteSpace(query);
+
+        var mapped = new List<FaultCodeDetailDto>(items.Count);
+        foreach (var item in items)
+        {
+            var match = searchStrategy.Evaluate(
+                query,
+                item.TenLoaiSuCo,
+                item.MoTaDauHieu,
+                item.MaLoiId,
+                item.HuongDanXuLyNhanh,
+                item.BienPhapPhongNguaChuan,
+                item.NhomThietBi?.TenNhom);
+
+            if (hasQuery && !match.IsMatch)
+                continue;
+
+            mapped.Add(MapFaultDto(item, hasQuery ? match.Score : 0, match.MatchedTerms));
+        }
+
+        var ordered = hasQuery
+            ? mapped.OrderByDescending(x => x.MatchScore)
+                .ThenBy(x => x.TrangThaiDuyet == CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet ? 0 : 1)
+                .ThenBy(x => x.MaLoiId)
+                .ToList()
+            : mapped;
+
+        return ApiResponse<List<FaultCodeDetailDto>>.Ok(ordered);
+    }
+
+    public async Task<IReadOnlyList<FaultCodeDetailDto>> SuggestFaultCodesAsync(
+        string naturalQuery,
+        string? nhomThietBiId = null,
+        CancellationToken ct = default)
+    {
+        var res = await SearchFaultCodesAsync(
+            naturalQuery,
+            nhomThietBiId,
+            phanHeKyThuat: null,
+            trangThaiDuyet: CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet);
+
+        return res.Data?.Take(5).ToList() ?? [];
+    }
+
+    public async Task<ApiResponse<FaultCodeDetailDto>> ProposeFaultCodeAsync(
+        FaultCodeProposeReq req,
+        string actorNhanVienId,
+        int actorTaiKhoanId)
+    {
+        if (string.IsNullOrWhiteSpace(req.TenLoaiSuCo) || string.IsNullOrWhiteSpace(req.MoTaDauHieu))
+            return ApiResponse<FaultCodeDetailDto>.Fail("Bắt buộc nhập tên loại sự cố và mô tả dấu hiệu nhận biết.");
+
+        var code = string.IsNullOrWhiteSpace(req.MaLoiId)
+            ? BuildStandardFaultCode(req.TenLoaiSuCo)
+            : req.MaLoiId.Trim().ToUpperInvariant();
+
+        if (code.Length > 20) code = code[..20].TrimEnd('-');
+
+        if (await repo.FaultCodeExistsAsync(code))
+            return ApiResponse<FaultCodeDetailDto>.Fail($"Mã lỗi '{code}' đã tồn tại trong danh mục.");
+
+        if (!string.IsNullOrWhiteSpace(req.NhomThietBiId) && !await repo.EquipmentGroupExistsAsync(req.NhomThietBiId.Trim()))
+            return ApiResponse<FaultCodeDetailDto>.Fail($"Nhóm thiết bị '{req.NhomThietBiId}' không tồn tại.");
+
+        if (req.MucUuTienMacDinhId.HasValue && !await repo.PriorityExistsAsync(req.MucUuTienMacDinhId.Value))
+            return ApiResponse<FaultCodeDetailDto>.Fail($"Mức ưu tiên '{req.MucUuTienMacDinhId}' không tồn tại.");
+
+        var phanHe = NormalizePhanHe(req.PhanHeKyThuat);
+        var nguonGoc = NormalizeNguonGoc(req.NguonGocMaLoi, CmmsConstants.NguonGocMaLoi.ThucTeXuong);
+        var now = LocalNow;
+
+        var entity = DANH_MUC_MA_LOI.ProposeByTechnician(
+            code,
+            req.TenLoaiSuCo,
+            req.MoTaDauHieu,
+            req.NhomThietBiId,
+            phanHe,
+            nguonGoc,
+            req.MucUuTienMacDinhId,
+            req.HuongDanXuLyNhanh,
+            req.BienPhapPhongNguaChuan,
+            actorNhanVienId,
+            now);
+
+        var auditLabel = documentValidator.ValidateAndBuildAuditLabel(entity);
+        await repo.AddFaultCodeAsync(entity);
+        await uow.SaveChangesAsync();
+
+        await eventBus.PublishAsync(new FaultCodeProposedEvent(entity.MaLoiId, entity.TenLoaiSuCo, actorNhanVienId, now));
+        await audit.WriteAsync(
+            actorTaiKhoanId > 0 ? actorTaiKhoanId : null,
+            CmmsConstants.LoaiThaoTacLog.DeXuatMaLoi,
+            entity.MaLoiId,
+            $"Đề xuất mã lỗi mới {auditLabel} từ hiện trường chờ Trưởng bộ phận duyệt.");
+
+        var saved = await repo.GetFaultCodeDetailedAsync(entity.MaLoiId) ?? entity;
+        return ApiResponse<FaultCodeDetailDto>.Ok(
+            MapFaultDto(saved, 0, []),
+            "Đã gửi đề xuất mã lỗi mới (trạng thái ChoDuyet).");
+    }
+
+    public async Task<ApiResponse<FaultCodeDetailDto>> ReviewFaultCodeAsync(
+        string maLoiId,
+        FaultCodeApproveReq req,
+        string actorNhanVienId,
+        int actorTaiKhoanId)
+    {
+        var entity = await repo.GetFaultCodeDetailedAsync(maLoiId.Trim().ToUpperInvariant());
+        if (entity is null)
+            return ApiResponse<FaultCodeDetailDto>.Fail($"Không tìm thấy mã lỗi '{maLoiId}'.");
+
+        if (!string.IsNullOrWhiteSpace(req.NhomThietBiId) && !await repo.EquipmentGroupExistsAsync(req.NhomThietBiId.Trim()))
+            return ApiResponse<FaultCodeDetailDto>.Fail($"Nhóm thiết bị '{req.NhomThietBiId}' không tồn tại.");
+
+        if (req.MucUuTienMacDinhId.HasValue && !await repo.PriorityExistsAsync(req.MucUuTienMacDinhId.Value))
+            return ApiResponse<FaultCodeDetailDto>.Fail($"Mức ưu tiên '{req.MucUuTienMacDinhId}' không tồn tại.");
+
+        var now = LocalNow;
+        if (req.PheDuyet)
+        {
+            entity.Approve(
+                actorNhanVienId,
+                now,
+                req.TenLoaiSuCo,
+                req.MoTaDauHieu,
+                req.NhomThietBiId,
+                req.PhanHeKyThuat is null ? null : NormalizePhanHe(req.PhanHeKyThuat),
+                req.NguonGocMaLoi is null ? null : NormalizeNguonGoc(req.NguonGocMaLoi, entity.NguonGocMaLoi),
+                req.MucUuTienMacDinhId,
+                req.HuongDanXuLyNhanh,
+                req.BienPhapPhongNguaChuan);
+        }
+        else
+        {
+            entity.Deactivate(actorNhanVienId, now);
+        }
+
+        var auditLabel = documentValidator.ValidateAndBuildAuditLabel(entity);
+        await uow.SaveChangesAsync();
+
+        await audit.WriteAsync(
+            actorTaiKhoanId > 0 ? actorTaiKhoanId : null,
+            CmmsConstants.LoaiThaoTacLog.PheDuyetMaLoi,
+            entity.MaLoiId,
+            req.PheDuyet
+                ? $"Phê duyệt chuẩn hóa mã lỗi {auditLabel}."
+                : $"Ngừng áp dụng mã lỗi {auditLabel}. Ghi chú: {req.GhiChuDuyet}");
+
+        var saved = await repo.GetFaultCodeDetailedAsync(entity.MaLoiId) ?? entity;
+        return ApiResponse<FaultCodeDetailDto>.Ok(
+            MapFaultDto(saved, 0, []),
+            req.PheDuyet ? "Đã phê duyệt áp dụng mã lỗi." : "Đã chuyển mã lỗi sang trạng thái NgungApDung.");
+    }
+
+    public async Task<ApiResponse<KnowledgeSearchResponseDto>> SearchKnowledgeBaseAsync(
+        string? query,
+        string? nhomThietBiId = null,
+        string? maLoiId = null,
+        bool? onlyTypical = null)
+    {
+        var rawRows = await repo.QueryClosedKnowledgeRowsAsync(nhomThietBiId, maLoiId, onlyTypical);
+        var tokens = searchStrategy.ExtractTokens(query);
+        bool hasQuery = tokens.Count > 0;
+
+        var articles = new List<KnowledgeArticleDto>(rawRows.Count);
+        foreach (var row in rawRows)
+        {
+            var match = searchStrategy.Evaluate(
+                query,
+                row.TenLoaiSuCo,
+                row.MoTaHuHong,
+                row.NguyenNhanGocRe,
+                row.BienPhapKhacPhuc,
+                row.TenThietBi,
+                row.BienPhapPhongNguaChuan);
+
+            if (hasQuery && !match.IsMatch)
+                continue;
+
+            int finalScore = hasQuery ? match.Score + (row.LaBaiHocTieuBieu ? 15 : 0) : (row.LaBaiHocTieuBieu ? 10 : 1);
+            double downtimeHours = row.CoDungMay && row.ThoiDiemXayRa.HasValue && row.ThoiDiemKhoiPhuc.HasValue
+                ? Math.Round(Math.Max(0, (row.ThoiDiemKhoiPhuc.Value - row.ThoiDiemXayRa.Value).TotalHours), 2)
+                : 0d;
+
+            articles.Add(new KnowledgeArticleDto
+            {
+                BaoCaoSuCoId = row.BaoCaoSuCoId,
+                LenhBaoTriId = row.LenhBaoTriId,
+                ThietBiId = row.ThietBiId,
+                TenThietBi = row.TenThietBi,
+                NhomThietBiId = row.NhomThietBiId,
+                TenNhomThietBi = row.TenNhomThietBi,
+                MaLoiId = row.MaLoiId,
+                TenLoaiSuCo = row.TenLoaiSuCo,
+                PhanHeKyThuat = row.PhanHeKyThuat,
+                CoDungMay = row.CoDungMay,
+                TongGioDungMay = downtimeHours,
+                MoTaHuHong = row.MoTaHuHong,
+                NguyenNhanGocRe = row.NguyenNhanGocRe,
+                BienPhapKhacPhuc = row.BienPhapKhacPhuc,
+                HuongDanXuLyNhanh = row.HuongDanXuLyNhanh,
+                BienPhapPhongNguaChuan = row.BienPhapPhongNguaChuan,
+                NguoiLapBaoCaoId = row.NguoiLapBaoCaoId,
+                TenNguoiLapBaoCao = row.TenNguoiLapBaoCao,
+                ThoiDiemHoanThanh = row.ThoiDiemHoanThanh,
+                LaBaiHocTieuBieu = row.LaBaiHocTieuBieu,
+                MatchScore = finalScore,
+                MatchedTerms = match.MatchedTerms.ToList()
+            });
+        }
+
+        var ordered = articles
+            .OrderByDescending(a => a.MatchScore)
+            .ThenByDescending(a => a.LaBaiHocTieuBieu)
+            .ThenByDescending(a => a.ThoiDiemHoanThanh ?? DateTime.MinValue)
+            .ToList();
+
+        return ApiResponse<KnowledgeSearchResponseDto>.Ok(new KnowledgeSearchResponseDto
+        {
+            Query = query ?? string.Empty,
+            ExtractedKeywords = tokens.ToList(),
+            TotalMatched = ordered.Count,
+            TypicalCount = ordered.Count(a => a.LaBaiHocTieuBieu),
+            Items = ordered
+        });
+    }
+
+    public async Task<ApiResponse<bool>> ToggleTypicalLessonAsync(
+        long baoCaoSuCoId,
+        bool laBaiHocTieuBieu,
+        string actorNhanVienId,
+        int actorTaiKhoanId)
+    {
+        var (report, woStatus) = await repo.GetIncidentReportWithWoStatusAsync(baoCaoSuCoId);
+        if (report is null)
+            return ApiResponse<bool>.Fail($"Không tìm thấy báo cáo sự cố ID={baoCaoSuCoId}.");
+
+        // QT-11: Chỉ ca từ Lệnh bảo trì đã ĐÓNG mới được đánh dấu vào học liệu tiêu biểu
+        if (woStatus != CmmsConstants.TrangThaiLenh.DaDong)
+            return ApiResponse<bool>.Fail("Chỉ có thể đưa báo cáo từ Lệnh bảo trì đã hoàn tất nghiệm thu & đóng lệnh (DaDong) vào Cơ sở học liệu tiêu biểu.");
+
+        repo.SetTypicalLessonFlag(report, laBaiHocTieuBieu);
+        await uow.SaveChangesAsync();
+
+        await audit.WriteAsync(
+            actorTaiKhoanId > 0 ? actorTaiKhoanId : null,
+            CmmsConstants.LoaiThaoTacLog.DanhDauBaiHocTieuBieu,
+            $"BAO_CAO_SU_CO:{baoCaoSuCoId}",
+            laBaiHocTieuBieu
+                ? $"Đánh dấu sự cố {report.LenhBaoTriId} làm Bài học tiêu biểu trong Kho tri thức."
+                : $"Gỡ đánh dấu Bài học tiêu biểu cho sự cố {report.LenhBaoTriId}.");
+
+        return ApiResponse<bool>.Ok(
+            true,
+            laBaiHocTieuBieu ? "Đã lưu vào danh mục Bài học tiêu biểu." : "Đã gỡ khỏi danh mục Bài học tiêu biểu.");
+    }
+
+    public async Task<(bool Success, byte[] Bytes, string ContentType, string FileName, string ErrorMessage)> ExportKnowledgeReportAsync(
+        string format,
+        string? query,
+        string? nhomThietBiId,
+        string? maLoiId,
+        bool? onlyTypical)
+    {
+        var exporter = exporters.FirstOrDefault(e =>
+            string.Equals(e.FormatName, format.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (exporter is null)
+            return (false, [], string.Empty, string.Empty, $"Không hỗ trợ định dạng kết xuất '{format}'.");
+
+        var search = await SearchKnowledgeBaseAsync(query, nhomThietBiId, maLoiId, onlyTypical);
+        var rowsData = search.Data?.Items ?? [];
+
+        var title = "CƠ SỞ TRI THỨC BẢO TRÌ & BÀI HỌC SỰ CỐ TIÊU BIỂU";
+        var subtitle = $"Từ khóa: {(string.IsNullOrWhiteSpace(query) ? "(Tất cả)" : query)} | Tổng hồ sơ: {rowsData.Count} | Tiêu biểu: {rowsData.Count(x => x.LaBaiHocTieuBieu)}";
+        var headers = new List<string>
+        {
+            "Lệnh BT", "Thiết bị", "Mã lỗi", "Loại sự cố", "Phân hệ",
+            "Hiện tượng hư hỏng", "Nguyên nhân gốc rễ", "Biện pháp khắc phục", "Phòng ngừa chuẩn", "Tiêu biểu"
+        };
+        var rows = rowsData.Select(x => new List<string>
+        {
+            x.LenhBaoTriId,
+            x.TenThietBi,
+            x.MaLoiId,
+            x.TenLoaiSuCo,
+            x.PhanHeKyThuat,
+            x.MoTaHuHong,
+            x.NguyenNhanGocRe,
+            x.BienPhapKhacPhuc,
+            x.BienPhapPhongNguaChuan ?? "-",
+            x.LaBaiHocTieuBieu ? "Tiêu biểu" : ""
+        }).ToList();
+
+        var bytes = exporter.Export(title, subtitle, headers, rows);
+        var fileName = $"Co_So_Tri_Thuc_Bao_Tri_{LocalNow:yyyyMMdd_HHmm}.{exporter.FileExtension}";
+        return (true, bytes, exporter.ContentType, fileName, string.Empty);
+    }
+
+    private static string BuildStandardFaultCode(string tenLoaiSuCo)
+    {
+        var norm = TextSearchHelper.Normalize(tenLoaiSuCo).ToUpperInvariant();
+        var slug = Regex.Replace(norm, @"[^A-Z0-9]+", "-").Trim('-');
+        if (string.IsNullOrWhiteSpace(slug)) slug = "SU-CO-MOI";
+        var combined = $"LOI-{slug}";
+        return combined.Length > 20 ? combined[..20].TrimEnd('-') : combined;
+    }
+
+    private static string NormalizePhanHe(string? input)
+        => input?.Trim() switch
+        {
+            CmmsConstants.PhanHeKyThuat.CoKhi or
+            CmmsConstants.PhanHeKyThuat.Dien or
+            CmmsConstants.PhanHeKyThuat.ThuyLuc or
+            CmmsConstants.PhanHeKyThuat.KhiNen or
+            CmmsConstants.PhanHeKyThuat.DieuKhienCnc or
+            CmmsConstants.PhanHeKyThuat.Nhiet or
+            CmmsConstants.PhanHeKyThuat.Chung => input.Trim(),
+            _ => CmmsConstants.PhanHeKyThuat.CoKhi
+        };
+
+    private static string NormalizeNguonGoc(string? input, string fallback)
+        => input?.Trim() switch
+        {
+            CmmsConstants.NguonGocMaLoi.ManualNsx or
+            CmmsConstants.NguonGocMaLoi.TieuChuanIso or
+            CmmsConstants.NguonGocMaLoi.PhanTichFmea or
+            CmmsConstants.NguonGocMaLoi.ThucTeXuong => input.Trim(),
+            _ => fallback
+        };
+
+    private static FaultCodeDetailDto MapFaultDto(DANH_MUC_MA_LOI m, int score, IReadOnlyList<string> matchedTerms) => new()
+    {
+        MaLoiId = m.MaLoiId,
+        TenLoaiSuCo = m.TenLoaiSuCo,
+        MoTaDauHieu = m.MoTaDauHieu,
+        NhomThietBiId = m.NhomThietBiId,
+        TenNhomThietBi = m.NhomThietBi?.TenNhom,
+        PhanHeKyThuat = m.PhanHeKyThuat,
+        NguonGocMaLoi = m.NguonGocMaLoi,
+        MucUuTienMacDinhId = m.MucUuTienMacDinhId,
+        TenMucUuTienMacDinh = m.MucUuTienMacDinh?.TenMucUuTien,
+        HuongDanXuLyNhanh = m.HuongDanXuLyNhanh,
+        BienPhapPhongNguaChuan = m.BienPhapPhongNguaChuan,
+        TrangThaiDuyet = m.TrangThaiDuyet,
+        NguoiDeXuatId = m.NguoiDeXuatId,
+        TenNguoiDeXuat = m.NguoiDeXuat?.HoTen,
+        NguoiDuyetId = m.NguoiDuyetId,
+        TenNguoiDuyet = m.NguoiDuyet?.HoTen,
+        NgayCapNhat = m.NgayCapNhat,
+        MatchScore = score,
+        MatchedTerms = matchedTerms.ToList()
+    };
+}

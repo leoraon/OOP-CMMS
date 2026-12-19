@@ -1,0 +1,453 @@
+using System.Security;
+using CMMS.Backend.Domain.States.LenhBaoTri;
+using CMMS.Backend.Entities;
+using CMMS.Backend.Helpers;
+using CMMS.Backend.Helpers.Exporters;
+using CMMS.Backend.Helpers.Search;
+using CMMS.Backend.Repositories.Interfaces;
+using CMMS.Backend.Security;
+using CMMS.Backend.Services.Events;
+using CMMS.Backend.Services.Implementations;
+using CMMS.Backend.Tests.Fixtures;
+using CMMS.Shared.Domain.Abstractions;
+using CMMS.Shared.Domain.Exceptions;
+using CMMS.Shared.DTOs;
+using CMMS.Shared.Enums;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Xunit;
+
+namespace CMMS.Backend.Tests.Unit.Tv2;
+
+[Trait("Category", "Unit")]
+public sealed class Tv2CoreUnitTests
+{
+    private static LENH_BAO_TRI CreateSampleWorkOrder(string id = "WO-UNIT-01")
+        => LENH_BAO_TRI.CreateIncident(
+            id,
+            "TB-CNC-01",
+            "YC-01",
+            "Kiểm tra rung trục chính",
+            1,
+            new DateTime(2026, 6, 1, 8, 0, 0),
+            new DateTime(2026, 6, 1, 10, 0, 0),
+            "NV002");
+
+    // 1. GoF State Pattern: Registry enforces allowed state transitions cleanly
+    [Fact]
+    public void WorkOrderStateRegistry_InvalidTransitions_ThrowInvalidStateTransitionException()
+    {
+        var registry = new WorkOrderStateRegistry();
+        var wo = CreateSampleWorkOrder();
+
+        var moiTaoState = registry.Resolve(CmmsConstants.TrangThaiLenh.MoiTao);
+        Assert.Throws<InvalidStateTransitionException>(() => moiTaoState.EnsureCanStart(wo));
+        Assert.Throws<InvalidStateTransitionException>(() => moiTaoState.EnsureCanClose(wo));
+
+        var daHuyState = registry.Resolve(CmmsConstants.TrangThaiLenh.DaHuy);
+        Assert.Throws<InvalidStateTransitionException>(() => daHuyState.EnsureCanAssignTechnician(wo));
+        Assert.Throws<InvalidStateTransitionException>(() => daHuyState.EnsureCanReschedule(wo));
+
+        var daDongState = registry.Resolve(CmmsConstants.TrangThaiLenh.DaDong);
+        Assert.Throws<InvalidStateTransitionException>(() => daDongState.EnsureCanComplete(wo));
+    }
+
+    // 2. Port Separation (TV2 -> TV1 IKhoInventoryPort): Closure blocked when pending slip exists (0 DB)
+    [Fact]
+    public async Task LenhBaoTriService_DongLenhAsync_BlocksClosure_WhenKhoPortReportsPendingSlip()
+    {
+        var repo = new FakeLenhBaoTriRepository();
+        var wo = CreateSampleWorkOrder("WO-UNIT-CLOSE");
+        wo.ForceStateForAuditSeed(CmmsConstants.TrangThaiLenh.DaNghiemThu);
+        repo.WorkOrders[wo.LenhBaoTriId] = wo;
+
+        var uow = new FakeUnitOfWork();
+        var khoPort = new FakeKhoInventoryPort { HasPendingSlips = true };
+        var eventBus = new FakeDomainEventBus();
+        var svc = new LenhBaoTriService(
+            repo, uow, khoPort, new FakeEquipmentPort(), eventBus,
+            new WorkOrderStateRegistry(), new DocumentSubmissionValidator(), new FakeAuditWriter(),
+            new FixedTimeProvider(new DateTime(2026, 6, 1, 10, 0, 0)));
+
+        var res = await svc.DongLenhAsync("WO-UNIT-CLOSE", "NV002", 3);
+
+        Assert.False(res.Success);
+        Assert.Contains("phiếu vật tư", res.Message);
+        Assert.Equal(0, uow.CommitCount);
+        Assert.Empty(eventBus.PublishedEvents);
+    }
+
+    // 3. GoF Observer Pattern: Cancelling Work Order publishes WorkOrderCancelledEvent via IDomainEventBus
+    [Fact]
+    public async Task LenhBaoTriService_HuyLenhAsync_PublishesWorkOrderCancelledEvent_ToEventBus()
+    {
+        var repo = new FakeLenhBaoTriRepository();
+        var wo = CreateSampleWorkOrder("WO-UNIT-CANCEL");
+        repo.WorkOrders[wo.LenhBaoTriId] = wo;
+
+        var uow = new FakeUnitOfWork();
+        var eventBus = new FakeDomainEventBus();
+        var audit = new FakeAuditWriter();
+        var svc = new LenhBaoTriService(
+            repo, uow, new FakeKhoInventoryPort(), new FakeEquipmentPort(), eventBus,
+            new WorkOrderStateRegistry(), new DocumentSubmissionValidator(), audit,
+            new FixedTimeProvider(new DateTime(2026, 6, 1, 9, 0, 0)));
+
+        var res = await svc.HuyLenhAsync("WO-UNIT-CANCEL", new HuyLenhReq { LyDoHuy = "Khách hủy yêu cầu" }, 3);
+
+        Assert.True(res.Success);
+        Assert.Equal(CmmsConstants.TrangThaiLenh.DaHuy, wo.TrangThaiLenh);
+        Assert.Equal(1, uow.CommitCount);
+        var ev = Assert.IsType<WorkOrderCancelledEvent>(Assert.Single(eventBus.PublishedEvents));
+        Assert.Equal("WO-UNIT-CANCEL", ev.LenhBaoTriId);
+        Assert.Equal("TB-CNC-01", ev.ThietBiId);
+        Assert.Equal("YC-01", ev.YeuCauId);
+        Assert.Contains(audit.Entries, a => a.Action == CmmsConstants.LoaiThaoTacLog.HuyLenhBaoTri);
+    }
+
+    // 4. QT-10 Fault Code 2-Step Governance: Technicians cannot report using unapproved (ChoDuyet) fault codes
+    [Fact]
+    public async Task LenhBaoTriService_LuuBaoCaoSuCoAsync_RejectsUnapprovedFaultCode()
+    {
+        var now = new DateTime(2026, 6, 1, 9, 0, 0);
+        var repo = new FakeLenhBaoTriRepository();
+        var wo = CreateSampleWorkOrder("WO-UNIT-FAULT");
+        wo.AssignTechnician("NV003", "NV002", now, now.AddHours(2), CmmsConstants.VaiTroTrongLenh.ThoChinh, now);
+        wo.StartOrResume(now);
+        repo.WorkOrders[wo.LenhBaoTriId] = wo;
+        repo.FaultCodes["LOI-CHO-DUYET"] = DANH_MUC_MA_LOI.ProposeByTechnician(
+            "LOI-CHO-DUYET", "Lỗi mới đề xuất", "Rung mạnh", null,
+            CmmsConstants.PhanHeKyThuat.CoKhi, CmmsConstants.NguonGocMaLoi.ThucTeXuong,
+            2, null, null, "NV003", now);
+
+        var uow = new FakeUnitOfWork();
+        var svc = new LenhBaoTriService(
+            repo, uow, new FakeKhoInventoryPort(), new FakeEquipmentPort(), new FakeDomainEventBus(),
+            new WorkOrderStateRegistry(), new DocumentSubmissionValidator(), new FakeAuditWriter(),
+            new FixedTimeProvider(now));
+
+        var res = await svc.LuuBaoCaoSuCoAsync("WO-UNIT-FAULT", new BaoCaoSuCoUpsertReq
+        {
+            MaLoiChinhThucId = "LOI-CHO-DUYET",
+            CoDungMay = false,
+            MoTaHuHong = "Rung",
+            NguyenNhanGocRe = "Mòn bạc đạn",
+            BienPhapKhacPhuc = "Thay bạc đạn",
+            MucDoAnhHuongPhanTram = 50
+        }, "NV003");
+
+        Assert.False(res.Success);
+        Assert.Contains("ChoDuyet", res.Message);
+        Assert.Equal(0, uow.SaveChangesCount);
+    }
+
+    // 5. Cross-Module Liskov Substitution Principle (LSP): Polymorphic batch validation without casting
+    [Fact]
+    public void DocumentSubmissionValidator_ProcessesAllSubclassesPolymorphically_ViaCmmsDocumentBase()
+    {
+        var now = new DateTime(2026, 6, 1, 9, 0, 0);
+        CmmsDocumentBase wo = CreateSampleWorkOrder("WO-LSP-01");
+        CmmsDocumentBase fault = DANH_MUC_MA_LOI.CreateApproved(
+            "LOI-LSP-01", "Lỗi cảm biến", "Mất tín hiệu", null,
+            CmmsConstants.PhanHeKyThuat.Dien, CmmsConstants.NguonGocMaLoi.ManualNsx,
+            2, null, null, "NV002", now);
+        CmmsDocumentBase plan = KE_HOACH_BAO_TRI.Create(
+            "KH-LSP-01", "Bảo dưỡng chuẩn", "TB-CNC-01", "CK-CNC-01",
+            CmmsConstants.DonViChuKy.Thang, 1, 3, 60,
+            new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 1), null);
+
+        var validator = new DocumentSubmissionValidator();
+        var labels = validator.ValidateBatch([wo, fault, plan]);
+
+        Assert.Equal(3, labels.Count);
+        Assert.Contains("LenhBaoTri:WO-LSP-01", labels[0]);
+        Assert.Contains("LOI-LSP-01", labels[1]);
+        Assert.Contains("KeHoachPM:KH-LSP-01", labels[2]);
+        Assert.Throws<ValidationException>(() => validator.ValidateAndBuildAuditLabel(null!));
+    }
+
+    // 6. QT-10 Step 1: Propose Fault Code sets ChoDuyet, auto-generates normalized ID, publishes event & audit log
+    [Fact]
+    public async Task KnowledgeBaseService_ProposeFaultCodeAsync_CreatesChoDuyet_PublishesEvent_AndAudits()
+    {
+        var repo = new FakeKnowledgeBaseRepository();
+        var uow = new FakeUnitOfWork();
+        var eventBus = new FakeDomainEventBus();
+        var audit = new FakeAuditWriter();
+        var svc = new KnowledgeBaseService(
+            repo, uow, new WeightedNaturalSearchStrategy(), new DocumentSubmissionValidator(),
+            eventBus, audit, [new FakeReportExporter()],
+            new FixedTimeProvider(new DateTime(2026, 6, 1, 10, 0, 0)));
+
+        var res = await svc.ProposeFaultCodeAsync(new FaultCodeProposeReq
+        {
+            TenLoaiSuCo = "Lệch chùm tia đầu cắt",
+            MoTaDauHieu = "Đường cắt lệch tâm 0.5mm",
+            NhomThietBiId = "NHOM-TIEN-CNC",
+            PhanHeKyThuat = CmmsConstants.PhanHeKyThuat.CoKhi,
+            NguonGocMaLoi = CmmsConstants.NguonGocMaLoi.ThucTeXuong
+        }, "NV003", 4);
+
+        Assert.True(res.Success);
+        Assert.Equal(CmmsConstants.TrangThaiDuyetMaLoi.ChoDuyet, res.Data!.TrangThaiDuyet);
+        Assert.StartsWith("LOI-", res.Data.MaLoiId);
+        Assert.Equal("NV003", res.Data.NguoiDeXuatId);
+        Assert.IsType<FaultCodeProposedEvent>(Assert.Single(eventBus.PublishedEvents));
+        Assert.Contains(audit.Entries, e => e.Action == CmmsConstants.LoaiThaoTacLog.DeXuatMaLoi);
+    }
+
+    // 7. QT-10 Step 2: Lead approves and normalizes pending fault code -> DaDuyet -> NgungApDung
+    [Fact]
+    public async Task KnowledgeBaseService_ReviewFaultCodeAsync_ApprovesAndDeactivatesCleanly()
+    {
+        var now = new DateTime(2026, 6, 1, 10, 0, 0);
+        var repo = new FakeKnowledgeBaseRepository();
+        repo.FaultCodes["LOI-NEW"] = DANH_MUC_MA_LOI.ProposeByTechnician(
+            "LOI-NEW", "Rung cổ trục", "Rung ở vòng tua cao", null,
+            CmmsConstants.PhanHeKyThuat.CoKhi, CmmsConstants.NguonGocMaLoi.ThucTeXuong,
+            null, null, null, "NV003", now);
+
+        var audit = new FakeAuditWriter();
+        var svc = new KnowledgeBaseService(
+            repo, new FakeUnitOfWork(), new WeightedNaturalSearchStrategy(), new DocumentSubmissionValidator(),
+            new FakeDomainEventBus(), audit, [new FakeReportExporter()], new FixedTimeProvider(now));
+
+        var approveRes = await svc.ReviewFaultCodeAsync("LOI-NEW", new FaultCodeApproveReq
+        {
+            PheDuyet = true,
+            HuongDanXuLyNhanh = "Kiểm tra cân bằng động và siết mâm cặp",
+            BienPhapPhongNguaChuan = "Kiểm tra độ đảo trục mỗi 500 giờ"
+        }, "NV002", 3);
+
+        Assert.True(approveRes.Success);
+        Assert.Equal(CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet, approveRes.Data!.TrangThaiDuyet);
+        Assert.Equal("NV002", approveRes.Data.NguoiDuyetId);
+
+        var disableRes = await svc.ReviewFaultCodeAsync("LOI-NEW", new FaultCodeApproveReq
+        {
+            PheDuyet = false,
+            GhiChuDuyet = "Gộp sang mã chuẩn ISO"
+        }, "NV002", 3);
+
+        Assert.True(disableRes.Success);
+        Assert.Equal(CmmsConstants.TrangThaiDuyetMaLoi.NgungApDung, disableRes.Data!.TrangThaiDuyet);
+        Assert.Equal(2, audit.Entries.Count(e => e.Action == CmmsConstants.LoaiThaoTacLog.PheDuyetMaLoi));
+    }
+
+    // 8. GoF Strategy Pattern: WeightedNaturalSearchStrategy vs ExactPrefixSearchStrategy
+    [Fact]
+    public void SearchStrategies_CompareNaturalRankedOrMatching_VsStrictAndMatching()
+    {
+        ISearchScoringStrategy natural = new WeightedNaturalSearchStrategy();
+        ISearchScoringStrategy strict = new ExactPrefixSearchStrategy();
+
+        var tokens = natural.ExtractTokens("máy bị rung lắc và phát hiện quá nhiệt ở trục chính");
+        Assert.DoesNotContain("may", tokens);
+        Assert.DoesNotContain("bi", tokens);
+        Assert.Contains("rung", tokens);
+        Assert.Contains("nhiet", tokens);
+
+        var weightedRes = natural.Evaluate("máy bị rung trục chính quá nhiệt", "Quá nhiệt vòng bi trục chính", "Tăng nhiệt và rung");
+        var strictRes = strict.Evaluate("máy bị rung trục chính quá nhiệt", "Quá nhiệt vòng bi trục chính", "Tăng nhiệt và rung");
+
+        Assert.True(weightedRes.IsMatch);
+        Assert.True(weightedRes.Score > 0);
+        Assert.False(strictRes.IsMatch); // Strict AND fails because stop words/extra tokens ("may", "bi") are absent
+    }
+
+    // 9. QT-11 Knowledge Base: Rejects typical marking when WO not DaDong; boosts typical & calls exporter
+    [Fact]
+    public async Task KnowledgeBaseService_EnforcesClosedOrderForTypicalFlag_RanksTypicalHigher_AndExports()
+    {
+        var now = new DateTime(2026, 6, 1, 10, 0, 0);
+        var repo = new FakeKnowledgeBaseRepository();
+        repo.ClosedKnowledgeRows.AddRange([
+            new KnowledgeReportRow(1, "WO-01", "TB-CNC-01", "Máy Tiện CNC 01", "NHOM-TIEN-CNC", "Tiện CNC", "LOI-QUA-NHIET", "Quá nhiệt trục chính", "CoKhi", true, now.AddHours(-3), now.AddHours(-1), "Trục nóng ran", "Tắc ống dầu", "Thông rửa ống dầu", "Kiểm tra bơm dầu", "Vệ sinh bộ giải nhiệt", "NV003", "Lê Văn Ba", now, false),
+            new KnowledgeReportRow(2, "WO-02", "TB-CNC-02", "Máy Tiện CNC 02", "NHOM-TIEN-CNC", "Tiện CNC", "LOI-QUA-NHIET", "Quá nhiệt trục chính", "CoKhi", true, now.AddHours(-5), now.AddHours(-2), "Trục nóng và kẹt phôi", "Tắc lọc dầu", "Thay lõi lọc dầu", "Kiểm tra áp dầu", "Thay lọc 3 tháng/lần", "NV003", "Lê Văn Ba", now, true)
+        ]);
+        var pendingReport = new BAO_CAO_SU_CO { BaoCaoSuCoId = 99, LenhBaoTriId = "WO-OPEN" };
+        repo.IncidentReports[99] = (pendingReport, CmmsConstants.TrangThaiLenh.DaNghiemThu, false);
+
+        var exporter = new FakeReportExporter("excel");
+        var svc = new KnowledgeBaseService(
+            repo, new FakeUnitOfWork(), new WeightedNaturalSearchStrategy(), new DocumentSubmissionValidator(),
+            new FakeDomainEventBus(), new FakeAuditWriter(), [exporter], new FixedTimeProvider(now));
+
+        var blockRes = await svc.ToggleTypicalLessonAsync(99, true, "NV002", 3);
+        Assert.False(blockRes.Success);
+        Assert.Contains("DaDong", blockRes.Message);
+
+        var search = await svc.SearchKnowledgeBaseAsync("trục nóng tắc dầu");
+        Assert.True(search.Success);
+        Assert.Equal(2, search.Data!.TotalMatched);
+        Assert.Equal(1, search.Data.TypicalCount);
+        Assert.Equal("WO-02", search.Data.Items[0].LenhBaoTriId); // Typical lesson gets +15 boost
+
+        var exp = await svc.ExportKnowledgeReportAsync("excel", "trục nóng", null, null, null);
+        Assert.True(exp.Success);
+        Assert.Equal(1, exporter.CallCount);
+        Assert.Equal(2, exporter.LastRowCount);
+    }
+
+    // 10. GoF Decorator Pattern: AuditLoggingExporterDecorator validates before invoking inner exporter
+    [Fact]
+    public void AuditLoggingExporterDecorator_ValidatesEmptyMetadata_AndWrapsInnerExporter()
+    {
+        var inner = new FakeReportExporter("pdf");
+        var decorator = new AuditLoggingExporterDecorator(inner, NullLogger<AuditLoggingExporterDecorator>.Instance);
+
+        Assert.Throws<ValidationException>(() => decorator.Export("", "sub", ["A"], [["1"]]));
+        Assert.Throws<ValidationException>(() => decorator.Export("Tiêu đề", "sub", [], [["1"]]));
+        Assert.Equal(0, inner.CallCount);
+
+        var bytes = decorator.Export("Báo cáo Tri thức", "Tất cả", ["Cột 1"], [["Dữ liệu 1"]]);
+        Assert.Equal(1, inner.CallCount);
+        Assert.NotEmpty(bytes);
+        Assert.Equal("application/pdf", decorator.ContentType);
+    }
+
+    // 11. Security & Account Lockout: 5 consecutive failed attempts lock for 15 minutes via MutableTimeProvider
+    [Fact]
+    public async Task AuthService_FiveFailedAttempts_Locks15Minutes_ThenRecoversAfterExpiry()
+    {
+        var clock = new MutableTimeProvider(new DateTime(2026, 6, 1, 8, 0, 0));
+        var authRepo = new FakeAuthRepository();
+        var emp = NHAN_VIEN.Create("NV010", "KTV An Toàn", "0901234567", "at@cmms.vn", "BP-BAOTRI", "KTV");
+        var role = VAI_TRO.Create(4, "Kỹ thuật viên");
+        var acc = TAI_KHOAN.CreateActive("NV010", "ktv.antoan", BCrypt.Net.BCrypt.HashPassword("DungPass!2026"), 4, clock.GetLocalNow().DateTime, "NV020");
+        UnitTestEntityWiring.WireAccountRelations(acc, emp, role, MaQuyen.WO_EXECUTE);
+        authRepo.Employees.Add(emp);
+        authRepo.Accounts.Add(acc);
+
+        var jwt = new JwtTokenHelper(Options.Create(new JwtSettings
+        {
+            SecretKey = "CMMS_Unit_Test_Jwt_Secret_Key_Must_Be_Long_Enough_2026!",
+            Issuer = "CMMS",
+            Audience = "Web",
+            ExpireMinutes = 60
+        }), clock);
+        var config = new ConfigurationBuilder().Build();
+        var audit = new FakeAuditWriter();
+        var svc = new AuthService(authRepo, new FakeUnitOfWork(), jwt, audit, config, clock);
+
+        for (int i = 1; i <= 4; i++)
+        {
+            var r = await svc.LoginAsync(new LoginRequest { TenDangNhap = "ktv.antoan", MatKhau = "SaiMatKhau" });
+            Assert.False(r.Success);
+            Assert.Equal(i, acc.SoLanDangNhapSai);
+        }
+
+        var lockRes = await svc.LoginAsync(new LoginRequest { TenDangNhap = "ktv.antoan", MatKhau = "SaiMatKhau" });
+        Assert.False(lockRes.Success);
+        Assert.Contains("15 phút", lockRes.Message);
+        Assert.True(acc.IsTemporarilyLocked(clock.GetLocalNow().DateTime));
+
+        // Even with correct password at +10m, must remain blocked
+        clock.SetLocalTime(new DateTime(2026, 6, 1, 8, 10, 0));
+        var stillLocked = await svc.LoginAsync(new LoginRequest { TenDangNhap = "ktv.antoan", MatKhau = "DungPass!2026" });
+        Assert.False(stillLocked.Success);
+
+        // After 15 minutes have elapsed, valid login succeeds and resets counter
+        clock.SetLocalTime(new DateTime(2026, 6, 1, 8, 16, 0));
+        var okRes = await svc.LoginAsync(new LoginRequest { TenDangNhap = "ktv.antoan", MatKhau = "DungPass!2026" });
+        Assert.True(okRes.Success);
+        Assert.Equal(0, acc.SoLanDangNhapSai);
+    }
+
+    // 12. BVA Schedule Helper: Month-end drift & Leap year boundaries
+    [Theory]
+    [InlineData(CmmsConstants.DonViChuKy.Thang, 1, "2026-01-31", "2026-02-28", "2026-02-28", "2026-03-31")]
+    [InlineData(CmmsConstants.DonViChuKy.Nam, 1, "2024-02-29", "2024-02-29", "2024-02-29", "2025-02-28")]
+    [InlineData(CmmsConstants.DonViChuKy.Nam, 1, "2024-02-29", "2027-02-28", "2027-02-28", "2028-02-29")]
+    public void MaintenanceScheduleHelper_BoundaryValues_PreserveAnchorDates(
+        string unit, int val, string anchorStr, string curDueStr, string actualStr, string expectedStr)
+    {
+        var next = MaintenanceScheduleHelper.CalculateNextDueDateAfterCompletion(
+            DateOnly.Parse(curDueStr),
+            DateOnly.Parse(actualStr),
+            unit,
+            val,
+            DateOnly.Parse(anchorStr));
+
+        Assert.Equal(DateOnly.Parse(expectedStr), next);
+    }
+
+    // 13. Service-layer Integrity without DB: Reject tampered NgayDenHanTiepTheo and duplicates
+    [Fact]
+    public async Task KeHoachService_CreateAsync_BlocksManualDueTampering_AndDuplicates()
+    {
+        var repo = new FakeKeHoachRepository();
+        repo.EquipmentInfos["TB-01"] = (true, CmmsConstants.TrangThaiThietBi.DangHoatDong, "NHOM-TIEN-CNC", 30);
+        repo.Templates["CK-01"] = MAU_CHECKLIST.Create("CK-01", "Mẫu CNC", "NHOM-TIEN-CNC", null);
+        repo.Plans["KH-EXIST"] = KE_HOACH_BAO_TRI.Create(
+            "KH-EXIST", "Kế hoạch có sẵn", "TB-01", "CK-01",
+            CmmsConstants.DonViChuKy.Thang, 1, 3, 60,
+            new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 1), null);
+
+        var svc = new KeHoachService(repo, new FakeUnitOfWork(), new FakeAuditWriter(), new FixedTimeProvider(new DateTime(2026, 6, 1, 8, 0, 0)));
+
+        var tamperedRes = await svc.CreateAsync(new KeHoachUpsertReq
+        {
+            KeHoachId = "KH-NEW",
+            TenKeHoach = "Kế hoạch mới",
+            ThietBiId = "TB-01",
+            MauChecklistId = "CK-01",
+            DonViChuKy = CmmsConstants.DonViChuKy.Thang,
+            GiaTriChuKy = 1,
+            SoNgaySinhLenhTruoc = 3,
+            ThoiGianDuKienPhut = 60,
+            NgayBatDauApDung = new DateOnly(2026, 6, 1),
+            NgayDenHanTiepTheo = new DateOnly(2026, 6, 10)
+        });
+
+        Assert.False(tamperedRes.Success);
+        Assert.Contains("không được nhập tùy ý", tamperedRes.Message);
+
+        var dupRes = await svc.CreateAsync(new KeHoachUpsertReq
+        {
+            KeHoachId = "KH-DUP",
+            TenKeHoach = "Kế hoạch trùng",
+            ThietBiId = "TB-01",
+            MauChecklistId = "CK-01",
+            DonViChuKy = CmmsConstants.DonViChuKy.Thang,
+            GiaTriChuKy = 1,
+            SoNgaySinhLenhTruoc = 3,
+            ThoiGianDuKienPhut = 60,
+            NgayBatDauApDung = new DateOnly(2026, 6, 1)
+        });
+
+        Assert.False(dupRes.Success);
+        Assert.Contains("đã có một kế hoạch đang áp dụng", dupRes.Message);
+    }
+
+    // 14. IUnitOfWork ACID Transaction Rollback test
+    [Fact]
+    public async Task KeHoachService_SyncWorkOrdersAsync_InvokesRollback_WhenAuditThrows()
+    {
+        var now = new DateTime(2026, 6, 1, 8, 0, 0);
+        var repo = new FakeKeHoachRepository();
+        var plan = KE_HOACH_BAO_TRI.Create(
+            "KH-SYNC-ROLL", "Kế hoạch sync lỗi", "TB-01", "CK-01",
+            CmmsConstants.DonViChuKy.Ngay, 30, 3, 60,
+            new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 1), null);
+        var tb = new THIET_BI
+        {
+            ThietBiId = "TB-01",
+            TenThietBi = "CNC 01",
+            NhomThietBiId = "NHOM-TIEN-CNC",
+            TrangThaiVanHanh = CmmsConstants.TrangThaiThietBi.DangHoatDong
+        };
+        UnitTestEntityWiring.WirePlanEquipment(plan, tb);
+        repo.Plans[plan.KeHoachId] = plan;
+
+        var uow = new FakeUnitOfWork();
+        var audit = new FakeAuditWriter { ThrowOnWrite = true };
+        var svc = new KeHoachService(repo, uow, audit, new FixedTimeProvider(now));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => svc.SyncWorkOrdersAsync(3));
+        Assert.Equal(1, uow.BeginCount);
+        Assert.Equal(1, uow.RollbackCount);
+        Assert.Equal(0, uow.CommitCount);
+    }
+}

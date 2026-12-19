@@ -20,16 +20,14 @@ public class AuditLogHelper(
         var safeTarget = doiTuongTacDong?.Trim();
         if (safeTarget is { Length: > 100 }) safeTarget = safeTarget[..100];
 
-        db.NHAT_KY_HE_THONG.Add(new NHAT_KY_HE_THONG
-        {
-            TaiKhoanId = taiKhoanId,
-            ThoiDiem = _timeProvider.GetLocalNow().DateTime,
-            DiaChiIP = ip,
-            NguonTruyCap = nguon,
-            LoaiThaoTac = safeLoai,
-            DoiTuongTacDong = safeTarget,
-            MoTaChiTiet = string.IsNullOrWhiteSpace(moTaChiTiet) ? safeLoai : moTaChiTiet
-        });
+        db.NHAT_KY_HE_THONG.Add(NHAT_KY_HE_THONG.AppendEntry(
+            taiKhoanId,
+            _timeProvider.GetLocalNow().DateTime,
+            ip,
+            nguon,
+            safeLoai,
+            safeTarget,
+            moTaChiTiet));
         await db.SaveChangesAsync();
 
         if (httpContext != null)
