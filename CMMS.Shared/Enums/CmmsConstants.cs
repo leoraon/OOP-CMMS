@@ -213,6 +213,36 @@ public static class CmmsConstants
         public const string HuyLenhBaoTri = "HuyLenhBaoTri";
         public const string DuyetDongLenh = "DuyetDongLenh";
         public const string SaoLuuDuLieu = "SaoLuuDuLieu";
+        public const string DeXuatMaLoi = "DeXuatMaLoi";
+        public const string PheDuyetMaLoi = "PheDuyetMaLoi";
+        public const string DanhDauBaiHocTieuBieu = "DanhDauBaiHocTieuBieu";
+        public const string TraCuuTriThuc = "TraCuuTriThuc";
         public const string ThaoTacDuLieu = "ThaoTacDuLieu";
+    }
+
+    public static class PhanHeKyThuat
+    {
+        public const string CoKhi = "CoKhi";
+        public const string Dien = "Dien";
+        public const string ThuyLuc = "ThuyLuc";
+        public const string KhiNen = "KhiNen";
+        public const string DieuKhienCnc = "DieuKhienCNC";
+        public const string Nhiet = "Nhiet";
+        public const string Chung = "Chung";
+    }
+
+    public static class NguonGocMaLoi
+    {
+        public const string ManualNsx = "ManualNSX";
+        public const string TieuChuanIso = "TieuChuanISO";
+        public const string PhanTichFmea = "PhanTichFMEA";
+        public const string ThucTeXuong = "ThucTeXuong";
+    }
+
+    public static class TrangThaiDuyetMaLoi
+    {
+        public const string ChoDuyet = "ChoDuyet";
+        public const string DaDuyet = "DaDuyet";
+        public const string NgungApDung = "NgungApDung";
     }
 }
