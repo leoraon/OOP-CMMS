@@ -1,0 +1,30 @@
+@CMMS_Host = http://localhost:5189
+
+### 0. Cổng công khai: Tổng quan thiết bị & phát hiện kênh mạng (LAN/Internet)
+GET {{CMMS_Host}}/api/public/overview
+
+### 1. Đăng nhập tài khoản Admin (mật khẩu mặc định 123456)
+POST {{CMMS_Host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "tenDangNhap": "admin.hung",
+  "matKhau": "123456"
+}
+
+### 2. Đăng nhập Quản lý nhà máy
+POST {{CMMS_Host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "tenDangNhap": "manager.an",
+  "matKhau": "123456"
+}
+
+### 3. Lấy Dashboard & Tra cứu nhật ký từ xa (dán token vào Bearer)
+GET {{CMMS_Host}}/api/dashboard/summary
+Authorization: Bearer PASTE_JWT_TOKEN_HERE
+
+###
+GET {{CMMS_Host}}/api/nhatky?nguonTruyCap=Internet
+Authorization: Bearer PASTE_JWT_TOKEN_HERE

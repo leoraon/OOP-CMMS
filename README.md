@@ -1,1 +1,95 @@
-# OOP-CMMS
+# CMMS — Hệ thống Quản lý Bảo trì Thiết bị Nhà máy (Phiên bản Web)
+
+Hệ thống được chuẩn hóa theo **Sơ đồ phân cấp chức năng (BFD) 6 phân hệ Web** (6 phân hệ, 21 chức năng chính, 54 chức năng lá), chuyển đổi từ mô hình ứng dụng desktop sang **kiến trúc Web tập trung** gồm:
+
+- **Vùng công khai (Public Portal — chức năng 3.3):** Cho phép mọi nhân sự trong và ngoài nhà máy truy cập trực tiếp không cần đăng nhập để xem tổng quan tình trạng dây chuyền, tra cứu danh sách máy theo phân xưởng/nhóm thiết bị/trạng thái, xem hồ sơ kỹ thuật 2 cấp (máy cha - cụm chi tiết), thông số kỹ thuật, ảnh máy và tải tài liệu hướng dẫn vận hành (PDF). Tuyệt đối không lộ lịch sử sửa chữa nội bộ, ảnh sự cố, 6 biểu mẫu nội bộ `BM-01..BM-06`, định mức/tồn kho phụ tùng hay dữ liệu tài khoản.
+- **Vùng quản trị & tác nghiệp có phân quyền (JWT + RBAC 5 vai trò):** Tích hợp 6 phân hệ tác nghiệp `1.0 Quản trị hệ thống` -> `6.0 Quản lý báo cáo và thống kê` ngay trong SPA Web tại [CMMS.Backend/wwwroot/index.html](file:///C:/Users/admin/.gemini/antigravity/scratch/CMMS/CMMS.Backend/wwwroot/index.html).
+- **Truy cập song song LAN & Internet + Audit Trail đầy đủ:** Hỗ trợ truy cập qua mạng LAN nhà máy (hoạt động ổn định ngay cả khi mất Internet) và qua Internet (Reverse Proxy / Cloudflare Tunnel HTTPS), tự động ghi nhận địa chỉ IP (`DiaChiIP`), nguồn truy cập (`NguonTruyCap = 'LAN' | 'Internet'`) và che trường nhạy cảm (`matKhau`, `token`, `hash`, ...) trong bảng `NHAT_KY_HE_THONG`.
+
+---
+
+## 1. Cấu trúc BFD 6 phân hệ Web
+
+| Phân hệ | Phạm vi chính |
+|---|---|
+| `1.0 Quản trị hệ thống` | Cấp/phê duyệt tài khoản, đăng nhập & đổi mật khẩu/hồ sơ, khóa/mở tài khoản, vai trò & ma trận 22 quyền, nhật ký kiểm toán (`LAN`/`Internet`), thư viện biểu mẫu `BM-01..BM-06`, sao lưu/phục hồi JSON |
+| `2.0 Quản lý danh mục` | Phân xưởng/dây chuyền/bộ phận, nhân viên & kỹ năng/bậc thợ KTV, nhóm thiết bị, mã lỗi chuẩn hóa, cấu hình ưu tiên & SLA, mẫu checklist & ngưỡng `[Min, Max]`, phụ tùng & định mức linh kiện |
+| `3.0 Quản lý tài sản thiết bị` | Lý lịch máy & cấu trúc cha-con 2 cấp, thông số kỹ thuật, ảnh máy & PDF vận hành, trạng thái vận hành, lịch sử sửa chữa & phụ tùng đã thay, **3.3 Vùng công khai (`GET /api/public/*`)** |
+| `4.0 Quản lý vận hành bảo trì` | Báo hỏng máy kèm ảnh, đánh giá hiện trường & duyệt yêu cầu, lịch bảo trì định kỳ (thời gian & số giờ chạy/nhật ký vận hành), điều phối & phân công KTV, thực thi lệnh + checklist + báo cáo sự cố, nghiệm thu & đóng lệnh |
+| `5.0 Quản lý kho phụ tùng` | Đề xuất điều chỉnh tồn kho (+ duyệt Manager), lập phiếu dự trù vật tư theo lệnh, khai báo thực dùng (+ duyệt vượt dự trù), xác nhận xuất kho & tự động cảnh báo tồn kho thấp |
+| `6.0 Quản lý báo cáo và thống kê` | Chỉ số MTBF, MTTR, Availability %, OEE, tỷ lệ hoàn thành PM & phản hồi SLA, báo cáo tần suất sự cố (Pareto) và tổng hợp chi phí/tiêu hao vật tư |
+
+---
+
+## 2. Cấu trúc thư mục trong giải pháp `CMMS.slnx`
+
+```text
+CMMS/
+├── CMMS.slnx                               # Solution .NET 10
+├── CMMS.Shared/                            # Enums (MaQuyen, CmmsConstants) & DTOs (gồm PublicDtos.cs)
+├── CMMS.Backend/                           # ASP.NET Core Web API + Static Host + Background PM Sync
+│   ├── Controllers/                        # API Controllers (gồm PublicController, NhatKyController, BieuMauController...)
+│   ├── Services/                           # Nghiệp vụ theo BFD 6 phân hệ
+│   ├── Helpers/ & Security/                # ClientNetworkHelper, AutoAuditMiddleware, AuditLogHelper, FileStorageHelper
+│   ├── Entities/                           # EF Core DbContext & 27 bảng 3NF (NHAT_KY_HE_THONG có DiaChiIP, NguonTruyCap)
+│   └── wwwroot/                            # Web SPA + Tài nguyên media đồng bộ 131 file seed
+│       ├── index.html                      # Entrypoint Web Portal + App Shell
+│       ├── css/styles.css                  # Responsive UI + Dark/Light + Modal <dialog>
+│       ├── js/
+│       │   ├── api.js                      # Fetch wrapper + Bearer JWT + X-CMMS-Network-Source
+│       │   ├── site-config.js              # Site identity + thông tin kênh LAN / Internet
+│       │   ├── app.js                      # Hash router + Public/Auth guard + RBAC menu
+│       │   └── modules/                    # public, auth, system, catalog, equipment, maintenance, inventory, reports
+│       ├── anh-may/, tai-lieu/             # Ảnh & PDF công khai (giữ nguyên toàn bộ file seed)
+│       ├── anh-su-co/, bieu-mau/, uploads/ # Tài nguyên nội bộ (chặn truy cập ẩn danh trả HTTP 401)
+├── CMMS.Backend.Tests/                     # xUnit unit + WebApplicationFactory integration tests
+└── Database/
+    ├── create-database.sql                 # DDL chuẩn MySQL 8.0+ (27 bảng 3NF, 6 phân hệ Web)
+    ├── seed_data.sql                       # Dữ liệu mẫu đồng bộ 131 file đính kèm
+    ├── migrate-web-audit.sql               # Migration bổ sung DiaChiIP + NguonTruyCap cho CSDL đang chạy
+    ├── schema.dbml & erd-diagram.mmd       # Đặc tả lược đồ & ERD
+    └── thiet-ke-csdl-vat-ly.md             # Tài liệu thiết kế CSDL vật lý 27 bảng
+```
+
+---
+
+## 3. Khởi tạo CSDL & Chạy thử nghiệm
+
+### Bước 1: Chuẩn bị MySQL 8.0+
+- Tạo mới hoàn toàn: chạy `Database/create-database.sql` sau đó chạy `Database/seed_data.sql`.
+- Nâng cấp từ phiên bản CSDL cũ đã có dữ liệu: chạy bổ sung `Database/migrate-web-audit.sql` (an toàn khi chạy lại nhiều lần).
+- Kiểm tra chuỗi kết nối trong `CMMS.Backend/appsettings.json` (`ConnectionStrings:DefaultConnection`).
+
+### Bước 2: Chạy Backend + Web SPA trên mạng LAN nhà máy
+```powershell
+dotnet run --project CMMS.Backend --launch-profile lan
+```
+- Truy cập nội bộ trên máy chủ: `http://localhost:5189`
+- Truy cập từ điện thoại/máy tính bảng/PC cùng Wi-Fi/LAN nhà máy: `http://<IP-LAN-MAY-CHU>:5189` (ví dụ `http://192.168.1.50:5189`). Mở cổng TCP `5189` trên Windows Defender Firewall nếu các máy khác trong LAN cần kết nối vào.
+- Swagger API (Development): `http://localhost:5189/swagger`
+
+### Bước 3: Mở truy cập Internet an toàn qua Cloudflare Tunnel (tùy chọn demo từ xa)
+```powershell
+cloudflared tunnel --url http://localhost:5189
+```
+- Backend đã cấu hình `ForwardedHeaders` (`X-Forwarded-For`, `X-Forwarded-Proto`) để trích xuất IP thật của trình duyệt truy cập từ Internet và gắn nhãn `NguonTruyCap = 'Internet'` trên mọi bản ghi nhật ký thao tác.
+- Khi triển khai sau reverse proxy TLS (Nginx/Caddy/IIS/Cloudflare), có thể bật `NetworkSettings:EnforceHttpsRedirection: true` trong `appsettings.json`.
+
+### Bước 4: Chạy kiểm thử tự động
+```powershell
+dotnet test CMMS.Backend.Tests/CMMS.Backend.Tests.csproj --no-restore -m:1 --disable-build-servers
+```
+
+---
+
+## 4. Tài khoản Demo mặc định (Mật khẩu chung: `123456`)
+
+| Tài khoản | Vai trò | Phạm vi chính |
+|---|---|---|
+| `admin.hung` | Quản trị hệ thống | Quản trị tài khoản, phân quyền RBAC, nhật ký LAN/Internet, biểu mẫu, backup |
+| `manager.an` | Quản lý nhà máy | Phê duyệt cấp tài khoản, duyệt điều chỉnh tồn kho, xem KPI & Audit |
+| `lead.trong` | Trưởng bộ phận bảo trì | Quản lý danh mục, thiết bị, duyệt báo hỏng, lập lệnh/PM, phân công & đóng lệnh |
+| `ktv.bale` | Kỹ thuật viên | Nhận lệnh bảo trì, ghi checklist, báo cáo sự cố, khai báo thực dùng phụ tùng |
+| `op.cuong` | Người dùng thiết bị | Gửi yêu cầu báo hỏng kèm ảnh, theo dõi trạng thái, ký nghiệm thu bàn giao |
+
+> **Lưu ý đồng bộ thư mục làm việc:** Nếu sao chép project sang thư mục độc lập khác (ví dụ `E:\Desktop\CMMS`), cần copy đầy đủ `CMMS.Backend/wwwroot/` (chứa Web SPA và toàn bộ 131 file media) cùng thư mục `Database/` để các đường dẫn tải tài liệu, ảnh và biểu mẫu hoạt động chính xác.
