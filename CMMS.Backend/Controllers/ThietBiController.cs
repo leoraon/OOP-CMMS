@@ -173,9 +173,11 @@ public class ThietBiController(IThietBiService svc) : ApiControllerBase
     }
 
     [HttpGet("{id}/tai-lieu")]
-    public async Task<IActionResult> DownloadPdf(string id)
+    public async Task<IActionResult> DownloadPdf(string id, [FromQuery] bool inline = false)
     {
         var res = await svc.DownloadTaiLieuAsync(id, isImage: false);
-        return res.Found ? File(res.Bytes, res.ContentType, res.FileName) : NotFound(ApiResponse<object>.Fail("Không tìm thấy tài liệu hướng dẫn PDF."));
+        return res.Found
+            ? FileInlineOrAttachment(res.Bytes, res.ContentType, res.FileName, inline)
+            : NotFound(ApiResponse<object>.Fail("Không tìm thấy tài liệu hướng dẫn PDF."));
     }
 }

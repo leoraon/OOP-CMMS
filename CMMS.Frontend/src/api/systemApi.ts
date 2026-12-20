@@ -121,6 +121,10 @@ export const systemApi = {
     return res.data;
   },
 
+  getBieuMauUrl(bieuMauId: string): string {
+    return `/api/bieumau/${encodeURIComponent(bieuMauId)}/download`;
+  },
+
   async downloadBieuMau(bieuMauId: string, ext: string): Promise<boolean> {
     return mediaHelper.downloadFile(
       `/api/bieumau/${encodeURIComponent(bieuMauId)}/download`,

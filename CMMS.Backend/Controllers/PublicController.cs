@@ -199,11 +199,11 @@ public class PublicController(CmmsDbContext db, IThietBiService thietBiService) 
     }
 
     [HttpGet("thietbi/{id}/tai-lieu")]
-    public async Task<IActionResult> DownloadTaiLieu(string id)
+    public async Task<IActionResult> DownloadTaiLieu(string id, [FromQuery] bool inline = false)
     {
         var res = await thietBiService.DownloadTaiLieuAsync(id, isImage: false);
         return res.Found
-            ? File(res.Bytes, res.ContentType, res.FileName)
+            ? FileInlineOrAttachment(res.Bytes, res.ContentType, res.FileName, inline)
             : NotFound(ApiResponse<object>.Fail("Không tìm thấy tài liệu hướng dẫn PDF."));
     }
 

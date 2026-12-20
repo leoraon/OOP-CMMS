@@ -16,11 +16,11 @@ public class BieuMauController(IBieuMauService svc) : ApiControllerBase
         => FromResult(await svc.GetAllAsync());
 
     [HttpGet("{id}/download")]
-    public async Task<IActionResult> Download(string id)
+    public async Task<IActionResult> Download(string id, [FromQuery] bool inline = false)
     {
         var res = await svc.DownloadAsync(id);
         if (!res.Found) return NotFound(ApiResponse<object>.Fail(res.Error));
-        return File(res.Bytes, res.ContentType, res.FileName);
+        return FileInlineOrAttachment(res.Bytes, res.ContentType, res.FileName, inline);
     }
 
     [HttpPost("{id}/upload")]

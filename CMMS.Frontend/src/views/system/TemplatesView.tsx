@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Card, Table, Button, Tag, Space, Typography, message } from 'antd';
 import {
+  EyeOutlined,
+  FilePdfOutlined,
   FileTextOutlined,
   DownloadOutlined,
   ReloadOutlined,
@@ -8,6 +10,7 @@ import {
 import { systemApi } from '../../api/systemApi';
 import { BieuMauDto } from '../../types/system';
 import { LoaiBieuMauLabelMap } from '../../types/common';
+import { PdfViewerModal } from '../../components/PdfViewerModal';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -15,6 +18,21 @@ export const TemplatesTableSection: React.FC = () => {
   const [templates, setTemplates] = useState<BieuMauDto[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [pdfModal, setPdfModal] = useState<{ open: boolean; title: string; url: string; fileName: string }>({
+    open: false,
+    title: '',
+    url: '',
+    fileName: '',
+  });
+
+  const handleOpenPdf = (bm: BieuMauDto) => {
+    setPdfModal({
+      open: true,
+      title: `${bm.bieuMauId} — ${bm.tenBieuMau}`,
+      url: systemApi.getBieuMauUrl(bm.bieuMauId),
+      fileName: `${bm.bieuMauId}.pdf`,
+    });
+  };
 
   const loadTemplatesData = async () => {
     setLoading(true);
@@ -83,9 +101,19 @@ export const TemplatesTableSection: React.FC = () => {
       key: 'dinhDangTep',
       width: 120,
       align: 'center' as const,
-      render: (fmt: string) => (
-        <Tag color={fmt?.toUpperCase() === 'PDF' ? 'volcano' : 'blue'}>{fmt}</Tag>
-      ),
+      render: (fmt: string, record: BieuMauDto) =>
+        fmt?.toUpperCase() === 'PDF' ? (
+          <Tag
+            color="volcano"
+            icon={<FilePdfOutlined />}
+            style={{ cursor: 'pointer' }}
+            onClick={() => handleOpenPdf(record)}
+          >
+            {fmt}
+          </Tag>
+        ) : (
+          <Tag color="blue">{fmt}</Tag>
+        ),
     },
     {
       title: 'Mô tả & Mục đích sử dụng',
@@ -96,47 +124,69 @@ export const TemplatesTableSection: React.FC = () => {
     {
       title: 'Thao tác',
       key: 'action',
-      width: 130,
+      width: 210,
       align: 'center' as const,
       render: (_: any, record: BieuMauDto) => (
-        <Button
-          type="primary"
-          size="small"
-          icon={<DownloadOutlined />}
-          loading={downloadingId === record.bieuMauId}
-          style={{ backgroundColor: '#008080', borderColor: '#008080' }}
-          onClick={() => handleDownloadTemplate(record)}
-        >
-          Tải xuống
-        </Button>
+        <Space size={6}>
+          {record.dinhDangTep?.toUpperCase() === 'PDF' && (
+            <Button
+              size="small"
+              icon={<EyeOutlined />}
+              onClick={() => handleOpenPdf(record)}
+            >
+              Xem PDF
+            </Button>
+          )}
+          <Button
+            type="primary"
+            size="small"
+            icon={<DownloadOutlined />}
+            loading={downloadingId === record.bieuMauId}
+            style={{ backgroundColor: '#008080', borderColor: '#008080' }}
+            onClick={() => handleDownloadTemplate(record)}
+          >
+            Tải xuống
+          </Button>
+        </Space>
       ),
     },
   ];
 
   return (
-    <Card
-      title={
-        <Space>
-          <FileTextOutlined style={{ color: '#008080' }} />
-          <span>Danh mục Biểu mẫu Chuẩn ({templates.length})</span>
-        </Space>
-      }
-      extra={
-        <Button icon={<ReloadOutlined />} onClick={loadTemplatesData}>
-          Làm mới
-        </Button>
-      }
-      style={{ borderRadius: 10 }}
-    >
-      <Table
-        rowKey="bieuMauId"
-        columns={columns}
-        dataSource={templates}
-        loading={loading}
-        pagination={false}
-        scroll={{ x: 820 }}
+    <>
+      <Card
+        title={
+          <Space>
+            <FileTextOutlined style={{ color: '#008080' }} />
+            <span>Danh mục Biểu mẫu Chuẩn ({templates.length})</span>
+          </Space>
+        }
+        extra={
+          <Button icon={<ReloadOutlined />} onClick={loadTemplatesData}>
+            Làm mới
+          </Button>
+        }
+        style={{ borderRadius: 10 }}
+      >
+        <Table
+          rowKey="bieuMauId"
+          columns={columns}
+          dataSource={templates}
+          loading={loading}
+          pagination={false}
+          scroll={{ x: 820 }}
+        />
+      </Card>
+
+      <PdfViewerModal
+        open={pdfModal.open}
+        title={pdfModal.title}
+        pdfUrl={pdfModal.url}
+        fileName={pdfModal.fileName}
+        requireAuth={true}
+        onClose={() => setPdfModal((p) => ({ ...p, open: false }))}
       />
-    </Card>
+    </>
   );
 };
 

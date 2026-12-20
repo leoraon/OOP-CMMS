@@ -37,4 +37,18 @@ public abstract class ApiControllerBase : ControllerBase
 
     protected IActionResult FromResult<T>(ApiResponse<T> res)
         => res.Success ? Ok(res) : BadRequest(res);
+
+    protected IActionResult FileInlineOrAttachment(byte[] bytes, string contentType, string fileName, bool inline)
+    {
+        if (!inline)
+            return File(bytes, contentType, fileName);
+
+        var safeName = Path.GetFileName(fileName);
+        Response.Headers.ContentDisposition = new Microsoft.Net.Http.Headers.ContentDispositionHeaderValue("inline")
+        {
+            FileName = safeName,
+            FileNameStar = safeName
+        }.ToString();
+        return File(bytes, contentType);
+    }
 }

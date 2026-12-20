@@ -459,9 +459,6 @@ export const KnowledgeBaseView: React.FC = () => {
                   </Tag>
                 )}
                 <Tag color={phanHe.color}>{phanHe.label}</Tag>
-                {queryText.trim() && r.matchScore > 0 && (
-                  <Tag color="teal">Điểm khớp: {r.matchScore}</Tag>
-                )}
               </Space>
               <Text strong>
                 {r.tenThietBi}{' '}
@@ -792,10 +789,10 @@ export const KnowledgeBaseView: React.FC = () => {
                 <BulbOutlined style={{ fontSize: 28, color: '#008080', marginTop: 2 }} aria-hidden="true" />
                 <div>
                   <Title level={1} style={{ fontSize: 20, margin: 0 }}>
-                    Kho Tri thức Sự cố &amp; Chuẩn hóa Mã lỗi (3NF)
+                    Kho Tri thức Sự cố &amp; Danh mục Mã lỗi
                   </Title>
                   <Text type="secondary">
-                    Tra cứu ngôn ngữ tự nhiên từ Cơ sở tri thức đã chọn lọc, rà soát báo cáo đóng lệnh theo chu kỳ và phê duyệt mã lỗi 2 bước.
+                    Tra cứu kinh nghiệm xử lý sự cố đã chọn lọc, rà soát báo cáo đóng lệnh theo chu kỳ và quản trị phê duyệt mã lỗi.
                   </Text>
                 </div>
               </Space>
@@ -924,19 +921,12 @@ export const KnowledgeBaseView: React.FC = () => {
               label: `Cơ sở Tri thức Chính thức (${kbResult.totalMatched})`,
               children: (
                 <Space direction="vertical" size={14} style={{ width: '100%' }}>
-                  <Alert
-                    type="info"
-                    showIcon
-                    message="Cơ sở Tri thức Sự cố đã Chọn lọc (Chuẩn hóa để nhân viên tra cứu & áp dụng)"
-                    description="Chỉ hiển thị các bài học kinh nghiệm tiêu biểu đã được Quản lý / Trưởng bộ phận rà soát chọn lọc từ lịch sử đóng lệnh (không tự động trộn lẫn hàng loạt phiếu sửa chữa thô). Thử tìm tự nhiên: 'trục chính rung lắc', 'quá nhiệt', 'kẹt cảm biến'."
-                  />
-
                   <Row gutter={[12, 12]} align="middle">
                     <Col xs={24} lg={10}>
                       <Input.Search
                         allowClear
                         size="middle"
-                        aria-label="Tìm kiếm ngôn ngữ tự nhiên trong Cơ sở tri thức sự cố"
+                        aria-label="Tìm kiếm trong Cơ sở tri thức sự cố"
                         placeholder="Nhập triệu chứng, nguyên nhân hoặc biện pháp khắc phục..."
                         value={kbQuery}
                         onChange={(e) => setKbQuery(e.target.value)}
@@ -1056,8 +1046,8 @@ export const KnowledgeBaseView: React.FC = () => {
                         <Alert
                           type="warning"
                           showIcon
-                          message="Khu vực Quản lý / Trưởng bộ phận rà soát định kỳ Báo cáo sự cố đã đóng (QT-11)"
-                          description="Các lệnh bảo trì sự cố sau khi hoàn thành (DaDong) chỉ nằm ở lịch sử sửa chữa thô tại đây. Quản lý / Trưởng bộ phận định kỳ rà soát theo chu kỳ ngày hoặc nhóm thiết bị, rồi bấm 'Đưa vào tri thức' cho các ca điển hình để phổ biến trong Cơ sở tri thức."
+                          message="Khu vực Quản lý / Trưởng bộ phận rà soát định kỳ Báo cáo sự cố đã đóng"
+                          description="Các lệnh bảo trì sự cố sau khi hoàn thành (DaDong) chỉ nằm ở lịch sử sửa chữa tại đây. Quản lý / Trưởng bộ phận định kỳ rà soát theo chu kỳ ngày hoặc nhóm thiết bị, rồi bấm 'Đưa vào tri thức' cho các ca điển hình để phổ biến trong Cơ sở tri thức."
                         />
 
                         <Row gutter={[12, 12]} align="middle">
@@ -1159,8 +1149,8 @@ export const KnowledgeBaseView: React.FC = () => {
                   <Alert
                     type="warning"
                     showIcon
-                    message="Quy trình Quản trị Mã lỗi 2 bước (QT-10)"
-                    description="Kỹ thuật viên đề xuất mã lỗi phát sinh mới ở trạng thái 'Chờ phê duyệt' (ChoDuyet). Trưởng bộ phận bảo trì kiểm tra chuẩn hóa Phân hệ kỹ thuật, Nguồn gốc (OEM / ISO / FMEA / Thực tế), Hướng dẫn xử lý nhanh và Phê duyệt (DaDuyet) trước khi áp dụng chính thức trong Báo cáo sự cố."
+                    message="Quy trình Quản trị Mã lỗi (Đề xuất & Phê duyệt)"
+                    description="Kỹ thuật viên đề xuất mã lỗi phát sinh mới ở trạng thái 'Chờ phê duyệt' (ChoDuyet). Trưởng bộ phận bảo trì kiểm tra Phân hệ kỹ thuật, Nguồn gốc (OEM / ISO / FMEA / Thực tế), Hướng dẫn xử lý nhanh và Phê duyệt (DaDuyet) trước khi áp dụng chính thức trong Báo cáo sự cố."
                   />
 
                   <Row gutter={[12, 12]} align="middle">

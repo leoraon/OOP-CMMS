@@ -11,10 +11,10 @@ import {
   Table,
   Space,
   Progress,
-  Alert,
   Badge,
   Empty,
   Spin,
+  Tabs,
 } from 'antd';
 import {
   SettingOutlined,
@@ -24,12 +24,12 @@ import {
   InboxOutlined,
   BarChartOutlined,
   ReloadOutlined,
-  WarningOutlined,
   CheckCircleOutlined,
   ClockCircleOutlined,
   ExclamationCircleOutlined,
   ThunderboltOutlined,
   AlertOutlined,
+  RightOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useAuthStore } from '../../store/authStore';
@@ -76,6 +76,7 @@ export const DashboardView: React.FC = () => {
   const [summary, setSummary] = useState<DashboardSummaryDto | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [lastUpdated, setLastUpdated] = useState<string>('');
+  const [activeAlertTab, setActiveAlertTab] = useState<string>('stopped');
 
   const loadDashboardSummary = async () => {
     if (!canViewRealtimeKpi) return;
@@ -83,8 +84,13 @@ export const DashboardView: React.FC = () => {
     try {
       const res = await reportApi.getDashboardSummary();
       if (res.success && res.data) {
-        setSummary(res.data);
+        const data = res.data;
+        setSummary(data);
         setLastUpdated(dayjs().format('DD/MM/YYYY HH:mm:ss'));
+        if (data.mayDangDungSuCo.length > 0) setActiveAlertTab('stopped');
+        else if (data.yeuCauQuaHanPhanHoi.length > 0) setActiveAlertTab('sla');
+        else if (data.keHoachQuaHan.length > 0) setActiveAlertTab('pm');
+        else if (data.phuTungDuoiToiThieu.length > 0) setActiveAlertTab('stock');
       }
     } catch {
       // Bỏ qua nếu vai trò hiện tại không có quyền gọi API dashboard
@@ -222,17 +228,26 @@ export const DashboardView: React.FC = () => {
 
   const visibleFeatureCards = FEATURE_CARDS.filter((card) => card.hasAccess);
 
+  const alertNavMap: Record<string, { label: string; route: string }> = {
+    stopped: { label: 'Hồ sơ máy →', route: '/equipment' },
+    sla: { label: 'Xử lý ngay →', route: '/maintenance' },
+    pm: { label: 'Xem kế hoạch →', route: '/maintenance' },
+    stock: { label: 'Bổ sung kho →', route: '/inventory' },
+  };
+
+  const activeAlertNav = alertNavMap[activeAlertTab] || alertNavMap.stopped;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Banner chào mừng */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* Banner chào mừng gọn */}
       <Card
         style={{
           background: 'linear-gradient(135deg, #071224 0%, #0f294a 100%)',
-          borderRadius: 12,
+          borderRadius: 10,
           border: 'none',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+          boxShadow: '0 3px 10px rgba(0,0,0,0.12)',
         }}
-        styles={{ body: { padding: '24px 30px' } }}
+        styles={{ body: { padding: '14px 22px' } }}
       >
         <div
           style={{
@@ -240,37 +255,31 @@ export const DashboardView: React.FC = () => {
             justifyContent: 'space-between',
             alignItems: 'center',
             flexWrap: 'wrap',
-            gap: 12,
+            gap: 10,
           }}
         >
           <div>
-            <Title
-              level={2}
-              style={{ color: '#ffffff', margin: 0, fontWeight: 700 }}
-            >
+            <Title level={4} style={{ color: '#ffffff', margin: 0, fontWeight: 700 }}>
               Xin chào, {user?.hoTen}!
             </Title>
-            <Paragraph
-              style={{ color: '#cbd5e1', margin: '8px 0 0 0', fontSize: 14 }}
-            >
-              Bạn đang đăng nhập với vai trò{' '}
-              <Tag color="cyan" style={{ fontSize: 13, fontWeight: 600 }}>
+            <Text style={{ color: '#cbd5e1', fontSize: 13 }}>
+              Vai trò{' '}
+              <Tag color="cyan" style={{ fontSize: 12, fontWeight: 600, marginInline: 4 }}>
                 {user?.tenVaiTro}
               </Tag>
-              {(user as any)?.tenDonVi &&
-                ` tại đơn vị ${(user as any).tenDonVi}`}
-              . Hệ thống sẵn sàng cho công tác vận hành và giám sát bảo trì thiết bị.
-            </Paragraph>
+              {(user as any)?.tenDonVi ? `• ${(user as any).tenDonVi}` : ''}
+            </Text>
           </div>
 
           {canViewRealtimeKpi && (
             <Space>
               {lastUpdated && (
                 <Text style={{ color: '#94a3b8', fontSize: 12 }}>
-                  Cập nhật lúc: {lastUpdated}
+                  Cập nhật: {lastUpdated}
                 </Text>
               )}
               <Button
+                size="small"
                 icon={<ReloadOutlined />}
                 loading={loading}
                 onClick={loadDashboardSummary}
@@ -287,54 +296,99 @@ export const DashboardView: React.FC = () => {
         </div>
       </Card>
 
+      {/* Dải truy cập nhanh Phân hệ gọn 1 hàng */}
+      <Card
+        size="small"
+        style={{ borderRadius: 10 }}
+        styles={{ body: { padding: '10px 14px' } }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            flexWrap: 'wrap',
+          }}
+        >
+          <Text strong style={{ color: '#0f294a', fontSize: 13, marginRight: 4 }}>
+            Phân hệ nhanh:
+          </Text>
+          {visibleFeatureCards.map((card) => {
+            const canClick = card.isReady && card.hasAccess;
+            return (
+              <Button
+                key={card.key}
+                size="small"
+                disabled={!canClick}
+                onClick={() => canClick && navigate(card.route)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  borderColor: `${card.color}40`,
+                  background: `${card.color}0a`,
+                  color: '#1e293b',
+                  fontWeight: 500,
+                }}
+              >
+                <span style={{ color: card.color, display: 'inline-flex', fontSize: 14 }}>
+                  {React.cloneElement(card.icon as React.ReactElement<any>, {
+                    style: { fontSize: 14, color: card.color },
+                  })}
+                </span>
+                <span>{card.title}</span>
+                <RightOutlined style={{ fontSize: 10, color: card.color }} />
+              </Button>
+            );
+          })}
+        </div>
+      </Card>
+
       {/* ========================================================================
-          PHẦN 6.1: DASHBOARD REALTIME (6.1.1 KPI & 6.1.2 4 BẢNG CẢNH BÁO NGUY CẤP)
+          DASHBOARD REALTIME (KPI COMPACT + CẢNH BÁO NGUY CẤP DẠNG TAB FULL WIDTH)
           ======================================================================== */}
       {canViewRealtimeKpi && (
         <Spin spinning={loading}>
           {summary && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              {/* 6.1.1: Chỉ số vận hành, tiến độ bảo trì và thời gian dừng máy */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {/* 6.1.1: 6 KPI gọn */}
               <div>
                 <div
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    marginBottom: 12,
+                    marginBottom: 8,
                     flexWrap: 'wrap',
                     gap: 8,
                   }}
                 >
-                  <Title level={4} style={{ color: '#0f294a', margin: 0 }}>
-                    Chỉ số vận hành & Tiến độ bảo trì tức thời (Kỳ tháng{' '}
-                    {dayjs().format('MM/YYYY')})
+                  <Title level={5} style={{ color: '#0f294a', margin: 0 }}>
+                    Chỉ số vận hành tháng {dayjs().format('MM/YYYY')}
                   </Title>
                   <Button
                     type="link"
+                    size="small"
                     icon={<BarChartOutlined />}
                     style={{ color: '#008080', fontWeight: 600, paddingRight: 0 }}
                     onClick={() => navigate('/reports')}
                   >
-                    Xem & Kết xuất 7 báo cáo quản trị (BC1–BC7) →
+                    7 báo cáo quản trị (BC1–BC7) →
                   </Button>
                 </div>
 
-                <Row gutter={[16, 16]}>
+                <Row gutter={[12, 12]}>
                   <Col xs={12} sm={8} lg={4}>
                     <Card
                       size="small"
-                      style={{
-                        borderRadius: 10,
-                        borderTop: '3px solid #52c41a',
-                        height: '100%',
-                      }}
+                      style={{ borderRadius: 8, borderTop: '3px solid #52c41a', height: '100%' }}
+                      styles={{ body: { padding: '10px 12px' } }}
                     >
                       <Statistic
-                        title="Thiết bị đã bảo trì trong kỳ"
+                        title="Đã bảo trì kỳ này"
                         value={summary.soMayDaBaoTriTrongThang}
-                        suffix={`/ ${summary.tongSoThietBi} máy`}
-                        valueStyle={{ color: '#389e0d', fontWeight: 700 }}
+                        suffix={`/ ${summary.tongSoThietBi}`}
+                        valueStyle={{ color: '#389e0d', fontWeight: 700, fontSize: 20 }}
                         prefix={<CheckCircleOutlined />}
                       />
                     </Card>
@@ -343,17 +397,14 @@ export const DashboardView: React.FC = () => {
                   <Col xs={12} sm={8} lg={4}>
                     <Card
                       size="small"
-                      style={{
-                        borderRadius: 10,
-                        borderTop: '3px solid #1890ff',
-                        height: '100%',
-                      }}
+                      style={{ borderRadius: 8, borderTop: '3px solid #1890ff', height: '100%' }}
+                      styles={{ body: { padding: '10px 12px' } }}
                     >
                       <Statistic
-                        title="Thiết bị chưa bảo trì trong kỳ"
+                        title="Chưa bảo trì kỳ này"
                         value={summary.soMayChuaBaoTriTrongThang}
                         suffix="máy"
-                        valueStyle={{ color: '#096dd9', fontWeight: 700 }}
+                        valueStyle={{ color: '#096dd9', fontWeight: 700, fontSize: 20 }}
                         prefix={<ClockCircleOutlined />}
                       />
                     </Card>
@@ -362,20 +413,17 @@ export const DashboardView: React.FC = () => {
                   <Col xs={12} sm={8} lg={4}>
                     <Card
                       size="small"
-                      style={{
-                        borderRadius: 10,
-                        borderTop: '3px solid #f5222d',
-                        height: '100%',
-                      }}
+                      style={{ borderRadius: 8, borderTop: '3px solid #f5222d', height: '100%' }}
+                      styles={{ body: { padding: '10px 12px' } }}
                     >
                       <Statistic
-                        title="Thiết bị quá hạn định kỳ (PM)"
+                        title="Quá hạn PM"
                         value={summary.soMayQuaHanPM}
                         suffix="máy"
                         valueStyle={{
-                          color:
-                            summary.soMayQuaHanPM > 0 ? '#cf1322' : '#389e0d',
+                          color: summary.soMayQuaHanPM > 0 ? '#cf1322' : '#389e0d',
                           fontWeight: 700,
+                          fontSize: 20,
                         }}
                         prefix={<ExclamationCircleOutlined />}
                       />
@@ -385,17 +433,14 @@ export const DashboardView: React.FC = () => {
                   <Col xs={12} sm={8} lg={4}>
                     <Card
                       size="small"
-                      style={{
-                        borderRadius: 10,
-                        borderTop: '3px solid #722ed1',
-                        height: '100%',
-                      }}
+                      style={{ borderRadius: 8, borderTop: '3px solid #722ed1', height: '100%' }}
+                      styles={{ body: { padding: '10px 12px' } }}
                     >
                       <Statistic
-                        title="Tổng lệnh bảo trì hệ thống"
+                        title="Tổng lệnh bảo trì"
                         value={totalWorkOrders}
                         suffix="lệnh"
-                        valueStyle={{ color: '#531dab', fontWeight: 700 }}
+                        valueStyle={{ color: '#531dab', fontWeight: 700, fontSize: 20 }}
                         prefix={<ScheduleOutlined />}
                       />
                     </Card>
@@ -404,22 +449,17 @@ export const DashboardView: React.FC = () => {
                   <Col xs={12} sm={8} lg={4}>
                     <Card
                       size="small"
-                      style={{
-                        borderRadius: 10,
-                        borderTop: '3px solid #faad14',
-                        height: '100%',
-                      }}
+                      style={{ borderRadius: 8, borderTop: '3px solid #faad14', height: '100%' }}
+                      styles={{ body: { padding: '10px 12px' } }}
                     >
                       <Statistic
-                        title="Phụ tùng dưới mức tối thiểu"
+                        title="Phụ tùng dưới min"
                         value={summary.soPhuTungDuoiToiThieu}
-                        suffix={`/ ${summary.tongPhuTung} mã`}
+                        suffix={`/ ${summary.tongPhuTung}`}
                         valueStyle={{
-                          color:
-                            summary.soPhuTungDuoiToiThieu > 0
-                              ? '#d46b08'
-                              : '#389e0d',
+                          color: summary.soPhuTungDuoiToiThieu > 0 ? '#d46b08' : '#389e0d',
                           fontWeight: 700,
+                          fontSize: 20,
                         }}
                         prefix={<InboxOutlined />}
                       />
@@ -429,23 +469,18 @@ export const DashboardView: React.FC = () => {
                   <Col xs={12} sm={8} lg={4}>
                     <Card
                       size="small"
-                      style={{
-                        borderRadius: 10,
-                        borderTop: '3px solid #eb2f96',
-                        height: '100%',
-                      }}
+                      style={{ borderRadius: 8, borderTop: '3px solid #eb2f96', height: '100%' }}
+                      styles={{ body: { padding: '10px 12px' } }}
                     >
                       <Statistic
-                        title="Tổng giờ dừng máy toàn nhà máy"
+                        title="Tổng giờ dừng máy"
                         value={summary.tongGioDungMayTrongThang}
                         precision={2}
                         suffix="giờ"
                         valueStyle={{
-                          color:
-                            summary.tongGioDungMayTrongThang > 0
-                              ? '#c41d7f'
-                              : '#389e0d',
+                          color: summary.tongGioDungMayTrongThang > 0 ? '#c41d7f' : '#389e0d',
                           fontWeight: 700,
+                          fontSize: 20,
                         }}
                         prefix={<ThunderboltOutlined />}
                       />
@@ -454,38 +489,29 @@ export const DashboardView: React.FC = () => {
                 </Row>
               </div>
 
-              {/* Cơ cấu lệnh bảo trì theo trạng thái & Tiến độ tồn kho */}
-              <Row gutter={[16, 16]}>
+              {/* Cơ cấu lệnh & Tồn kho gọn trong 1 hàng */}
+              <Row gutter={[12, 12]}>
                 <Col xs={24} lg={16}>
                   <Card
                     size="small"
                     title={
                       <Space>
                         <ScheduleOutlined style={{ color: '#008080' }} />
-                        <span>
-                          Cơ cấu lệnh bảo trì theo trạng thái ({totalWorkOrders}{' '}
-                          lệnh)
-                        </span>
+                        <span>Cơ cấu lệnh theo trạng thái ({totalWorkOrders})</span>
                       </Space>
                     }
                     extra={
-                      <Button
-                        type="link"
-                        size="small"
-                        onClick={() => navigate('/maintenance')}
-                      >
+                      <Button type="link" size="small" onClick={() => navigate('/maintenance')}>
                         Điều phối lệnh →
                       </Button>
                     }
-                    style={{ borderRadius: 10, height: '100%' }}
+                    style={{ borderRadius: 8, height: '100%' }}
+                    styles={{ body: { padding: '10px 12px' } }}
                   >
                     {summary.coCauLenhTheoTrangThai.length === 0 ? (
-                      <Empty
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description="Chưa có lệnh bảo trì"
-                      />
+                      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có lệnh bảo trì" />
                     ) : (
-                      <Row gutter={[12, 12]}>
+                      <Row gutter={[8, 8]}>
                         {summary.coCauLenhTheoTrangThai.map((item) => {
                           const meta = TrangThaiLenhMetaMap[item.trangThai] || {
                             text: item.trangThai,
@@ -493,16 +519,14 @@ export const DashboardView: React.FC = () => {
                           };
                           const pct =
                             totalWorkOrders > 0
-                              ? Math.round(
-                                  (item.soLuong * 100) / totalWorkOrders
-                                )
+                              ? Math.round((item.soLuong * 100) / totalWorkOrders)
                               : 0;
                           return (
                             <Col xs={12} sm={8} md={6} key={item.trangThai}>
                               <div
                                 style={{
-                                  padding: '10px 12px',
-                                  borderRadius: 8,
+                                  padding: '6px 10px',
+                                  borderRadius: 6,
                                   background: '#f8fafc',
                                   border: '1px solid #e2e8f0',
                                 }}
@@ -512,19 +536,20 @@ export const DashboardView: React.FC = () => {
                                     display: 'flex',
                                     justifyContent: 'space-between',
                                     alignItems: 'center',
-                                    marginBottom: 6,
+                                    marginBottom: 2,
                                   }}
                                 >
-                                  <Tag color={meta.color} style={{ margin: 0 }}>
+                                  <Tag color={meta.color} style={{ margin: 0, fontSize: 11 }}>
                                     {meta.text}
                                   </Tag>
-                                  <Text strong style={{ fontSize: 16 }}>
+                                  <Text strong style={{ fontSize: 14 }}>
                                     {item.soLuong}
                                   </Text>
                                 </div>
                                 <Progress
                                   percent={pct}
                                   size="small"
+                                  showInfo={false}
                                   strokeColor="#008080"
                                 />
                               </div>
@@ -542,64 +567,32 @@ export const DashboardView: React.FC = () => {
                     title={
                       <Space>
                         <InboxOutlined style={{ color: '#008080' }} />
-                        <span>Tình trạng an toàn tồn kho phụ tùng</span>
+                        <span>An toàn tồn kho phụ tùng</span>
                       </Space>
                     }
                     extra={
-                      <Button
-                        type="link"
-                        size="small"
-                        onClick={() => navigate('/inventory')}
-                      >
+                      <Button type="link" size="small" onClick={() => navigate('/inventory')}>
                         Quản lý kho →
                       </Button>
                     }
-                    style={{ borderRadius: 10, height: '100%' }}
+                    style={{ borderRadius: 8, height: '100%' }}
+                    styles={{ body: { padding: '10px 14px' } }}
                   >
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 10,
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                        }}
-                      >
-                        <Text>Tổng danh mục phụ tùng quản lý:</Text>
-                        <Text strong>{summary.tongPhuTung} mã vật tư</Text>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <Text type="secondary" style={{ fontSize: 13 }}>Tổng danh mục:</Text>
+                        <Text strong>{summary.tongPhuTung} mã</Text>
                       </div>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                        }}
-                      >
-                        <Text>Mã đảm bảo trên ngưỡng tối thiểu:</Text>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <Text type="secondary" style={{ fontSize: 13 }}>Đạt mức an toàn:</Text>
                         <Tag color="success" style={{ margin: 0 }}>
-                          {Math.max(
-                            0,
-                            summary.tongPhuTung - summary.soPhuTungDuoiToiThieu
-                          )}{' '}
-                          mã
+                          {Math.max(0, summary.tongPhuTung - summary.soPhuTungDuoiToiThieu)} mã
                         </Tag>
                       </div>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                        }}
-                      >
-                        <Text>Mã chạm / dưới mức tồn tối thiểu:</Text>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <Text type="secondary" style={{ fontSize: 13 }}>Dưới mức tối thiểu:</Text>
                         <Tag
-                          color={
-                            summary.soPhuTungDuoiToiThieu > 0
-                              ? 'error'
-                              : 'default'
-                          }
+                          color={summary.soPhuTungDuoiToiThieu > 0 ? 'error' : 'default'}
                           style={{ margin: 0, fontWeight: 600 }}
                         >
                           {summary.soPhuTungDuoiToiThieu} mã
@@ -609,504 +602,342 @@ export const DashboardView: React.FC = () => {
                         percent={
                           summary.tongPhuTung > 0
                             ? Math.round(
-                                ((summary.tongPhuTung -
-                                  summary.soPhuTungDuoiToiThieu) *
-                                  100) /
+                                ((summary.tongPhuTung - summary.soPhuTungDuoiToiThieu) * 100) /
                                   summary.tongPhuTung
                               )
                             : 100
                         }
-                        status={
-                          summary.soPhuTungDuoiToiThieu > 0
-                            ? 'exception'
-                            : 'success'
-                        }
+                        status={summary.soPhuTungDuoiToiThieu > 0 ? 'exception' : 'success'}
                       />
                     </div>
                   </Card>
                 </Col>
               </Row>
 
-              {/* 6.1.2: 4 BẢNG CẢNH BÁO NGUY CẤP TẬP TRUNG */}
-              <div>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    marginBottom: 12,
-                    flexWrap: 'wrap',
-                    gap: 8,
-                  }}
-                >
+              {/* 6.1.2: 1 KHUNG TAB CẢNH BÁO NGUY CẤP TOÀN CHIỀU RỘNG */}
+              <Card
+                size="small"
+                title={
                   <Space>
-                    <AlertOutlined style={{ color: '#cf1322', fontSize: 20 }} />
-                    <Title level={4} style={{ color: '#0f294a', margin: 0 }}>
+                    <AlertOutlined style={{ color: '#cf1322', fontSize: 16 }} />
+                    <Text strong style={{ color: '#0f294a', fontSize: 15 }}>
                       Trung tâm Cảnh báo Nguy cấp Toàn nhà máy
-                    </Title>
+                    </Text>
                     <Badge
                       count={totalAlertsCount}
                       showZero
                       style={{
-                        backgroundColor:
-                          totalAlertsCount > 0 ? '#cf1322' : '#52c41a',
+                        backgroundColor: totalAlertsCount > 0 ? '#cf1322' : '#52c41a',
                       }}
                     />
                   </Space>
-                  {totalAlertsCount === 0 && (
-                    <Tag icon={<CheckCircleOutlined />} color="success">
-                      Toàn bộ thiết bị, SLA, kế hoạch PM và tồn kho đang ở trạng thái an toàn
-                    </Tag>
-                  )}
-                </div>
-
-                <Row gutter={[16, 16]}>
-                  {/* Bảng cảnh báo 1: Máy đang dừng do sự cố */}
-                  <Col xs={24} lg={12}>
-                    <Card
-                      size="small"
-                      title={
-                        <Space>
-                          <Tag color="error" style={{ margin: 0 }}>
-                            1
-                          </Tag>
-                          <Text strong style={{ color: '#cf1322' }}>
-                            Thiết bị đang dừng do sự cố (
-                            {summary.mayDangDungSuCo.length})
-                          </Text>
+                }
+                extra={
+                  <Button
+                    type="link"
+                    size="small"
+                    style={{ fontWeight: 600 }}
+                    onClick={() => navigate(activeAlertNav.route)}
+                  >
+                    {activeAlertNav.label}
+                  </Button>
+                }
+                style={{
+                  borderRadius: 10,
+                  borderTop: totalAlertsCount > 0 ? '3px solid #cf1322' : '3px solid #52c41a',
+                }}
+                styles={{ body: { padding: '6px 14px 12px 14px' } }}
+              >
+                <Tabs
+                  activeKey={activeAlertTab}
+                  onChange={setActiveAlertTab}
+                  size="small"
+                  items={[
+                    {
+                      key: 'stopped',
+                      label: (
+                        <Space size={6}>
+                          <span>Thiết bị dừng sự cố</span>
+                          <Badge
+                            count={summary.mayDangDungSuCo.length}
+                            showZero
+                            color={summary.mayDangDungSuCo.length > 0 ? '#cf1322' : '#94a3b8'}
+                          />
                         </Space>
-                      }
-                      extra={
-                        <Button
-                          type="link"
+                      ),
+                      children: (
+                        <Table<ThietBiListDto>
                           size="small"
-                          onClick={() => navigate('/equipment')}
-                        >
-                          Hồ sơ máy →
-                        </Button>
-                      }
-                      style={{
-                        borderRadius: 10,
-                        borderTop: '3px solid #f5222d',
-                        height: '100%',
-                      }}
-                    >
-                      <Table<ThietBiListDto>
-                        size="small"
-                        rowKey="thietBiId"
-                        pagination={{ pageSize: 4 }}
-                        dataSource={summary.mayDangDungSuCo}
-                        locale={{
-                          emptyText: 'Không có máy nào đang dừng do sự cố',
-                        }}
-                        columns={[
-                          {
-                            title: 'Mã máy',
-                            dataIndex: 'thietBiId',
-                            width: 110,
-                            render: (id: string) => (
-                              <Text strong code style={{ color: '#cf1322' }}>
-                                {id}
-                              </Text>
-                            ),
-                          },
-                          {
-                            title: 'Tên thiết bị',
-                            dataIndex: 'tenThietBi',
-                            render: (name: string) => <Text strong>{name}</Text>,
-                          },
-                          {
-                            title: 'Vị trí lắp đặt',
-                            dataIndex: 'tenViTriLapDat',
-                            width: 140,
-                          },
-                          {
-                            title: 'Trạng thái',
-                            dataIndex: 'trangThaiVanHanh',
-                            width: 130,
-                            render: (st: string) => {
-                              const meta = getStatusMeta(st);
-                              return <Tag color={meta.tagColor}>{meta.text}</Tag>;
+                          rowKey="thietBiId"
+                          scroll={{ x: 760 }}
+                          pagination={{ pageSize: 5, hideOnSinglePage: true }}
+                          dataSource={summary.mayDangDungSuCo}
+                          locale={{ emptyText: 'Không có máy nào đang dừng do sự cố' }}
+                          columns={[
+                            {
+                              title: 'Mã máy',
+                              dataIndex: 'thietBiId',
+                              width: 130,
+                              render: (id: string) => (
+                                <Text strong code style={{ color: '#cf1322', whiteSpace: 'nowrap' }}>
+                                  {id}
+                                </Text>
+                              ),
                             },
-                          },
-                        ]}
-                      />
-                    </Card>
-                  </Col>
-
-                  {/* Bảng cảnh báo 2: Yêu cầu báo hỏng quá hạn phản hồi SLA */}
-                  <Col xs={24} lg={12}>
-                    <Card
-                      size="small"
-                      title={
-                        <Space>
-                          <Tag color="volcano" style={{ margin: 0 }}>
-                            2
-                          </Tag>
-                          <Text strong style={{ color: '#d4380d' }}>
-                            Yêu cầu báo hỏng quá hạn phản hồi SLA (
-                            {summary.yeuCauQuaHanPhanHoi.length})
-                          </Text>
+                            {
+                              title: 'Tên thiết bị',
+                              dataIndex: 'tenThietBi',
+                              ellipsis: true,
+                              render: (name: string) => <Text strong>{name}</Text>,
+                            },
+                            {
+                              title: 'Model',
+                              dataIndex: 'model',
+                              width: 160,
+                              ellipsis: true,
+                              render: (m?: string) => m || '—',
+                            },
+                            {
+                              title: 'Vị trí lắp đặt',
+                              dataIndex: 'tenViTriLapDat',
+                              width: 240,
+                              ellipsis: true,
+                            },
+                            {
+                              title: 'Trạng thái',
+                              dataIndex: 'trangThaiVanHanh',
+                              width: 150,
+                              render: (st: string) => {
+                                const meta = getStatusMeta(st);
+                                return <Tag color={meta.tagColor}>{meta.text}</Tag>;
+                              },
+                            },
+                          ]}
+                        />
+                      ),
+                    },
+                    {
+                      key: 'sla',
+                      label: (
+                        <Space size={6}>
+                          <span>Yêu cầu quá hạn SLA</span>
+                          <Badge
+                            count={summary.yeuCauQuaHanPhanHoi.length}
+                            showZero
+                            color={summary.yeuCauQuaHanPhanHoi.length > 0 ? '#fa541c' : '#94a3b8'}
+                          />
                         </Space>
-                      }
-                      extra={
-                        <Button
-                          type="link"
+                      ),
+                      children: (
+                        <Table<YeuCauBaoTriDto>
                           size="small"
-                          onClick={() => navigate('/maintenance')}
-                        >
-                          Xử lý ngay →
-                        </Button>
-                      }
-                      style={{
-                        borderRadius: 10,
-                        borderTop: '3px solid #fa541c',
-                        height: '100%',
-                      }}
-                    >
-                      <Table<YeuCauBaoTriDto>
-                        size="small"
-                        rowKey="yeuCauId"
-                        pagination={{ pageSize: 4 }}
-                        dataSource={summary.yeuCauQuaHanPhanHoi}
-                        locale={{
-                          emptyText: 'Không có yêu cầu nào quá hạn phản hồi SLA',
-                        }}
-                        columns={[
-                          {
-                            title: 'Số phiếu',
-                            dataIndex: 'yeuCauId',
-                            width: 120,
-                            render: (id: string) => (
-                              <Text strong code>
-                                {id}
-                              </Text>
-                            ),
-                          },
-                          {
-                            title: 'Thiết bị & Triệu chứng',
-                            key: 'thietBi',
-                            render: (_: any, r: YeuCauBaoTriDto) => (
-                              <div>
-                                <Text strong>{r.tenThietBi}</Text>
-                                <div
-                                  style={{ fontSize: 12, color: '#64748b' }}
-                                >
-                                  {r.moTaTrieuChung}
-                                </div>
-                              </div>
-                            ),
-                          },
-                          {
-                            title: 'Mức ưu tiên',
-                            key: 'uuTien',
-                            width: 105,
-                            render: (_: any, r: YeuCauBaoTriDto) => (
-                              <Tag color={r.maMauDeXuat}>
-                                {r.tenMucUuTienDeXuat}
-                              </Tag>
-                            ),
-                          },
-                          {
-                            title: 'Hạn phản hồi SLA',
-                            dataIndex: 'hanPhanHoi',
-                            width: 135,
-                            render: (h: string) => (
-                              <Text type="danger" strong>
-                                {dayjs(h).format('DD/MM HH:mm')}
-                              </Text>
-                            ),
-                          },
-                        ]}
-                      />
-                    </Card>
-                  </Col>
-
-                  {/* Bảng cảnh báo 3: Kế hoạch bảo trì định kỳ quá hạn */}
-                  <Col xs={24} lg={12}>
-                    <Card
-                      size="small"
-                      title={
-                        <Space>
-                          <Tag color="warning" style={{ margin: 0 }}>
-                            3
-                          </Tag>
-                          <Text strong style={{ color: '#d46b08' }}>
-                            Kế hoạch bảo trì định kỳ quá hạn (
-                            {summary.keHoachQuaHan.length})
-                          </Text>
+                          rowKey="yeuCauId"
+                          scroll={{ x: 800 }}
+                          pagination={{ pageSize: 5, hideOnSinglePage: true }}
+                          dataSource={summary.yeuCauQuaHanPhanHoi}
+                          locale={{ emptyText: 'Không có yêu cầu nào quá hạn phản hồi SLA' }}
+                          columns={[
+                            {
+                              title: 'Số phiếu',
+                              dataIndex: 'yeuCauId',
+                              width: 150,
+                              render: (id: string) => (
+                                <Text strong code style={{ whiteSpace: 'nowrap' }}>
+                                  {id}
+                                </Text>
+                              ),
+                            },
+                            {
+                              title: 'Thiết bị',
+                              dataIndex: 'tenThietBi',
+                              width: 240,
+                              ellipsis: true,
+                              render: (name: string) => <Text strong>{name}</Text>,
+                            },
+                            {
+                              title: 'Triệu chứng sự cố',
+                              dataIndex: 'moTaTrieuChung',
+                              ellipsis: { showTitle: true },
+                              render: (txt: string) => <Text type="secondary">{txt}</Text>,
+                            },
+                            {
+                              title: 'Ưu tiên',
+                              key: 'uuTien',
+                              width: 110,
+                              render: (_: any, r: YeuCauBaoTriDto) => (
+                                <Tag color={r.maMauDeXuat}>{r.tenMucUuTienDeXuat}</Tag>
+                              ),
+                            },
+                            {
+                              title: 'Hạn phản hồi SLA',
+                              dataIndex: 'hanPhanHoi',
+                              width: 140,
+                              render: (h: string) => (
+                                <Text type="danger" strong style={{ whiteSpace: 'nowrap' }}>
+                                  {dayjs(h).format('DD/MM/YYYY HH:mm')}
+                                </Text>
+                              ),
+                            },
+                          ]}
+                        />
+                      ),
+                    },
+                    {
+                      key: 'pm',
+                      label: (
+                        <Space size={6}>
+                          <span>Kế hoạch PM quá hạn</span>
+                          <Badge
+                            count={summary.keHoachQuaHan.length}
+                            showZero
+                            color={summary.keHoachQuaHan.length > 0 ? '#faad14' : '#94a3b8'}
+                          />
                         </Space>
-                      }
-                      extra={
-                        <Button
-                          type="link"
+                      ),
+                      children: (
+                        <Table<KeHoachBaoTriDto>
                           size="small"
-                          onClick={() => navigate('/maintenance')}
-                        >
-                          Xem kế hoạch →
-                        </Button>
-                      }
-                      style={{
-                        borderRadius: 10,
-                        borderTop: '3px solid #faad14',
-                        height: '100%',
-                      }}
-                    >
-                      <Table<KeHoachBaoTriDto>
-                        size="small"
-                        rowKey="keHoachId"
-                        pagination={{ pageSize: 4 }}
-                        dataSource={summary.keHoachQuaHan}
-                        locale={{
-                          emptyText: 'Không có kế hoạch định kỳ nào quá hạn',
-                        }}
-                        columns={[
-                          {
-                            title: 'Mã KH',
-                            dataIndex: 'keHoachId',
-                            width: 105,
-                            render: (id: string) => <Text code>{id}</Text>,
-                          },
-                          {
-                            title: 'Kế hoạch & Thiết bị',
-                            key: 'keHoach',
-                            render: (_: any, k: KeHoachBaoTriDto) => (
-                              <div>
-                                <Text strong>{k.tenKeHoach}</Text>
-                                <div
-                                  style={{ fontSize: 12, color: '#64748b' }}
-                                >
-                                  {k.tenThietBi} ({k.thietBiId}) • Chu kỳ:{' '}
-                                  {k.giaTriChuKy}{' '}
-                                  {DonViChuKyLabelMap[k.donViChuKy] ||
-                                    k.donViChuKy}
-                                </div>
-                              </div>
-                            ),
-                          },
-                          {
-                            title: 'Hạn bảo trì',
-                            key: 'han',
-                            width: 110,
-                            render: (_: any, k: KeHoachBaoTriDto) => (
-                              <Text type="danger" strong>
-                                {dayjs(
-                                  k.mocHanMoiNhat || k.ngayDenHanTiepTheo
-                                ).format('DD/MM/YYYY')}
-                              </Text>
-                            ),
-                          },
-                          {
-                            title: 'Tình trạng lệnh',
-                            dataIndex: 'trangThaiHan',
-                            width: 165,
-                            render: (st: string) => {
-                              const meta =
-                                TrangThaiHanKeHoachMetaMap[st] || {
+                          rowKey="keHoachId"
+                          scroll={{ x: 840 }}
+                          pagination={{ pageSize: 5, hideOnSinglePage: true }}
+                          dataSource={summary.keHoachQuaHan}
+                          locale={{ emptyText: 'Không có kế hoạch định kỳ nào quá hạn' }}
+                          columns={[
+                            {
+                              title: 'Mã KH',
+                              dataIndex: 'keHoachId',
+                              width: 135,
+                              render: (id: string) => (
+                                <Text code style={{ whiteSpace: 'nowrap' }}>
+                                  {id}
+                                </Text>
+                              ),
+                            },
+                            {
+                              title: 'Tên kế hoạch',
+                              dataIndex: 'tenKeHoach',
+                              width: 260,
+                              ellipsis: true,
+                              render: (name: string) => <Text strong>{name}</Text>,
+                            },
+                            {
+                              title: 'Thiết bị & Chu kỳ',
+                              key: 'thietBi',
+                              ellipsis: true,
+                              render: (_: any, k: KeHoachBaoTriDto) => (
+                                <Text type="secondary">
+                                  {k.tenThietBi} ({k.thietBiId}) • {k.giaTriChuKy}{' '}
+                                  {DonViChuKyLabelMap[k.donViChuKy] || k.donViChuKy}
+                                </Text>
+                              ),
+                            },
+                            {
+                              title: 'Hạn bảo trì',
+                              key: 'han',
+                              width: 120,
+                              render: (_: any, k: KeHoachBaoTriDto) => (
+                                <Text type="danger" strong style={{ whiteSpace: 'nowrap' }}>
+                                  {dayjs(k.mocHanMoiNhat || k.ngayDenHanTiepTheo).format(
+                                    'DD/MM/YYYY'
+                                  )}
+                                </Text>
+                              ),
+                            },
+                            {
+                              title: 'Tình trạng lệnh',
+                              dataIndex: 'trangThaiHan',
+                              width: 180,
+                              render: (st: string) => {
+                                const meta = TrangThaiHanKeHoachMetaMap[st] || {
                                   text: st,
                                   color: 'error',
                                 };
-                              return <Tag color={meta.color}>{meta.text}</Tag>;
+                                return <Tag color={meta.color}>{meta.text}</Tag>;
+                              },
                             },
-                          },
-                        ]}
-                      />
-                    </Card>
-                  </Col>
-
-                  {/* Bảng cảnh báo 4: Phụ tùng dưới mức tồn tối thiểu */}
-                  <Col xs={24} lg={12}>
-                    <Card
-                      size="small"
-                      title={
-                        <Space>
-                          <Tag color="purple" style={{ margin: 0 }}>
-                            4
-                          </Tag>
-                          <Text strong style={{ color: '#cf1322' }}>
-                            Phụ tùng dưới mức tồn kho tối thiểu (
-                            {summary.phuTungDuoiToiThieu.length})
-                          </Text>
+                          ]}
+                        />
+                      ),
+                    },
+                    {
+                      key: 'stock',
+                      label: (
+                        <Space size={6}>
+                          <span>Phụ tùng dưới tối thiểu</span>
+                          <Badge
+                            count={summary.phuTungDuoiToiThieu.length}
+                            showZero
+                            color={summary.phuTungDuoiToiThieu.length > 0 ? '#722ed1' : '#94a3b8'}
+                          />
                         </Space>
-                      }
-                      extra={
-                        <Button
-                          type="link"
+                      ),
+                      children: (
+                        <Table<PhuTungDto>
                           size="small"
-                          onClick={() => navigate('/inventory')}
-                        >
-                          Bổ sung kho →
-                        </Button>
-                      }
-                      style={{
-                        borderRadius: 10,
-                        borderTop: '3px solid #722ed1',
-                        height: '100%',
-                      }}
-                    >
-                      <Table<PhuTungDto>
-                        size="small"
-                        rowKey="phuTungId"
-                        pagination={{ pageSize: 4 }}
-                        dataSource={summary.phuTungDuoiToiThieu}
-                        locale={{
-                          emptyText:
-                            'Tất cả phụ tùng đều đảm bảo trên ngưỡng tối thiểu',
-                        }}
-                        columns={[
-                          {
-                            title: 'Mã PT',
-                            dataIndex: 'phuTungId',
-                            width: 110,
-                            render: (id: string) => <Text code>{id}</Text>,
-                          },
-                          {
-                            title: 'Tên phụ tùng',
-                            key: 'ten',
-                            render: (_: any, p: PhuTungDto) => {
-                              const loaiMeta = getLoaiPhuTungMeta(p.loaiPhuTung);
-                              return (
-                                <div>
-                                  <Text strong>{p.tenPhuTung}</Text>
-                                  <div>
-                                    <Tag
-                                      color={loaiMeta.color}
-                                      style={{ fontSize: 11 }}
-                                    >
-                                      {loaiMeta.text}
-                                    </Tag>
-                                  </div>
-                                </div>
-                              );
+                          rowKey="phuTungId"
+                          scroll={{ x: 760 }}
+                          pagination={{ pageSize: 5, hideOnSinglePage: true }}
+                          dataSource={summary.phuTungDuoiToiThieu}
+                          locale={{ emptyText: 'Tất cả phụ tùng đều đảm bảo trên ngưỡng tối thiểu' }}
+                          columns={[
+                            {
+                              title: 'Mã PT',
+                              dataIndex: 'phuTungId',
+                              width: 140,
+                              render: (id: string) => (
+                                <Text code style={{ whiteSpace: 'nowrap' }}>
+                                  {id}
+                                </Text>
+                              ),
                             },
-                          },
-                          {
-                            title: 'Tồn hiện có / Tối thiểu',
-                            key: 'ton',
-                            width: 155,
-                            align: 'right',
-                            render: (_: any, p: PhuTungDto) => (
-                              <Tag color="error" style={{ fontWeight: 600 }}>
-                                {p.soLuongTonHienCo} / {p.mucTonToiThieu}{' '}
-                                {p.donViTinh}
-                              </Tag>
-                            ),
-                          },
-                          {
-                            title: 'Khả dụng',
-                            dataIndex: 'tonKhoKhaDung',
-                            width: 90,
-                            align: 'right',
-                            render: (v: number, p: PhuTungDto) => (
-                              <Text strong>
-                                {v} {p.donViTinh}
-                              </Text>
-                            ),
-                          },
-                        ]}
-                      />
-                    </Card>
-                  </Col>
-                </Row>
-              </div>
+                            {
+                              title: 'Tên phụ tùng',
+                              dataIndex: 'tenPhuTung',
+                              ellipsis: true,
+                              render: (name: string) => <Text strong>{name}</Text>,
+                            },
+                            {
+                              title: 'Phân loại',
+                              dataIndex: 'loaiPhuTung',
+                              width: 130,
+                              render: (loai: string) => {
+                                const loaiMeta = getLoaiPhuTungMeta(loai);
+                                return <Tag color={loaiMeta.color}>{loaiMeta.text}</Tag>;
+                              },
+                            },
+                            {
+                              title: 'Tồn / Tối thiểu',
+                              key: 'ton',
+                              width: 160,
+                              align: 'right',
+                              render: (_: any, p: PhuTungDto) => (
+                                <Tag color="error" style={{ fontWeight: 600 }}>
+                                  {p.soLuongTonHienCo} / {p.mucTonToiThieu} {p.donViTinh}
+                                </Tag>
+                              ),
+                            },
+                            {
+                              title: 'Khả dụng',
+                              dataIndex: 'tonKhoKhaDung',
+                              width: 110,
+                              align: 'right',
+                              render: (v: number, p: PhuTungDto) => (
+                                <Text strong>
+                                  {v} {p.donViTinh}
+                                </Text>
+                              ),
+                            },
+                          ]}
+                        />
+                      ),
+                    },
+                  ]}
+                />
+              </Card>
             </div>
           )}
         </Spin>
       )}
-
-      {/* Danh sách Chức năng hệ thống */}
-      <div>
-        <Title level={4} style={{ color: '#0f294a', marginBottom: 16 }}>
-          Danh mục Phân hệ Chức năng
-        </Title>
-        <Row gutter={[16, 16]}>
-          {visibleFeatureCards.map((card) => {
-            const canClick = card.isReady && card.hasAccess;
-            return (
-              <Col xs={24} sm={12} lg={8} key={card.key}>
-                <Card
-                  hoverable={canClick}
-                  onClick={() => {
-                    if (canClick) navigate(card.route);
-                  }}
-                  style={{
-                    borderRadius: 10,
-                    height: '100%',
-                    borderTop: `3px solid ${card.color}`,
-                    cursor: canClick ? 'pointer' : 'not-allowed',
-                  }}
-                  styles={{
-                    body: {
-                      padding: '20px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      height: '100%',
-                      gap: 16,
-                    },
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: 46,
-                        height: 46,
-                        borderRadius: 10,
-                        background: `${card.color}14`,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {card.icon}
-                    </div>
-                    {!card.isReady ? (
-                      <Tag color="processing" style={{ margin: 0 }}>
-                        Đang phát triển
-                      </Tag>
-                    ) : null}
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      marginTop: 4,
-                    }}
-                  >
-                    <Title level={5} style={{ margin: 0, color: '#1e293b' }}>
-                      {card.title}
-                    </Title>
-
-                    <Button
-                      type="link"
-                      disabled={!canClick}
-                      style={{
-                        padding: 0,
-                        fontWeight: 600,
-                        color: canClick ? card.color : '#94a3b8',
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (canClick) navigate(card.route);
-                      }}
-                    >
-                      Truy cập →
-                    </Button>
-                  </div>
-                </Card>
-              </Col>
-            );
-          })}
-        </Row>
-      </div>
     </div>
   );
 };

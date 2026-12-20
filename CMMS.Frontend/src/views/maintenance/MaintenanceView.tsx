@@ -5053,8 +5053,8 @@ export const MaintenanceView: React.FC = () => {
                                   <div>
                                     <Text strong>
                                       {woDetail.baoCaoSuCo.laBaiHocTieuBieu
-                                        ? 'Hồ sơ này đã được gắn làm Bài học tiêu biểu trong Kho Tri thức'
-                                        : 'Hồ sơ đã đóng lệnh — Có thể lưu làm Bài học tiêu biểu (QT-11)'}
+                                        ? 'Hồ sơ này đã được đưa vào Cơ sở tri thức chính thức'
+                                        : 'Hồ sơ đã đóng lệnh — Có thể đưa vào Cơ sở tri thức'}
                                     </Text>
                                     <div style={{ fontSize: 12, color: '#475569' }}>
                                       Kinh nghiệm thực tế từ ca sửa chữa đã đóng sẽ giúp KTV khác tra cứu nhanh khi gặp triệu chứng tương tự.
@@ -5132,7 +5132,7 @@ export const MaintenanceView: React.FC = () => {
                               allowClear
                               size="small"
                               aria-label="Tìm kiếm kinh nghiệm xử lý sự cố tương tự"
-                              placeholder="Nhập triệu chứng tự nhiên (VD: rung lắc ồn lớn quá nhiệt kẹt cảm biến)..."
+                              placeholder="Nhập triệu chứng hoặc từ khóa (VD: rung lắc, quá nhiệt, kẹt cảm biến)..."
                               value={kbSuggestQuery}
                               onChange={(e) => setKbSuggestQuery(e.target.value)}
                               onSearch={(v) => handleSearchKbSuggestions(v)}
@@ -5228,7 +5228,7 @@ export const MaintenanceView: React.FC = () => {
                           <Col xs={24} sm={14}>
                             <Form.Item
                               name="maLoiChinhThucId"
-                              label="Mã lỗi sự cố chính thức (Đã phê duyệt - QT-10)"
+                              label="Mã lỗi sự cố chính thức (Đã phê duyệt)"
                               rules={[
                                 {
                                   required: true,

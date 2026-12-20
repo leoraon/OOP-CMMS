@@ -2173,6 +2173,7 @@ export const EquipmentView: React.FC = () => {
         title={pdfTitle}
         pdfUrl={pdfUrl}
         fileName={pdfFileName}
+        requireAuth={true}
         onClose={() => setPdfModalOpen(false)}
       />
     </div>

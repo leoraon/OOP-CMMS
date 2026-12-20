@@ -133,8 +133,19 @@ public class StaticAssetsAndEndpointsTests : IDisposable
 
         var pdfRes = await client.GetAsync("/api/thietbi/TB-CNC-01/tai-lieu");
         Assert.Equal(HttpStatusCode.OK, pdfRes.StatusCode);
+        Assert.Equal("attachment", pdfRes.Content.Headers.ContentDisposition?.DispositionType);
         var pdfBytes = await pdfRes.Content.ReadAsByteArrayAsync();
         Assert.Equal("%PDF-", Encoding.ASCII.GetString(pdfBytes, 0, 5));
+
+        var pdfInlineRes = await client.GetAsync("/api/thietbi/TB-CNC-01/tai-lieu?inline=true");
+        Assert.Equal(HttpStatusCode.OK, pdfInlineRes.StatusCode);
+        Assert.Equal("inline", pdfInlineRes.Content.Headers.ContentDisposition?.DispositionType);
+        Assert.Equal("application/pdf", pdfInlineRes.Content.Headers.ContentType?.MediaType);
+
+        var bmInlineRes = await client.GetAsync("/api/bieumau/BM-03/download?inline=true");
+        Assert.Equal(HttpStatusCode.OK, bmInlineRes.StatusCode);
+        Assert.Equal("inline", bmInlineRes.Content.Headers.ContentDisposition?.DispositionType);
+        Assert.Equal("application/pdf", bmInlineRes.Content.Headers.ContentType?.MediaType);
 
         var lyLichPdf = await client.GetAsync("/api/thietbi/TB-CNC-01/ly-lich/export?format=pdf");
         Assert.Equal(HttpStatusCode.OK, lyLichPdf.StatusCode);

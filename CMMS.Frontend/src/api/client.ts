@@ -40,10 +40,22 @@ client.interceptors.response.use(
 const activeBlobUrls = new Set<string>();
 
 export const mediaHelper = {
-  async fetchBlobUrl(url: string, config?: AxiosRequestConfig): Promise<string | null> {
+  async fetchBlobUrl(
+    url: string,
+    config?: AxiosRequestConfig,
+    forceMimeType?: string
+  ): Promise<string | null> {
     try {
       const res = await client.get(url, { ...config, responseType: 'blob' });
-      const blobUrl = URL.createObjectURL(res.data);
+      const rawBlob = res.data as Blob;
+      if (rawBlob.type?.includes('json') || rawBlob.type?.includes('text/html')) {
+        return null;
+      }
+      const typedBlob =
+        forceMimeType && rawBlob.type !== forceMimeType
+          ? new Blob([rawBlob], { type: forceMimeType })
+          : rawBlob;
+      const blobUrl = URL.createObjectURL(typedBlob);
       activeBlobUrls.add(blobUrl);
       return blobUrl;
     } catch {
