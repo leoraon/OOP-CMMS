@@ -51,9 +51,11 @@ public sealed class EfKnowledgeBaseRepository(CmmsDbContext db) : IKnowledgeBase
     public async Task<List<KnowledgeReportRow>> QueryClosedKnowledgeRowsAsync(
         string? nhomThietBiId,
         string? maLoiId,
-        bool? onlyTypical)
+        bool? curatedFilter,
+        DateTime? fromDate = null,
+        DateTime? toDate = null)
     {
-        // QT-11: Chỉ đưa các báo cáo sự cố thuộc lệnh ĐÃ ĐÓNG vào Cơ sở học liệu
+        // QT-11: Chỉ lấy báo cáo sự cố thuộc lệnh ĐÃ ĐÓNG (DaDong); tách rõ bài đã chọn lọc vào Cơ sở tri thức vs hàng chờ rà soát
         var q = db.BAO_CAO_SU_CO.AsNoTracking()
             .Include(b => b.LenhBaoTri).ThenInclude(l => l.ThietBi).ThenInclude(t => t.NhomThietBi)
             .Include(b => b.MaLoiChinhThuc)
@@ -66,8 +68,23 @@ public sealed class EfKnowledgeBaseRepository(CmmsDbContext db) : IKnowledgeBase
         if (!string.IsNullOrWhiteSpace(maLoiId))
             q = q.Where(b => b.MaLoiChinhThucId == maLoiId.Trim());
 
-        if (onlyTypical == true)
-            q = q.Where(b => EF.Property<bool>(b, "LaBaiHocTieuBieu"));
+        if (curatedFilter.HasValue)
+        {
+            var isCurated = curatedFilter.Value;
+            q = q.Where(b => EF.Property<bool>(b, "LaBaiHocTieuBieu") == isCurated);
+        }
+
+        if (fromDate.HasValue)
+        {
+            var start = fromDate.Value.Date;
+            q = q.Where(b => (b.LenhBaoTri.ThoiDiemThucTeKetThuc ?? b.LenhBaoTri.ThoiGianDuKienKetThuc) >= start);
+        }
+
+        if (toDate.HasValue)
+        {
+            var endExclusive = toDate.Value.Date.AddDays(1);
+            q = q.Where(b => (b.LenhBaoTri.ThoiDiemThucTeKetThuc ?? b.LenhBaoTri.ThoiGianDuKienKetThuc) < endExclusive);
+        }
 
         return await q
             .OrderByDescending(b => EF.Property<bool>(b, "LaBaiHocTieuBieu"))

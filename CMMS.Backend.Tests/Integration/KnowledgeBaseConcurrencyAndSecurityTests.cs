@@ -173,26 +173,41 @@ public sealed class KnowledgeBaseConcurrencyAndSecurityTests
         })).EnsureSuccessStatusCode();
         (await leadClient.PostAsync($"/api/lenh/{woId}/dong-lenh", null)).EnsureSuccessStatusCode();
 
-        // 5. Sau khi ĐÓNG lệnh: Tìm kiếm tự nhiên trả về hồ sơ + gắn Bài học tiêu biểu + xuất Excel
-        var kbRes = await ktvClient.GetFromJsonAsync<ApiResponse<KnowledgeSearchResponseDto>>(
+        // 5. Sau khi ĐÓNG lệnh:
+        //    - Lệnh đóng chưa được rà soát chọn lọc -> CHƯA tự động xuất hiện trong Cơ sở tri thức (/api/trithuc/tim-kiem)
+        //    - KTV thường không có quyền mở màn hình rà soát (/api/trithuc/ra-soat-bao-cao -> 403)
+        //    - Trưởng bộ phận rà soát thấy ca mới đóng -> Chọn lọc đưa vào Cơ sở tri thức -> KTV tìm được & xuất Excel
+        var uncuratedSearchRes = await ktvClient.GetFromJsonAsync<ApiResponse<KnowledgeSearchResponseDto>>(
             "/api/trithuc/tim-kiem?keyword=" + Uri.EscapeDataString("gương bị nóng lệch tâm bụi kim loại"));
-        Assert.True(kbRes!.Success);
-        Assert.Contains("guong", kbRes.Data!.ExtractedKeywords);
-        Assert.Contains(kbRes.Data.Items, x => x.LenhBaoTriId == woId && x.MatchScore > 0);
+        Assert.True(uncuratedSearchRes!.Success);
+        Assert.DoesNotContain(uncuratedSearchRes.Data!.Items, x => x.LenhBaoTriId == woId);
+
+        var ktvReviewRes = await ktvClient.GetAsync("/api/trithuc/ra-soat-bao-cao?trangThaiTriThuc=pending");
+        Assert.Equal(HttpStatusCode.Forbidden, ktvReviewRes.StatusCode);
+
+        var leadReviewPending = await leadClient.GetFromJsonAsync<ApiResponse<KnowledgeSearchResponseDto>>(
+            "/api/trithuc/ra-soat-bao-cao?trangThaiTriThuc=pending&keyword=" + Uri.EscapeDataString("gương bị nóng lệch tâm bụi kim loại"));
+        Assert.Contains(leadReviewPending!.Data!.Items, x => x.LenhBaoTriId == woId && !x.LaBaiHocTieuBieu);
 
         var markTypicalRes = await leadClient.PutAsJsonAsync(
             $"/api/trithuc/baocao-suco/{savedReport.BaoCaoSuCoId}/tieu-bieu",
             new MarkTypicalLessonReq { LaBaiHocTieuBieu = true });
         Assert.Equal(HttpStatusCode.OK, markTypicalRes.StatusCode);
 
-        var typicalOnly = await ktvClient.GetFromJsonAsync<ApiResponse<KnowledgeSearchResponseDto>>(
-            "/api/trithuc/tim-kiem?onlyTypical=true");
-        Assert.Contains(typicalOnly!.Data!.Items, x => x.BaoCaoSuCoId == savedReport.BaoCaoSuCoId && x.LaBaiHocTieuBieu);
+        var kbRes = await ktvClient.GetFromJsonAsync<ApiResponse<KnowledgeSearchResponseDto>>(
+            "/api/trithuc/tim-kiem?keyword=" + Uri.EscapeDataString("gương bị nóng lệch tâm bụi kim loại"));
+        Assert.True(kbRes!.Success);
+        Assert.Contains("guong", kbRes.Data!.ExtractedKeywords);
+        Assert.Contains(kbRes.Data.Items, x => x.LenhBaoTriId == woId && x.LaBaiHocTieuBieu && x.MatchScore > 0);
+
+        var leadReviewAfter = await leadClient.GetFromJsonAsync<ApiResponse<KnowledgeSearchResponseDto>>(
+            "/api/trithuc/ra-soat-bao-cao?trangThaiTriThuc=pending");
+        Assert.DoesNotContain(leadReviewAfter!.Data!.Items, x => x.BaoCaoSuCoId == savedReport.BaoCaoSuCoId);
 
         var woAfterMark = await leadClient.GetFromJsonAsync<ApiResponse<LenhBaoTriDetailDto>>($"/api/lenh/{woId}");
         Assert.True(woAfterMark!.Data!.BaoCaoSuCo!.LaBaiHocTieuBieu);
 
-        var exportRes = await leadClient.GetAsync("/api/trithuc/export?format=excel&onlyTypical=true");
+        var exportRes = await leadClient.GetAsync("/api/trithuc/export?format=excel");
         Assert.Equal(HttpStatusCode.OK, exportRes.StatusCode);
         var excelBytes = await exportRes.Content.ReadAsByteArrayAsync();
         Assert.True(excelBytes.Length > 100);

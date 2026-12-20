@@ -26,8 +26,15 @@ public interface IKnowledgeBaseService : IKnowledgeBaseQueryPort
     Task<ApiResponse<KnowledgeSearchResponseDto>> SearchKnowledgeBaseAsync(
         string? query,
         string? nhomThietBiId = null,
+        string? maLoiId = null);
+
+    Task<ApiResponse<KnowledgeSearchResponseDto>> ReviewClosedIncidentReportsAsync(
+        string? query,
+        string? nhomThietBiId = null,
         string? maLoiId = null,
-        bool? onlyTypical = null);
+        string? curationStatus = null,
+        DateTime? fromDate = null,
+        DateTime? toDate = null);
 
     Task<ApiResponse<bool>> ToggleTypicalLessonAsync(
         long baoCaoSuCoId,
@@ -39,6 +46,5 @@ public interface IKnowledgeBaseService : IKnowledgeBaseQueryPort
         string format,
         string? query,
         string? nhomThietBiId,
-        string? maLoiId,
-        bool? onlyTypical);
+        string? maLoiId);
 }

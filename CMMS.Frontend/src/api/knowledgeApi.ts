@@ -41,10 +41,24 @@ export const knowledgeApi = {
     keyword?: string;
     nhomThietBiId?: string;
     maLoiId?: string;
-    onlyTypical?: boolean;
   }): Promise<ApiResponse<KnowledgeSearchResponseDto>> {
     const res = await client.get<ApiResponse<KnowledgeSearchResponseDto>>(
       '/api/trithuc/tim-kiem',
+      { params }
+    );
+    return res.data;
+  },
+
+  async reviewClosedReports(params?: {
+    keyword?: string;
+    nhomThietBiId?: string;
+    maLoiId?: string;
+    trangThaiTriThuc?: 'pending' | 'curated' | 'all';
+    tuNgay?: string;
+    denNgay?: string;
+  }): Promise<ApiResponse<KnowledgeSearchResponseDto>> {
+    const res = await client.get<ApiResponse<KnowledgeSearchResponseDto>>(
+      '/api/trithuc/ra-soat-bao-cao',
       { params }
     );
     return res.data;
@@ -68,7 +82,6 @@ export const knowledgeApi = {
       keyword?: string;
       nhomThietBiId?: string;
       maLoiId?: string;
-      onlyTypical?: boolean;
     }
   ): Promise<boolean> {
     const ext = format === 'pdf' ? 'pdf' : 'xlsx';

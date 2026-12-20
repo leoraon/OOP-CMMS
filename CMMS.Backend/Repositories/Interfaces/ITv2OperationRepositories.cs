@@ -105,7 +105,12 @@ public interface IKnowledgeBaseRepository
     Task<bool> EquipmentGroupExistsAsync(string nhomThietBiId);
     Task<bool> PriorityExistsAsync(int mucUuTienId);
     Task AddFaultCodeAsync(DANH_MUC_MA_LOI entity);
-    Task<List<KnowledgeReportRow>> QueryClosedKnowledgeRowsAsync(string? nhomThietBiId, string? maLoiId, bool? onlyTypical);
+    Task<List<KnowledgeReportRow>> QueryClosedKnowledgeRowsAsync(
+        string? nhomThietBiId,
+        string? maLoiId,
+        bool? curatedFilter,
+        DateTime? fromDate = null,
+        DateTime? toDate = null);
     Task<(BAO_CAO_SU_CO? Report, string? WorkOrderStatus)> GetIncidentReportWithWoStatusAsync(long baoCaoSuCoId);
     void SetTypicalLessonFlag(BAO_CAO_SU_CO report, bool isTypical);
 }

@@ -258,11 +258,18 @@ internal sealed class FakeKnowledgeBaseRepository : IKnowledgeBaseRepository
         return Task.CompletedTask;
     }
 
-    public Task<List<KnowledgeReportRow>> QueryClosedKnowledgeRowsAsync(string? nhomThietBiId, string? maLoiId, bool? onlyTypical)
+    public Task<List<KnowledgeReportRow>> QueryClosedKnowledgeRowsAsync(
+        string? nhomThietBiId,
+        string? maLoiId,
+        bool? curatedFilter,
+        DateTime? fromDate = null,
+        DateTime? toDate = null)
         => Task.FromResult(ClosedKnowledgeRows
             .Where(r => string.IsNullOrWhiteSpace(nhomThietBiId) || r.NhomThietBiId == nhomThietBiId)
             .Where(r => string.IsNullOrWhiteSpace(maLoiId) || r.MaLoiId == maLoiId)
-            .Where(r => onlyTypical != true || r.LaBaiHocTieuBieu)
+            .Where(r => !curatedFilter.HasValue || r.LaBaiHocTieuBieu == curatedFilter.Value)
+            .Where(r => !fromDate.HasValue || (r.ThoiDiemHoanThanh ?? DateTime.MinValue) >= fromDate.Value.Date)
+            .Where(r => !toDate.HasValue || (r.ThoiDiemHoanThanh ?? DateTime.MinValue) < toDate.Value.Date.AddDays(1))
             .ToList());
 
     public Task<(BAO_CAO_SU_CO? Report, string? WorkOrderStatus)> GetIncidentReportWithWoStatusAsync(long baoCaoSuCoId)

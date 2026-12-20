@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Col,
+  DatePicker,
   Descriptions,
   Divider,
   Empty,
@@ -16,7 +17,6 @@ import {
   Select,
   Space,
   Statistic,
-  Switch,
   Table,
   Tabs,
   Tag,
@@ -26,8 +26,10 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
+  AuditOutlined,
   BulbOutlined,
   CheckCircleOutlined,
+  ClockCircleOutlined,
   EyeOutlined,
   FileExcelOutlined,
   FilePdfOutlined,
@@ -40,7 +42,7 @@ import {
   StopOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
-import dayjs from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
 import { knowledgeApi } from '../../api/knowledgeApi';
 import { catalogApi } from '../../api/catalogApi';
 import { useAuthStore } from '../../store/authStore';
@@ -58,6 +60,7 @@ import {
 } from '../../types/knowledge';
 
 const { Title, Text, Paragraph } = Typography;
+const { RangePicker } = DatePicker;
 
 export const KnowledgeBaseView: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -82,7 +85,13 @@ export const KnowledgeBaseView: React.FC = () => {
     MaQuyen.INCIDENT_REPORT_CREATE
   );
 
-  const initialTab = searchParams.get('tab') === 'faults' ? 'faults' : 'kb';
+  const rawTab = searchParams.get('tab');
+  const initialTab =
+    rawTab === 'faults'
+      ? 'faults'
+      : rawTab === 'review' && canToggleTypical
+      ? 'review'
+      : 'kb';
   const initialKw = searchParams.get('keyword') || '';
 
   const [activeTab, setActiveTab] = useState<string>(initialTab);
@@ -90,15 +99,31 @@ export const KnowledgeBaseView: React.FC = () => {
   const [slas, setSlas] = useState<MucUuTienDto[]>([]);
 
   // ============================================================================
-  // TAB 1: CƠ SỞ TRI THỨC SỰ CỐ (KNOWLEDGE BASE)
+  // TAB 1: CƠ SỞ TRI THỨC CHÍNH THỨC (CHỈ GỒM BÀI HỌC ĐÃ CHỌN LỌC)
   // ============================================================================
   const [kbQuery, setKbQuery] = useState<string>(initialKw);
   const [kbNhomFilter, setKbNhomFilter] = useState<string | undefined>(undefined);
   const [kbMaLoiFilter, setKbMaLoiFilter] = useState<string | undefined>(undefined);
-  const [kbOnlyTypical, setKbOnlyTypical] = useState<boolean>(false);
   const [kbLoading, setKbLoading] = useState<boolean>(false);
   const [kbExporting, setKbExporting] = useState<boolean>(false);
   const [kbResult, setKbResult] = useState<KnowledgeSearchResponseDto>({
+    query: '',
+    extractedKeywords: [],
+    totalMatched: 0,
+    typicalCount: 0,
+    items: [],
+  });
+
+  // ============================================================================
+  // TAB 2: RÀ SOÁT BÁO CÁO ĐÓNG LỆNH SAU CHU KỲ (QUẢN LÝ / TRƯỞNG BP)
+  // ============================================================================
+  const [reviewQuery, setReviewQuery] = useState<string>('');
+  const [reviewNhomFilter, setReviewNhomFilter] = useState<string | undefined>(undefined);
+  const [reviewMaLoiFilter, setReviewMaLoiFilter] = useState<string | undefined>(undefined);
+  const [reviewStatusFilter, setReviewStatusFilter] = useState<'pending' | 'curated' | 'all'>('pending');
+  const [reviewDateRange, setReviewDateRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
+  const [reviewLoading, setReviewLoading] = useState<boolean>(false);
+  const [reviewResult, setReviewResult] = useState<KnowledgeSearchResponseDto>({
     query: '',
     extractedKeywords: [],
     totalMatched: 0,
@@ -161,12 +186,11 @@ export const KnowledgeBaseView: React.FC = () => {
         keyword: q.trim() || undefined,
         nhomThietBiId: kbNhomFilter,
         maLoiId: kbMaLoiFilter,
-        onlyTypical: kbOnlyTypical ? true : undefined,
       });
       if (res.success && res.data) {
         setKbResult(res.data);
         setLiveStatusMessage(
-          `Đã tìm thấy ${res.data.totalMatched} hồ sơ kinh nghiệm xử lý sự cố, trong đó có ${res.data.typicalCount} bài học tiêu biểu.`
+          `Đã tìm thấy ${res.data.totalMatched} bài học trong Cơ sở tri thức chính thức.`
         );
       } else {
         message.error(res.message || 'Không thể tải cơ sở tri thức bảo trì.');
@@ -175,6 +199,34 @@ export const KnowledgeBaseView: React.FC = () => {
       message.error(err.response?.data?.message || 'Lỗi khi tìm kiếm cơ sở tri thức.');
     } finally {
       setKbLoading(false);
+    }
+  };
+
+  const loadReviewReports = async (overrideQuery?: string) => {
+    if (!canToggleTypical) return;
+    const q = overrideQuery !== undefined ? overrideQuery : reviewQuery;
+    setReviewLoading(true);
+    try {
+      const res = await knowledgeApi.reviewClosedReports({
+        keyword: q.trim() || undefined,
+        nhomThietBiId: reviewNhomFilter,
+        maLoiId: reviewMaLoiFilter,
+        trangThaiTriThuc: reviewStatusFilter,
+        tuNgay: reviewDateRange?.[0]?.format('YYYY-MM-DD'),
+        denNgay: reviewDateRange?.[1]?.format('YYYY-MM-DD'),
+      });
+      if (res.success && res.data) {
+        setReviewResult(res.data);
+        setLiveStatusMessage(
+          `Đã tải ${res.data.totalMatched} báo cáo đóng lệnh để rà soát lập Cơ sở tri thức.`
+        );
+      } else {
+        message.error(res.message || 'Không thể tải danh sách rà soát báo cáo.');
+      }
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Lỗi khi tải danh sách rà soát báo cáo.');
+    } finally {
+      setReviewLoading(false);
     }
   };
 
@@ -204,6 +256,9 @@ export const KnowledgeBaseView: React.FC = () => {
   useEffect(() => {
     loadLookups();
     loadKnowledgeBase(initialKw);
+    if (canToggleTypical) {
+      loadReviewReports('');
+    }
     loadFaultCodes('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -211,7 +266,14 @@ export const KnowledgeBaseView: React.FC = () => {
   useEffect(() => {
     loadKnowledgeBase();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kbNhomFilter, kbMaLoiFilter, kbOnlyTypical]);
+  }, [kbNhomFilter, kbMaLoiFilter]);
+
+  useEffect(() => {
+    if (canToggleTypical) {
+      loadReviewReports();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canToggleTypical, reviewNhomFilter, reviewMaLoiFilter, reviewStatusFilter, reviewDateRange]);
 
   useEffect(() => {
     loadFaultCodes();
@@ -235,18 +297,21 @@ export const KnowledgeBaseView: React.FC = () => {
         message.success(
           res.message ||
             (nextVal
-              ? 'Đã đánh dấu là Bài học tiêu biểu.'
-              : 'Đã bỏ đánh dấu Bài học tiêu biểu.')
+              ? 'Đã đưa báo cáo vào Cơ sở tri thức chính thức.'
+              : 'Đã gỡ báo cáo khỏi Cơ sở tri thức chính thức.')
         );
-        await loadKnowledgeBase();
+        await Promise.all([
+          loadKnowledgeBase(),
+          canToggleTypical ? loadReviewReports() : Promise.resolve(),
+        ]);
         if (detailArticle && detailArticle.baoCaoSuCoId === article.baoCaoSuCoId) {
           setDetailArticle({ ...detailArticle, laBaiHocTieuBieu: nextVal });
         }
       } else {
-        message.error(res.message || 'Không thể cập nhật trạng thái bài học tiêu biểu.');
+        message.error(res.message || 'Không thể cập nhật trạng thái Cơ sở tri thức.');
       }
     } catch (err: any) {
-      message.error(err.response?.data?.message || 'Lỗi khi cập nhật bài học tiêu biểu.');
+      message.error(err.response?.data?.message || 'Lỗi khi cập nhật trạng thái Cơ sở tri thức.');
     } finally {
       setTogglingReportId(null);
     }
@@ -259,10 +324,9 @@ export const KnowledgeBaseView: React.FC = () => {
         keyword: kbQuery.trim() || undefined,
         nhomThietBiId: kbNhomFilter,
         maLoiId: kbMaLoiFilter,
-        onlyTypical: kbOnlyTypical ? true : undefined,
       });
       if (ok) {
-        message.success(`Đã xuất Kho tri thức sự cố ra tệp ${format.toUpperCase()}.`);
+        message.success(`Đã xuất Cơ sở tri thức sự cố ra tệp ${format.toUpperCase()}.`);
       } else {
         message.error('Không thể xuất dữ liệu Kho tri thức.');
       }
@@ -370,174 +434,184 @@ export const KnowledgeBaseView: React.FC = () => {
     }
   };
 
-  const kbColumns: ColumnsType<KnowledgeArticleDto> = [
-    {
-      title: 'Thiết bị & Phân loại lỗi',
-      key: 'deviceFault',
-      width: 260,
-      render: (_, r) => {
-        const phanHe = PhanHeKyThuatLabelMap[r.phanHeKyThuat] || {
-          label: r.phanHeKyThuat,
-          color: 'default',
-        };
-        return (
-          <Space direction="vertical" size={4} style={{ width: '100%' }}>
-            <Space wrap size={4}>
-              {r.laBaiHocTieuBieu && (
-                <Tag color="gold" icon={<StarFilled />}>
-                  Bài học tiêu biểu
-                </Tag>
+  const buildArticleColumns = (mode: 'kb' | 'review'): ColumnsType<KnowledgeArticleDto> => {
+    const queryText = mode === 'review' ? reviewQuery : kbQuery;
+    return [
+      {
+        title: 'Thiết bị & Phân loại lỗi',
+        key: 'deviceFault',
+        width: 260,
+        render: (_, r) => {
+          const phanHe = PhanHeKyThuatLabelMap[r.phanHeKyThuat] || {
+            label: r.phanHeKyThuat,
+            color: 'default',
+          };
+          return (
+            <Space direction="vertical" size={4} style={{ width: '100%' }}>
+              <Space wrap size={4}>
+                {r.laBaiHocTieuBieu ? (
+                  <Tag color="gold" icon={<StarFilled />}>
+                    Cơ sở tri thức
+                  </Tag>
+                ) : (
+                  <Tag color="default" icon={<ClockCircleOutlined />}>
+                    Chờ chọn lọc
+                  </Tag>
+                )}
+                <Tag color={phanHe.color}>{phanHe.label}</Tag>
+                {queryText.trim() && r.matchScore > 0 && (
+                  <Tag color="teal">Điểm khớp: {r.matchScore}</Tag>
+                )}
+              </Space>
+              <Text strong>
+                {r.tenThietBi}{' '}
+                <Text type="secondary" style={{ fontWeight: 400 }}>
+                  ({r.thietBiId})
+                </Text>
+              </Text>
+              {r.tenNhomThietBi && (
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  Nhóm: {r.tenNhomThietBi}
+                </Text>
               )}
-              <Tag color={phanHe.color}>{phanHe.label}</Tag>
-              {kbQuery.trim() && r.matchScore > 0 && (
-                <Tag color="teal">Điểm khớp: {r.matchScore}</Tag>
-              )}
-            </Space>
-            <Text strong>
-              {r.tenThietBi}{' '}
-              <Text type="secondary" style={{ fontWeight: 400 }}>
-                ({r.thietBiId})
-              </Text>
-            </Text>
-            {r.tenNhomThietBi && (
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                Nhóm: {r.tenNhomThietBi}
-              </Text>
-            )}
-            <div>
-              <Tag color="volcano">{r.maLoiId}</Tag>
-              <Text style={{ fontSize: 13 }}>{r.tenLoaiSuCo}</Text>
-            </div>
-          </Space>
-        );
-      },
-    },
-    {
-      title: 'Hiện tượng & Nguyên nhân gốc rễ',
-      key: 'symptomsRoot',
-      width: 320,
-      render: (_, r) => (
-        <Space direction="vertical" size={6} style={{ width: '100%' }}>
-          <div>
-            <Text strong style={{ fontSize: 12, color: '#0f766e' }}>
-              Hiện tượng hư hỏng:
-            </Text>
-            <Paragraph ellipsis={{ rows: 2, expandable: true, symbol: 'Mở rộng' }} style={{ marginBottom: 4 }}>
-              {r.moTaHuHong}
-            </Paragraph>
-          </div>
-          <div>
-            <Text strong style={{ fontSize: 12, color: '#b45309' }}>
-              Nguyên nhân gốc rễ:
-            </Text>
-            <Paragraph ellipsis={{ rows: 2, expandable: true, symbol: 'Mở rộng' }} style={{ marginBottom: 0 }}>
-              {r.nguyenNhanGocRe}
-            </Paragraph>
-          </div>
-          {r.matchedTerms.length > 0 && (
-            <Space wrap size={4}>
-              <Text type="secondary" style={{ fontSize: 11 }}>
-                Từ khớp:
-              </Text>
-              {r.matchedTerms.map((term) => (
-                <Tag key={term} color="processing" style={{ fontSize: 11, marginInlineEnd: 0 }}>
-                  {term}
-                </Tag>
-              ))}
-            </Space>
-          )}
-        </Space>
-      ),
-    },
-    {
-      title: 'Biện pháp khắc phục & Phòng ngừa chuẩn',
-      key: 'remedy',
-      width: 320,
-      render: (_, r) => (
-        <Space direction="vertical" size={6} style={{ width: '100%' }}>
-          <div>
-            <Text strong style={{ fontSize: 12, color: '#1d4ed8' }}>
-              Khắc phục tại hiện trường:
-            </Text>
-            <Paragraph ellipsis={{ rows: 2, expandable: true, symbol: 'Mở rộng' }} style={{ marginBottom: 4 }}>
-              {r.bienPhapKhacPhuc}
-            </Paragraph>
-          </div>
-          {(r.bienPhapPhongNguaChuan || r.huongDanXuLyNhanh) && (
-            <div style={{ background: '#f8fafc', padding: '6px 8px', borderRadius: 6 }}>
-              <Text strong style={{ fontSize: 12, color: '#334155' }}>
-                Khuyến nghị phòng ngừa:
-              </Text>
-              <div style={{ fontSize: 12, color: '#475569' }}>
-                {r.bienPhapPhongNguaChuan || r.huongDanXuLyNhanh}
+              <div>
+                <Tag color="volcano">{r.maLoiId}</Tag>
+                <Text style={{ fontSize: 13 }}>{r.tenLoaiSuCo}</Text>
               </div>
+            </Space>
+          );
+        },
+      },
+      {
+        title: 'Hiện tượng & Nguyên nhân gốc rễ',
+        key: 'symptomsRoot',
+        width: 320,
+        render: (_, r) => (
+          <Space direction="vertical" size={6} style={{ width: '100%' }}>
+            <div>
+              <Text strong style={{ fontSize: 12, color: '#0f766e' }}>
+                Hiện tượng hư hỏng:
+              </Text>
+              <Paragraph ellipsis={{ rows: 2, expandable: true, symbol: 'Mở rộng' }} style={{ marginBottom: 4 }}>
+                {r.moTaHuHong}
+              </Paragraph>
             </div>
-          )}
-        </Space>
-      ),
-    },
-    {
-      title: 'Hồ sơ đóng lệnh',
-      key: 'meta',
-      width: 190,
-      render: (_, r) => (
-        <Space direction="vertical" size={2}>
-          <Text strong>{r.lenhBaoTriId}</Text>
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            KTV lập: {r.tenNguoiLapBaoCao || r.nguoiLapBaoCaoId}
-          </Text>
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            Đóng ca:{' '}
-            {r.thoiDiemHoanThanh ? dayjs(r.thoiDiemHoanThanh).format('DD/MM/YYYY HH:mm') : '—'}
-          </Text>
-          {r.coDungMay ? (
-            <Tag color="red">Dừng máy {r.tongGioDungMay} giờ</Tag>
-          ) : (
-            <Tag color="green">Không dừng máy</Tag>
-          )}
-        </Space>
-      ),
-    },
-    {
-      title: 'Thao tác',
-      key: 'actions',
-      width: 165,
-      fixed: 'right',
-      render: (_, r) => (
-        <Space direction="vertical" size={6}>
-          <Button
-            size="small"
-            icon={<EyeOutlined />}
-            aria-label={`Xem chi tiết bài học sự cố ${r.lenhBaoTriId}`}
-            onClick={() => setDetailArticle(r)}
-          >
-            Xem chi tiết
-          </Button>
-          {canToggleTypical && (
+            <div>
+              <Text strong style={{ fontSize: 12, color: '#b45309' }}>
+                Nguyên nhân gốc rễ:
+              </Text>
+              <Paragraph ellipsis={{ rows: 2, expandable: true, symbol: 'Mở rộng' }} style={{ marginBottom: 0 }}>
+                {r.nguyenNhanGocRe}
+              </Paragraph>
+            </div>
+            {r.matchedTerms.length > 0 && (
+              <Space wrap size={4}>
+                <Text type="secondary" style={{ fontSize: 11 }}>
+                  Từ khớp:
+                </Text>
+                {r.matchedTerms.map((term) => (
+                  <Tag key={term} color="processing" style={{ fontSize: 11, marginInlineEnd: 0 }}>
+                    {term}
+                  </Tag>
+                ))}
+              </Space>
+            )}
+          </Space>
+        ),
+      },
+      {
+        title: 'Biện pháp khắc phục & Phòng ngừa chuẩn',
+        key: 'remedy',
+        width: 320,
+        render: (_, r) => (
+          <Space direction="vertical" size={6} style={{ width: '100%' }}>
+            <div>
+              <Text strong style={{ fontSize: 12, color: '#1d4ed8' }}>
+                Khắc phục tại hiện trường:
+              </Text>
+              <Paragraph ellipsis={{ rows: 2, expandable: true, symbol: 'Mở rộng' }} style={{ marginBottom: 4 }}>
+                {r.bienPhapKhacPhuc}
+              </Paragraph>
+            </div>
+            {(r.bienPhapPhongNguaChuan || r.huongDanXuLyNhanh) && (
+              <div style={{ background: '#f8fafc', padding: '6px 8px', borderRadius: 6 }}>
+                <Text strong style={{ fontSize: 12, color: '#334155' }}>
+                  Khuyến nghị phòng ngừa:
+                </Text>
+                <div style={{ fontSize: 12, color: '#475569' }}>
+                  {r.bienPhapPhongNguaChuan || r.huongDanXuLyNhanh}
+                </div>
+              </div>
+            )}
+          </Space>
+        ),
+      },
+      {
+        title: 'Hồ sơ đóng lệnh',
+        key: 'meta',
+        width: 190,
+        render: (_, r) => (
+          <Space direction="vertical" size={2}>
+            <Text strong>{r.lenhBaoTriId}</Text>
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              KTV lập: {r.tenNguoiLapBaoCao || r.nguoiLapBaoCaoId}
+            </Text>
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              Đóng ca:{' '}
+              {r.thoiDiemHoanThanh ? dayjs(r.thoiDiemHoanThanh).format('DD/MM/YYYY HH:mm') : '—'}
+            </Text>
+            {r.coDungMay ? (
+              <Tag color="red">Dừng máy {r.tongGioDungMay} giờ</Tag>
+            ) : (
+              <Tag color="green">Không dừng máy</Tag>
+            )}
+          </Space>
+        ),
+      },
+      {
+        title: 'Thao tác',
+        key: 'actions',
+        width: 185,
+        fixed: 'right',
+        render: (_, r) => (
+          <Space direction="vertical" size={6}>
             <Button
               size="small"
-              type={r.laBaiHocTieuBieu ? 'primary' : 'default'}
-              icon={r.laBaiHocTieuBieu ? <StarFilled /> : <StarOutlined />}
-              loading={togglingReportId === r.baoCaoSuCoId}
-              style={
-                r.laBaiHocTieuBieu
-                  ? { backgroundColor: '#d97706', borderColor: '#d97706' }
-                  : undefined
-              }
-              aria-label={
-                r.laBaiHocTieuBieu
-                  ? `Bỏ đánh dấu tiêu biểu cho lệnh ${r.lenhBaoTriId}`
-                  : `Đánh dấu bài học tiêu biểu cho lệnh ${r.lenhBaoTriId}`
-              }
-              onClick={() => handleToggleTypicalLesson(r, !r.laBaiHocTieuBieu)}
+              icon={<EyeOutlined />}
+              aria-label={`Xem chi tiết bài học sự cố ${r.lenhBaoTriId}`}
+              onClick={() => setDetailArticle(r)}
             >
-              {r.laBaiHocTieuBieu ? 'Đã gắn tiêu biểu' : 'Gắn tiêu biểu'}
+              Xem chi tiết
             </Button>
-          )}
-        </Space>
-      ),
-    },
-  ];
+            {canToggleTypical && (
+              <Button
+                size="small"
+                type={r.laBaiHocTieuBieu ? 'default' : 'primary'}
+                icon={r.laBaiHocTieuBieu ? <StopOutlined /> : <StarOutlined />}
+                loading={togglingReportId === r.baoCaoSuCoId}
+                style={
+                  r.laBaiHocTieuBieu
+                    ? undefined
+                    : { backgroundColor: '#008080', borderColor: '#008080' }
+                }
+                aria-label={
+                  r.laBaiHocTieuBieu
+                    ? `Gỡ lệnh ${r.lenhBaoTriId} khỏi Cơ sở tri thức`
+                    : `Đưa lệnh ${r.lenhBaoTriId} vào Cơ sở tri thức`
+                }
+                onClick={() => handleToggleTypicalLesson(r, !r.laBaiHocTieuBieu)}
+              >
+                {r.laBaiHocTieuBieu ? 'Gỡ khỏi tri thức' : 'Đưa vào tri thức'}
+              </Button>
+            )}
+          </Space>
+        ),
+      },
+    ];
+  };
+
+  const kbColumns = buildArticleColumns('kb');
+  const reviewColumns = buildArticleColumns('review');
 
   const faultColumns: ColumnsType<FaultCodeDetailDto> = [
     {
@@ -721,7 +795,7 @@ export const KnowledgeBaseView: React.FC = () => {
                     Kho Tri thức Sự cố &amp; Chuẩn hóa Mã lỗi (3NF)
                   </Title>
                   <Text type="secondary">
-                    Tìm kiếm ngôn ngữ tự nhiên theo triệu chứng từ các lệnh bảo trì đã đóng và quản trị quy trình đề xuất / phê duyệt mã lỗi 2 bước.
+                    Tra cứu ngôn ngữ tự nhiên từ Cơ sở tri thức đã chọn lọc, rà soát báo cáo đóng lệnh theo chu kỳ và phê duyệt mã lỗi 2 bước.
                   </Text>
                 </div>
               </Space>
@@ -762,34 +836,39 @@ export const KnowledgeBaseView: React.FC = () => {
       {/* KPI tổng quan Kho tri thức & Mã lỗi */}
       <section aria-label="Thống kê Kho tri thức và Mã lỗi">
         <Row gutter={[12, 12]}>
-          <Col xs={12} sm={6}>
-            <Card size="small" style={{ borderRadius: 8 }}>
-              <Statistic
-                title="Hồ sơ kinh nghiệm (Lệnh đã đóng)"
-                value={kbResult.totalMatched}
-                valueStyle={{ color: '#008080', fontWeight: 700 }}
-              />
-            </Card>
-          </Col>
-          <Col xs={12} sm={6}>
+          <Col xs={12} sm={canToggleTypical ? 6 : 8}>
             <Card
               size="small"
               hoverable
               style={{ borderRadius: 8 }}
-              onClick={() => {
-                handleTabChange('kb');
-                setKbOnlyTypical(true);
-              }}
+              onClick={() => handleTabChange('kb')}
             >
               <Statistic
-                title="Bài học tiêu biểu"
-                value={kbResult.typicalCount}
-                prefix={<StarFilled style={{ color: '#d97706' }} />}
-                valueStyle={{ color: '#b45309', fontWeight: 700 }}
+                title="Bài học Cơ sở tri thức"
+                value={kbResult.totalMatched}
+                prefix={<StarFilled style={{ color: '#008080' }} />}
+                valueStyle={{ color: '#008080', fontWeight: 700 }}
               />
             </Card>
           </Col>
-          <Col xs={12} sm={6}>
+          {canToggleTypical && (
+            <Col xs={12} sm={6}>
+              <Card
+                size="small"
+                hoverable
+                style={{ borderRadius: 8 }}
+                onClick={() => handleTabChange('review')}
+              >
+                <Statistic
+                  title="Báo cáo đóng lệnh (Rà soát)"
+                  value={reviewResult.totalMatched}
+                  prefix={<AuditOutlined style={{ color: '#d97706' }} />}
+                  valueStyle={{ color: '#b45309', fontWeight: 700 }}
+                />
+              </Card>
+            </Col>
+          )}
+          <Col xs={12} sm={canToggleTypical ? 6 : 8}>
             <Card
               size="small"
               hoverable
@@ -807,7 +886,7 @@ export const KnowledgeBaseView: React.FC = () => {
               />
             </Card>
           </Col>
-          <Col xs={12} sm={6}>
+          <Col xs={12} sm={canToggleTypical ? 6 : 8}>
             <Card
               size="small"
               hoverable
@@ -842,14 +921,14 @@ export const KnowledgeBaseView: React.FC = () => {
           items={[
             {
               key: 'kb',
-              label: `Cơ sở Tri thức Sự cố (${kbResult.totalMatched})`,
+              label: `Cơ sở Tri thức Chính thức (${kbResult.totalMatched})`,
               children: (
                 <Space direction="vertical" size={14} style={{ width: '100%' }}>
                   <Alert
                     type="info"
                     showIcon
-                    message="Tìm kiếm theo ngôn ngữ tự nhiên tiếng Việt (xếp hạng điểm khớp theo triệu chứng, nguyên nhân gốc rễ, cách khắc phục)"
-                    description="Thử nhập cụm từ tự nhiên như: 'trục chính bị rung lắc tiếng ồn lớn', 'quá nhiệt dầu thủy lực', hoặc 'kẹt cảm biến hành trình' (chỉ tổng hợp từ lệnh bảo trì đã đóng QT-11)."
+                    message="Cơ sở Tri thức Sự cố đã Chọn lọc (Chuẩn hóa để nhân viên tra cứu & áp dụng)"
+                    description="Chỉ hiển thị các bài học kinh nghiệm tiêu biểu đã được Quản lý / Trưởng bộ phận rà soát chọn lọc từ lịch sử đóng lệnh (không tự động trộn lẫn hàng loạt phiếu sửa chữa thô). Thử tìm tự nhiên: 'trục chính rung lắc', 'quá nhiệt', 'kẹt cảm biến'."
                   />
 
                   <Row gutter={[12, 12]} align="middle">
@@ -869,7 +948,7 @@ export const KnowledgeBaseView: React.FC = () => {
                         }
                       />
                     </Col>
-                    <Col xs={12} sm={6} lg={4}>
+                    <Col xs={12} sm={6} lg={5}>
                       <Select
                         allowClear
                         style={{ width: '100%' }}
@@ -883,7 +962,7 @@ export const KnowledgeBaseView: React.FC = () => {
                         }))}
                       />
                     </Col>
-                    <Col xs={12} sm={6} lg={4}>
+                    <Col xs={12} sm={6} lg={5}>
                       <Select
                         allowClear
                         showSearch
@@ -899,16 +978,8 @@ export const KnowledgeBaseView: React.FC = () => {
                         }))}
                       />
                     </Col>
-                    <Col xs={24} sm={12} lg={6}>
+                    <Col xs={24} lg={4}>
                       <Space wrap style={{ width: '100%', justifyContent: 'flex-end' }}>
-                        <Space size={6}>
-                          <Switch
-                            checked={kbOnlyTypical}
-                            onChange={(checked) => setKbOnlyTypical(checked)}
-                            aria-label="Chỉ lọc bài học tiêu biểu"
-                          />
-                          <Text>Chỉ tiêu biểu</Text>
-                        </Space>
                         <Button
                           icon={<ReloadOutlined />}
                           aria-label="Tải lại Cơ sở tri thức"
@@ -918,7 +989,7 @@ export const KnowledgeBaseView: React.FC = () => {
                         </Button>
                         {canExportKb && (
                           <>
-                            <Tooltip title="Xuất danh sách Kho tri thức ra Excel">
+                            <Tooltip title="Xuất Cơ sở tri thức ra Excel">
                               <Button
                                 icon={<FileExcelOutlined style={{ color: '#15803d' }} />}
                                 loading={kbExporting}
@@ -928,7 +999,7 @@ export const KnowledgeBaseView: React.FC = () => {
                                 Excel
                               </Button>
                             </Tooltip>
-                            <Tooltip title="Xuất danh sách Kho tri thức ra PDF">
+                            <Tooltip title="Xuất Cơ sở tri thức ra PDF">
                               <Button
                                 icon={<FilePdfOutlined style={{ color: '#dc2626' }} />}
                                 loading={kbExporting}
@@ -968,13 +1039,118 @@ export const KnowledgeBaseView: React.FC = () => {
                     pagination={{ pageSize: 8, showSizeChanger: true }}
                     locale={{
                       emptyText: (
-                        <Empty description="Không tìm thấy hồ sơ kinh nghiệm nào khớp với truy vấn hiện tại." />
+                        <Empty description="Không tìm thấy bài học chuẩn hóa nào khớp với truy vấn hiện tại." />
                       ),
                     }}
                   />
                 </Space>
               ),
             },
+            ...(canToggleTypical
+              ? [
+                  {
+                    key: 'review',
+                    label: `Rà soát Báo cáo Đóng lệnh (${reviewResult.totalMatched})`,
+                    children: (
+                      <Space direction="vertical" size={14} style={{ width: '100%' }}>
+                        <Alert
+                          type="warning"
+                          showIcon
+                          message="Khu vực Quản lý / Trưởng bộ phận rà soát định kỳ Báo cáo sự cố đã đóng (QT-11)"
+                          description="Các lệnh bảo trì sự cố sau khi hoàn thành (DaDong) chỉ nằm ở lịch sử sửa chữa thô tại đây. Quản lý / Trưởng bộ phận định kỳ rà soát theo chu kỳ ngày hoặc nhóm thiết bị, rồi bấm 'Đưa vào tri thức' cho các ca điển hình để phổ biến trong Cơ sở tri thức."
+                        />
+
+                        <Row gutter={[12, 12]} align="middle">
+                          <Col xs={24} lg={6}>
+                            <Input.Search
+                              allowClear
+                              aria-label="Tìm trong báo cáo đóng lệnh để rà soát"
+                              placeholder="Tìm triệu chứng, máy, nguyên nhân..."
+                              value={reviewQuery}
+                              onChange={(e) => setReviewQuery(e.target.value)}
+                              onSearch={(val) => loadReviewReports(val)}
+                              enterButton={<Button icon={<SearchOutlined />} />}
+                            />
+                          </Col>
+                          <Col xs={12} sm={8} lg={4}>
+                            <Select
+                              style={{ width: '100%' }}
+                              aria-label="Lọc trạng thái đưa vào tri thức"
+                              value={reviewStatusFilter}
+                              onChange={(v) => setReviewStatusFilter(v)}
+                              options={[
+                                { value: 'pending', label: 'Chờ chọn lọc' },
+                                { value: 'all', label: 'Tất cả đã đóng' },
+                                { value: 'curated', label: 'Đã vào tri thức' },
+                              ]}
+                            />
+                          </Col>
+                          <Col xs={12} sm={8} lg={5}>
+                            <RangePicker
+                              style={{ width: '100%' }}
+                              format="DD/MM/YYYY"
+                              placeholder={['Từ ngày', 'Đến ngày']}
+                              value={reviewDateRange}
+                              onChange={(dates) => setReviewDateRange(dates)}
+                            />
+                          </Col>
+                          <Col xs={12} sm={8} lg={4}>
+                            <Select
+                              allowClear
+                              style={{ width: '100%' }}
+                              placeholder="Nhóm thiết bị"
+                              value={reviewNhomFilter}
+                              onChange={(v) => setReviewNhomFilter(v)}
+                              options={nhomThietBis.map((n) => ({
+                                value: n.nhomThietBiId,
+                                label: `${n.tenNhom} (${n.nhomThietBiId})`,
+                              }))}
+                            />
+                          </Col>
+                          <Col xs={12} sm={8} lg={3}>
+                            <Select
+                              allowClear
+                              showSearch
+                              optionFilterProp="label"
+                              style={{ width: '100%' }}
+                              placeholder="Mã lỗi"
+                              value={reviewMaLoiFilter}
+                              onChange={(v) => setReviewMaLoiFilter(v)}
+                              options={allFaultCodesForSelect.map((f) => ({
+                                value: f.maLoiId,
+                                label: `${f.maLoiId} — ${f.tenLoaiSuCo}`,
+                              }))}
+                            />
+                          </Col>
+                          <Col xs={24} lg={2} style={{ textAlign: 'right' }}>
+                            <Button
+                              icon={<ReloadOutlined />}
+                              aria-label="Tải lại danh sách rà soát"
+                              onClick={() => loadReviewReports()}
+                            >
+                              Tải lại
+                            </Button>
+                          </Col>
+                        </Row>
+
+                        <Table<KnowledgeArticleDto>
+                          rowKey="baoCaoSuCoId"
+                          loading={reviewLoading}
+                          columns={reviewColumns}
+                          dataSource={reviewResult.items}
+                          scroll={{ x: 1180 }}
+                          pagination={{ pageSize: 8, showSizeChanger: true }}
+                          locale={{
+                            emptyText: (
+                              <Empty description="Không có báo cáo đóng lệnh nào phù hợp bộ lọc rà soát." />
+                            ),
+                          }}
+                        />
+                      </Space>
+                    ),
+                  },
+                ]
+              : []),
             {
               key: 'faults',
               label: `Danh mục & Phê duyệt Mã lỗi (${faultCounts.total})`,
@@ -1088,21 +1264,21 @@ export const KnowledgeBaseView: React.FC = () => {
           canToggleTypical && detailArticle ? (
             <Button
               key="toggle-typical"
-              type={detailArticle.laBaiHocTieuBieu ? 'primary' : 'default'}
-              icon={detailArticle.laBaiHocTieuBieu ? <StarFilled /> : <StarOutlined />}
+              type={detailArticle.laBaiHocTieuBieu ? 'default' : 'primary'}
+              icon={detailArticle.laBaiHocTieuBieu ? <StopOutlined /> : <StarOutlined />}
               loading={togglingReportId === detailArticle.baoCaoSuCoId}
               style={
                 detailArticle.laBaiHocTieuBieu
-                  ? { backgroundColor: '#d97706', borderColor: '#d97706' }
-                  : undefined
+                  ? undefined
+                  : { backgroundColor: '#008080', borderColor: '#008080' }
               }
               onClick={() =>
                 handleToggleTypicalLesson(detailArticle, !detailArticle.laBaiHocTieuBieu)
               }
             >
               {detailArticle.laBaiHocTieuBieu
-                ? 'Đang đánh dấu Bài học tiêu biểu (Bấm để gỡ)'
-                : 'Đánh dấu thành Bài học tiêu biểu'}
+                ? 'Gỡ khỏi Cơ sở tri thức'
+                : 'Đưa vào Cơ sở tri thức'}
             </Button>
           ) : null,
           <Button key="close" onClick={() => setDetailArticle(null)}>

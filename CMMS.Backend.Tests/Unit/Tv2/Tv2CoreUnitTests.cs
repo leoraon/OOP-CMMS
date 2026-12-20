@@ -256,7 +256,7 @@ public sealed class Tv2CoreUnitTests
         Assert.False(strictRes.IsMatch); // Strict AND fails because stop words/extra tokens ("may", "bi") are absent
     }
 
-    // 9. QT-11 Knowledge Base: Rejects typical marking when WO not DaDong; boosts typical & calls exporter
+    // 9. QT-11 Knowledge Base: Closed WO is not auto-curated; Search returns curated only; Review returns pending & ranks typical
     [Fact]
     public async Task KnowledgeBaseService_EnforcesClosedOrderForTypicalFlag_RanksTypicalHigher_AndExports()
     {
@@ -280,14 +280,24 @@ public sealed class Tv2CoreUnitTests
 
         var search = await svc.SearchKnowledgeBaseAsync("trục nóng tắc dầu");
         Assert.True(search.Success);
-        Assert.Equal(2, search.Data!.TotalMatched);
+        Assert.Equal(1, search.Data!.TotalMatched);
         Assert.Equal(1, search.Data.TypicalCount);
-        Assert.Equal("WO-02", search.Data.Items[0].LenhBaoTriId); // Typical lesson gets +15 boost
+        Assert.Equal("WO-02", search.Data.Items[0].LenhBaoTriId); // Only curated lesson appears in KB search
 
-        var exp = await svc.ExportKnowledgeReportAsync("excel", "trục nóng", null, null, null);
+        var reviewPending = await svc.ReviewClosedIncidentReportsAsync("trục nóng tắc dầu", curationStatus: "pending");
+        Assert.True(reviewPending.Success);
+        Assert.Equal(1, reviewPending.Data!.TotalMatched);
+        Assert.Equal("WO-01", reviewPending.Data.Items[0].LenhBaoTriId);
+
+        var reviewAll = await svc.ReviewClosedIncidentReportsAsync("trục nóng tắc dầu", curationStatus: "all");
+        Assert.True(reviewAll.Success);
+        Assert.Equal(2, reviewAll.Data!.TotalMatched);
+        Assert.Equal("WO-02", reviewAll.Data.Items[0].LenhBaoTriId); // Typical lesson ranks higher
+
+        var exp = await svc.ExportKnowledgeReportAsync("excel", "trục nóng", null, null);
         Assert.True(exp.Success);
         Assert.Equal(1, exporter.CallCount);
-        Assert.Equal(2, exporter.LastRowCount);
+        Assert.Equal(1, exporter.LastRowCount);
     }
 
     // 10. GoF Decorator Pattern: AuditLoggingExporterDecorator validates before invoking inner exporter

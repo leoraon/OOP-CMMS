@@ -190,10 +190,38 @@ public sealed class KnowledgeBaseService(
     public async Task<ApiResponse<KnowledgeSearchResponseDto>> SearchKnowledgeBaseAsync(
         string? query,
         string? nhomThietBiId = null,
+        string? maLoiId = null)
+        => ApiResponse<KnowledgeSearchResponseDto>.Ok(
+            await BuildKnowledgeSearchResultAsync(query, nhomThietBiId, maLoiId, curatedFilter: true));
+
+    public async Task<ApiResponse<KnowledgeSearchResponseDto>> ReviewClosedIncidentReportsAsync(
+        string? query,
+        string? nhomThietBiId = null,
         string? maLoiId = null,
-        bool? onlyTypical = null)
+        string? curationStatus = null,
+        DateTime? fromDate = null,
+        DateTime? toDate = null)
     {
-        var rawRows = await repo.QueryClosedKnowledgeRowsAsync(nhomThietBiId, maLoiId, onlyTypical);
+        bool? curatedFilter = curationStatus?.Trim().ToLowerInvariant() switch
+        {
+            "curated" or "approved" => true,
+            "all" => null,
+            _ => false // Mặc định chỉ hiện các báo cáo đã đóng CHƯA đưa vào Cơ sở tri thức để rà soát
+        };
+
+        return ApiResponse<KnowledgeSearchResponseDto>.Ok(
+            await BuildKnowledgeSearchResultAsync(query, nhomThietBiId, maLoiId, curatedFilter, fromDate, toDate));
+    }
+
+    private async Task<KnowledgeSearchResponseDto> BuildKnowledgeSearchResultAsync(
+        string? query,
+        string? nhomThietBiId,
+        string? maLoiId,
+        bool? curatedFilter,
+        DateTime? fromDate = null,
+        DateTime? toDate = null)
+    {
+        var rawRows = await repo.QueryClosedKnowledgeRowsAsync(nhomThietBiId, maLoiId, curatedFilter, fromDate, toDate);
         var tokens = searchStrategy.ExtractTokens(query);
         bool hasQuery = tokens.Count > 0;
 
@@ -250,14 +278,14 @@ public sealed class KnowledgeBaseService(
             .ThenByDescending(a => a.ThoiDiemHoanThanh ?? DateTime.MinValue)
             .ToList();
 
-        return ApiResponse<KnowledgeSearchResponseDto>.Ok(new KnowledgeSearchResponseDto
+        return new KnowledgeSearchResponseDto
         {
             Query = query ?? string.Empty,
             ExtractedKeywords = tokens.ToList(),
             TotalMatched = ordered.Count,
             TypicalCount = ordered.Count(a => a.LaBaiHocTieuBieu),
             Items = ordered
-        });
+        };
     }
 
     public async Task<ApiResponse<bool>> ToggleTypicalLessonAsync(
@@ -270,9 +298,9 @@ public sealed class KnowledgeBaseService(
         if (report is null)
             return ApiResponse<bool>.Fail($"Không tìm thấy báo cáo sự cố ID={baoCaoSuCoId}.");
 
-        // QT-11: Chỉ ca từ Lệnh bảo trì đã ĐÓNG mới được đánh dấu vào học liệu tiêu biểu
+        // QT-11: Chỉ ca từ Lệnh bảo trì đã ĐÓNG mới được chọn lọc đưa vào Cơ sở tri thức chính thức
         if (woStatus != CmmsConstants.TrangThaiLenh.DaDong)
-            return ApiResponse<bool>.Fail("Chỉ có thể đưa báo cáo từ Lệnh bảo trì đã hoàn tất nghiệm thu & đóng lệnh (DaDong) vào Cơ sở học liệu tiêu biểu.");
+            return ApiResponse<bool>.Fail("Chỉ có thể đưa báo cáo từ Lệnh bảo trì đã hoàn tất nghiệm thu & đóng lệnh (DaDong) vào Cơ sở tri thức.");
 
         repo.SetTypicalLessonFlag(report, laBaiHocTieuBieu);
         await uow.SaveChangesAsync();
@@ -282,31 +310,32 @@ public sealed class KnowledgeBaseService(
             CmmsConstants.LoaiThaoTacLog.DanhDauBaiHocTieuBieu,
             $"BAO_CAO_SU_CO:{baoCaoSuCoId}",
             laBaiHocTieuBieu
-                ? $"Đánh dấu sự cố {report.LenhBaoTriId} làm Bài học tiêu biểu trong Kho tri thức."
-                : $"Gỡ đánh dấu Bài học tiêu biểu cho sự cố {report.LenhBaoTriId}.");
+                ? $"Chọn lọc đưa sự cố {report.LenhBaoTriId} vào Cơ sở tri thức chính thức."
+                : $"Gỡ sự cố {report.LenhBaoTriId} khỏi Cơ sở tri thức chính thức.");
 
         return ApiResponse<bool>.Ok(
             true,
-            laBaiHocTieuBieu ? "Đã lưu vào danh mục Bài học tiêu biểu." : "Đã gỡ khỏi danh mục Bài học tiêu biểu.");
+            laBaiHocTieuBieu
+                ? "Đã đưa báo cáo sự cố vào Cơ sở tri thức chính thức."
+                : "Đã gỡ báo cáo khỏi Cơ sở tri thức chính thức.");
     }
 
     public async Task<(bool Success, byte[] Bytes, string ContentType, string FileName, string ErrorMessage)> ExportKnowledgeReportAsync(
         string format,
         string? query,
         string? nhomThietBiId,
-        string? maLoiId,
-        bool? onlyTypical)
+        string? maLoiId)
     {
         var exporter = exporters.FirstOrDefault(e =>
             string.Equals(e.FormatName, format.Trim(), StringComparison.OrdinalIgnoreCase));
         if (exporter is null)
             return (false, [], string.Empty, string.Empty, $"Không hỗ trợ định dạng kết xuất '{format}'.");
 
-        var search = await SearchKnowledgeBaseAsync(query, nhomThietBiId, maLoiId, onlyTypical);
-        var rowsData = search.Data?.Items ?? [];
+        var search = await BuildKnowledgeSearchResultAsync(query, nhomThietBiId, maLoiId, curatedFilter: true);
+        var rowsData = search.Items;
 
-        var title = "CƠ SỞ TRI THỨC BẢO TRÌ & BÀI HỌC SỰ CỐ TIÊU BIỂU";
-        var subtitle = $"Từ khóa: {(string.IsNullOrWhiteSpace(query) ? "(Tất cả)" : query)} | Tổng hồ sơ: {rowsData.Count} | Tiêu biểu: {rowsData.Count(x => x.LaBaiHocTieuBieu)}";
+        var title = "CƠ SỞ TRI THỨC BẢO TRÌ & HỌC LIỆU SỰ CỐ ĐÃ CHỌN LỌC";
+        var subtitle = $"Từ khóa: {(string.IsNullOrWhiteSpace(query) ? "(Tất cả)" : query)} | Số bài học chuẩn hóa: {rowsData.Count}";
         var headers = new List<string>
         {
             "Lệnh BT", "Thiết bị", "Mã lỗi", "Loại sự cố", "Phân hệ",

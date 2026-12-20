@@ -34,9 +34,19 @@ public class KnowledgeBaseController(IKnowledgeBaseService svc) : ApiControllerB
     public async Task<IActionResult> SearchKnowledgeBase(
         [FromQuery] string? keyword,
         [FromQuery] string? nhomThietBiId,
+        [FromQuery] string? maLoiId)
+        => FromResult(await svc.SearchKnowledgeBaseAsync(keyword, nhomThietBiId, maLoiId));
+
+    [HttpGet("trithuc/ra-soat-bao-cao")]
+    [RequirePermission(MaQuyen.WO_CREATE_DISPATCH, MaQuyen.REPORT_MAINTENANCE_VIEW, MaQuyen.REPORT_VIEW_ALL)]
+    public async Task<IActionResult> ReviewClosedReports(
+        [FromQuery] string? keyword,
+        [FromQuery] string? nhomThietBiId,
         [FromQuery] string? maLoiId,
-        [FromQuery] bool? onlyTypical)
-        => FromResult(await svc.SearchKnowledgeBaseAsync(keyword, nhomThietBiId, maLoiId, onlyTypical));
+        [FromQuery] string? trangThaiTriThuc,
+        [FromQuery] DateTime? tuNgay,
+        [FromQuery] DateTime? denNgay)
+        => FromResult(await svc.ReviewClosedIncidentReportsAsync(keyword, nhomThietBiId, maLoiId, trangThaiTriThuc, tuNgay, denNgay));
 
     [HttpPut("trithuc/baocao-suco/{baoCaoSuCoId:long}/tieu-bieu")]
     [RequirePermission(MaQuyen.WO_CREATE_DISPATCH, MaQuyen.REPORT_MAINTENANCE_VIEW, MaQuyen.REPORT_VIEW_ALL)]
@@ -49,10 +59,9 @@ public class KnowledgeBaseController(IKnowledgeBaseService svc) : ApiControllerB
         [FromQuery] string format = "excel",
         [FromQuery] string? keyword = null,
         [FromQuery] string? nhomThietBiId = null,
-        [FromQuery] string? maLoiId = null,
-        [FromQuery] bool? onlyTypical = null)
+        [FromQuery] string? maLoiId = null)
     {
-        var res = await svc.ExportKnowledgeReportAsync(format, keyword, nhomThietBiId, maLoiId, onlyTypical);
+        var res = await svc.ExportKnowledgeReportAsync(format, keyword, nhomThietBiId, maLoiId);
         if (!res.Success)
             return BadRequest(ApiResponse<object>.Fail(res.ErrorMessage));
 
