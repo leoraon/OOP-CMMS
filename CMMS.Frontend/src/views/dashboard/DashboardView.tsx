@@ -15,6 +15,9 @@ import {
   Empty,
   Spin,
   Tabs,
+  Tooltip,
+  Modal,
+  Descriptions,
 } from 'antd';
 import {
   SettingOutlined,
@@ -30,6 +33,7 @@ import {
   ThunderboltOutlined,
   AlertOutlined,
   RightOutlined,
+  EyeOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useAuthStore } from '../../store/authStore';
@@ -49,6 +53,13 @@ import {
   YeuCauBaoTriDto,
 } from '../../types/equipmentMaintenance';
 import { PhuTungDto } from '../../types/catalog';
+
+type AlertDetailState =
+  | { type: 'stopped'; item: ThietBiListDto }
+  | { type: 'sla'; item: YeuCauBaoTriDto }
+  | { type: 'pm'; item: KeHoachBaoTriDto }
+  | { type: 'stock'; item: PhuTungDto }
+  | null;
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -77,6 +88,7 @@ export const DashboardView: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [lastUpdated, setLastUpdated] = useState<string>('');
   const [activeAlertTab, setActiveAlertTab] = useState<string>('stopped');
+  const [alertDetail, setAlertDetail] = useState<AlertDetailState>(null);
 
   const loadDashboardSummary = async () => {
     if (!canViewRealtimeKpi) return;
@@ -633,14 +645,19 @@ export const DashboardView: React.FC = () => {
                   </Space>
                 }
                 extra={
-                  <Button
-                    type="link"
-                    size="small"
-                    style={{ fontWeight: 600 }}
-                    onClick={() => navigate(activeAlertNav.route)}
-                  >
-                    {activeAlertNav.label}
-                  </Button>
+                  <Space size={8}>
+                    <Text type="secondary" style={{ fontSize: 12 }}>
+                      Bấm vào từng dòng để xem nội dung đầy đủ
+                    </Text>
+                    <Button
+                      type="link"
+                      size="small"
+                      style={{ fontWeight: 600 }}
+                      onClick={() => navigate(activeAlertNav.route)}
+                    >
+                      {activeAlertNav.label}
+                    </Button>
+                  </Space>
                 }
                 style={{
                   borderRadius: 10,
@@ -669,10 +686,14 @@ export const DashboardView: React.FC = () => {
                         <Table<ThietBiListDto>
                           size="small"
                           rowKey="thietBiId"
-                          scroll={{ x: 760 }}
+                          scroll={{ x: 820 }}
                           pagination={{ pageSize: 5, hideOnSinglePage: true }}
                           dataSource={summary.mayDangDungSuCo}
                           locale={{ emptyText: 'Không có máy nào đang dừng do sự cố' }}
+                          onRow={(record) => ({
+                            onClick: () => setAlertDetail({ type: 'stopped', item: record }),
+                            style: { cursor: 'pointer' },
+                          })}
                           columns={[
                             {
                               title: 'Mã máy',
@@ -688,29 +709,61 @@ export const DashboardView: React.FC = () => {
                               title: 'Tên thiết bị',
                               dataIndex: 'tenThietBi',
                               ellipsis: true,
-                              render: (name: string) => <Text strong>{name}</Text>,
+                              render: (name: string) => (
+                                <Tooltip title={name}>
+                                  <Text strong>{name}</Text>
+                                </Tooltip>
+                              ),
                             },
                             {
                               title: 'Model',
                               dataIndex: 'model',
-                              width: 160,
+                              width: 150,
                               ellipsis: true,
-                              render: (m?: string) => m || '—',
+                              render: (m?: string) => (
+                                <Tooltip title={m || '—'}>
+                                  <span>{m || '—'}</span>
+                                </Tooltip>
+                              ),
                             },
                             {
                               title: 'Vị trí lắp đặt',
                               dataIndex: 'tenViTriLapDat',
                               width: 240,
                               ellipsis: true,
+                              render: (loc: string) => (
+                                <Tooltip title={loc}>
+                                  <span>{loc}</span>
+                                </Tooltip>
+                              ),
                             },
                             {
                               title: 'Trạng thái',
                               dataIndex: 'trangThaiVanHanh',
-                              width: 150,
+                              width: 140,
                               render: (st: string) => {
                                 const meta = getStatusMeta(st);
                                 return <Tag color={meta.tagColor}>{meta.text}</Tag>;
                               },
+                            },
+                            {
+                              title: '',
+                              key: 'act',
+                              width: 72,
+                              align: 'center',
+                              render: (_: any, r: ThietBiListDto) => (
+                                <Button
+                                  type="link"
+                                  size="small"
+                                  icon={<EyeOutlined />}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setAlertDetail({ type: 'stopped', item: r });
+                                  }}
+                                >
+                                  Xem
+                                </Button>
+                              ),
                             },
                           ]}
                         />
@@ -732,10 +785,14 @@ export const DashboardView: React.FC = () => {
                         <Table<YeuCauBaoTriDto>
                           size="small"
                           rowKey="yeuCauId"
-                          scroll={{ x: 800 }}
+                          scroll={{ x: 860 }}
                           pagination={{ pageSize: 5, hideOnSinglePage: true }}
                           dataSource={summary.yeuCauQuaHanPhanHoi}
                           locale={{ emptyText: 'Không có yêu cầu nào quá hạn phản hồi SLA' }}
+                          onRow={(record) => ({
+                            onClick: () => setAlertDetail({ type: 'sla', item: record }),
+                            style: { cursor: 'pointer' },
+                          })}
                           columns={[
                             {
                               title: 'Số phiếu',
@@ -750,20 +807,28 @@ export const DashboardView: React.FC = () => {
                             {
                               title: 'Thiết bị',
                               dataIndex: 'tenThietBi',
-                              width: 240,
+                              width: 220,
                               ellipsis: true,
-                              render: (name: string) => <Text strong>{name}</Text>,
+                              render: (name: string) => (
+                                <Tooltip title={name}>
+                                  <Text strong>{name}</Text>
+                                </Tooltip>
+                              ),
                             },
                             {
                               title: 'Triệu chứng sự cố',
                               dataIndex: 'moTaTrieuChung',
-                              ellipsis: { showTitle: true },
-                              render: (txt: string) => <Text type="secondary">{txt}</Text>,
+                              ellipsis: true,
+                              render: (txt: string) => (
+                                <Tooltip title={txt}>
+                                  <Text type="secondary">{txt}</Text>
+                                </Tooltip>
+                              ),
                             },
                             {
                               title: 'Ưu tiên',
                               key: 'uuTien',
-                              width: 110,
+                              width: 105,
                               render: (_: any, r: YeuCauBaoTriDto) => (
                                 <Tag color={r.maMauDeXuat}>{r.tenMucUuTienDeXuat}</Tag>
                               ),
@@ -776,6 +841,25 @@ export const DashboardView: React.FC = () => {
                                 <Text type="danger" strong style={{ whiteSpace: 'nowrap' }}>
                                   {dayjs(h).format('DD/MM/YYYY HH:mm')}
                                 </Text>
+                              ),
+                            },
+                            {
+                              title: '',
+                              key: 'act',
+                              width: 72,
+                              align: 'center',
+                              render: (_: any, r: YeuCauBaoTriDto) => (
+                                <Button
+                                  type="link"
+                                  size="small"
+                                  icon={<EyeOutlined />}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setAlertDetail({ type: 'sla', item: r });
+                                  }}
+                                >
+                                  Xem
+                                </Button>
                               ),
                             },
                           ]}
@@ -798,10 +882,14 @@ export const DashboardView: React.FC = () => {
                         <Table<KeHoachBaoTriDto>
                           size="small"
                           rowKey="keHoachId"
-                          scroll={{ x: 840 }}
+                          scroll={{ x: 880 }}
                           pagination={{ pageSize: 5, hideOnSinglePage: true }}
                           dataSource={summary.keHoachQuaHan}
                           locale={{ emptyText: 'Không có kế hoạch định kỳ nào quá hạn' }}
+                          onRow={(record) => ({
+                            onClick: () => setAlertDetail({ type: 'pm', item: record }),
+                            style: { cursor: 'pointer' },
+                          })}
                           columns={[
                             {
                               title: 'Mã KH',
@@ -816,25 +904,31 @@ export const DashboardView: React.FC = () => {
                             {
                               title: 'Tên kế hoạch',
                               dataIndex: 'tenKeHoach',
-                              width: 260,
+                              width: 240,
                               ellipsis: true,
-                              render: (name: string) => <Text strong>{name}</Text>,
+                              render: (name: string) => (
+                                <Tooltip title={name}>
+                                  <Text strong>{name}</Text>
+                                </Tooltip>
+                              ),
                             },
                             {
                               title: 'Thiết bị & Chu kỳ',
                               key: 'thietBi',
                               ellipsis: true,
-                              render: (_: any, k: KeHoachBaoTriDto) => (
-                                <Text type="secondary">
-                                  {k.tenThietBi} ({k.thietBiId}) • {k.giaTriChuKy}{' '}
-                                  {DonViChuKyLabelMap[k.donViChuKy] || k.donViChuKy}
-                                </Text>
-                              ),
+                              render: (_: any, k: KeHoachBaoTriDto) => {
+                                const text = `${k.tenThietBi} (${k.thietBiId}) • ${k.giaTriChuKy} ${DonViChuKyLabelMap[k.donViChuKy] || k.donViChuKy}`;
+                                return (
+                                  <Tooltip title={text}>
+                                    <Text type="secondary">{text}</Text>
+                                  </Tooltip>
+                                );
+                              },
                             },
                             {
                               title: 'Hạn bảo trì',
                               key: 'han',
-                              width: 120,
+                              width: 115,
                               render: (_: any, k: KeHoachBaoTriDto) => (
                                 <Text type="danger" strong style={{ whiteSpace: 'nowrap' }}>
                                   {dayjs(k.mocHanMoiNhat || k.ngayDenHanTiepTheo).format(
@@ -846,7 +940,7 @@ export const DashboardView: React.FC = () => {
                             {
                               title: 'Tình trạng lệnh',
                               dataIndex: 'trangThaiHan',
-                              width: 180,
+                              width: 170,
                               render: (st: string) => {
                                 const meta = TrangThaiHanKeHoachMetaMap[st] || {
                                   text: st,
@@ -854,6 +948,25 @@ export const DashboardView: React.FC = () => {
                                 };
                                 return <Tag color={meta.color}>{meta.text}</Tag>;
                               },
+                            },
+                            {
+                              title: '',
+                              key: 'act',
+                              width: 72,
+                              align: 'center',
+                              render: (_: any, r: KeHoachBaoTriDto) => (
+                                <Button
+                                  type="link"
+                                  size="small"
+                                  icon={<EyeOutlined />}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setAlertDetail({ type: 'pm', item: r });
+                                  }}
+                                >
+                                  Xem
+                                </Button>
+                              ),
                             },
                           ]}
                         />
@@ -875,10 +988,14 @@ export const DashboardView: React.FC = () => {
                         <Table<PhuTungDto>
                           size="small"
                           rowKey="phuTungId"
-                          scroll={{ x: 760 }}
+                          scroll={{ x: 820 }}
                           pagination={{ pageSize: 5, hideOnSinglePage: true }}
                           dataSource={summary.phuTungDuoiToiThieu}
                           locale={{ emptyText: 'Tất cả phụ tùng đều đảm bảo trên ngưỡng tối thiểu' }}
+                          onRow={(record) => ({
+                            onClick: () => setAlertDetail({ type: 'stock', item: record }),
+                            style: { cursor: 'pointer' },
+                          })}
                           columns={[
                             {
                               title: 'Mã PT',
@@ -894,12 +1011,16 @@ export const DashboardView: React.FC = () => {
                               title: 'Tên phụ tùng',
                               dataIndex: 'tenPhuTung',
                               ellipsis: true,
-                              render: (name: string) => <Text strong>{name}</Text>,
+                              render: (name: string) => (
+                                <Tooltip title={name}>
+                                  <Text strong>{name}</Text>
+                                </Tooltip>
+                              ),
                             },
                             {
                               title: 'Phân loại',
                               dataIndex: 'loaiPhuTung',
-                              width: 130,
+                              width: 125,
                               render: (loai: string) => {
                                 const loaiMeta = getLoaiPhuTungMeta(loai);
                                 return <Tag color={loaiMeta.color}>{loaiMeta.text}</Tag>;
@@ -908,11 +1029,11 @@ export const DashboardView: React.FC = () => {
                             {
                               title: 'Tồn / Tối thiểu',
                               key: 'ton',
-                              width: 160,
+                              width: 155,
                               align: 'right',
                               render: (_: any, p: PhuTungDto) => (
                                 <Tag color="error" style={{ fontWeight: 600 }}>
-                                  {p.soLuongTonHienCo} / {p.mucTonToiThieu} {p.donViTinh}
+                                  {p.soLuongTonHienCo.toLocaleString('vi-VN')} / {p.mucTonToiThieu.toLocaleString('vi-VN')} {p.donViTinh}
                                 </Tag>
                               ),
                             },
@@ -923,8 +1044,27 @@ export const DashboardView: React.FC = () => {
                               align: 'right',
                               render: (v: number, p: PhuTungDto) => (
                                 <Text strong>
-                                  {v} {p.donViTinh}
+                                  {v.toLocaleString('vi-VN')} {p.donViTinh}
                                 </Text>
+                              ),
+                            },
+                            {
+                              title: '',
+                              key: 'act',
+                              width: 72,
+                              align: 'center',
+                              render: (_: any, r: PhuTungDto) => (
+                                <Button
+                                  type="link"
+                                  size="small"
+                                  icon={<EyeOutlined />}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setAlertDetail({ type: 'stock', item: r });
+                                  }}
+                                >
+                                  Xem
+                                </Button>
                               ),
                             },
                           ]}
@@ -934,6 +1074,218 @@ export const DashboardView: React.FC = () => {
                   ]}
                 />
               </Card>
+
+              <Modal
+                open={alertDetail !== null}
+                onCancel={() => setAlertDetail(null)}
+                width={680}
+                title={
+                  alertDetail?.type === 'stopped'
+                    ? `Chi tiết Thiết bị dừng sự cố (${alertDetail.item.thietBiId})`
+                    : alertDetail?.type === 'sla'
+                    ? `Chi tiết Yêu cầu báo hỏng quá hạn SLA (${alertDetail.item.yeuCauId})`
+                    : alertDetail?.type === 'pm'
+                    ? `Chi tiết Kế hoạch Bảo trì định kỳ quá hạn (${alertDetail.item.keHoachId})`
+                    : alertDetail?.type === 'stock'
+                    ? `Chi tiết Phụ tùng dưới ngưỡng tối thiểu (${alertDetail.item.phuTungId})`
+                    : ''
+                }
+                footer={[
+                  <Button key="close" onClick={() => setAlertDetail(null)}>
+                    Đóng
+                  </Button>,
+                  <Button
+                    key="go"
+                    type="primary"
+                    onClick={() => {
+                      const targetRoute =
+                        alertDetail?.type === 'stopped'
+                          ? '/equipment'
+                          : alertDetail?.type === 'stock'
+                          ? '/inventory'
+                          : '/maintenance';
+                      setAlertDetail(null);
+                      navigate(targetRoute);
+                    }}
+                  >
+                    {alertDetail?.type === 'stopped'
+                      ? 'Mở trang Thiết bị →'
+                      : alertDetail?.type === 'stock'
+                      ? 'Mở trang Kho phụ tùng →'
+                      : 'Đi tới trang Xử lý →'}
+                  </Button>,
+                ]}
+              >
+                {alertDetail?.type === 'stopped' && (
+                  <Descriptions bordered size="small" column={2} style={{ marginTop: 8 }}>
+                    <Descriptions.Item label="Mã thiết bị" span={1}>
+                      <Text strong code>{alertDetail.item.thietBiId}</Text>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Trạng thái" span={1}>
+                      <Tag color={getStatusMeta(alertDetail.item.trangThaiVanHanh).tagColor}>
+                        {getStatusMeta(alertDetail.item.trangThaiVanHanh).text}
+                      </Tag>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Tên thiết bị" span={2}>
+                      <Text strong>{alertDetail.item.tenThietBi}</Text>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Nhóm thiết bị" span={1}>
+                      {alertDetail.item.tenNhomThietBi}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Model / Serial" span={1}>
+                      {alertDetail.item.model} • {alertDetail.item.serial}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Vị trí lắp đặt" span={2}>
+                      {alertDetail.item.tenViTriLapDat}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Bộ phận quản lý" span={1}>
+                      {alertDetail.item.tenBoPhanQuanLy}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Nhà sản xuất" span={1}>
+                      {alertDetail.item.nhaSanXuat}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Ngày đưa vào SD" span={1}>
+                      {dayjs(alertDetail.item.ngayDuaVaoSuDung).format('DD/MM/YYYY')}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Chu kỳ bảo trì" span={1}>
+                      {alertDetail.item.chuKyBaoTriKhuyenNghiNgay.toLocaleString('vi-VN')} ngày
+                    </Descriptions.Item>
+                  </Descriptions>
+                )}
+
+                {alertDetail?.type === 'sla' && (
+                  <Descriptions bordered size="small" column={2} style={{ marginTop: 8 }}>
+                    <Descriptions.Item label="Số phiếu yêu cầu" span={1}>
+                      <Text strong code>{alertDetail.item.yeuCauId}</Text>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Mức ưu tiên đề xuất" span={1}>
+                      <Tag color={alertDetail.item.maMauDeXuat}>{alertDetail.item.tenMucUuTienDeXuat}</Tag>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Thiết bị" span={2}>
+                      <Text strong>{alertDetail.item.tenThietBi}</Text> ({alertDetail.item.thietBiId})
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Người báo hỏng" span={1}>
+                      {alertDetail.item.tenNguoiBao} ({alertDetail.item.nguoiBaoId})
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Tình trạng máy" span={1}>
+                      {alertDetail.item.mayDangDung ? (
+                        <Tag color="red">Máy đang dừng sản xuất</Tag>
+                      ) : (
+                        <Tag color="blue">Máy vẫn vận hành tạm</Tag>
+                      )}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Thời điểm gửi" span={1}>
+                      {dayjs(alertDetail.item.thoiDiemGui).format('DD/MM/YYYY HH:mm')}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Hạn phản hồi SLA" span={1}>
+                      <Text type="danger" strong>
+                        {dayjs(alertDetail.item.hanPhanHoi).format('DD/MM/YYYY HH:mm')}
+                      </Text>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Mô tả triệu chứng sự cố" span={2}>
+                      <div style={{ whiteSpace: 'pre-wrap' }}>{alertDetail.item.moTaTrieuChung}</div>
+                    </Descriptions.Item>
+                    {alertDetail.item.nhanDinhNguyenNhanSoBo && (
+                      <Descriptions.Item label="Nhận định sơ bộ" span={2}>
+                        <div style={{ whiteSpace: 'pre-wrap' }}>{alertDetail.item.nhanDinhNguyenNhanSoBo}</div>
+                      </Descriptions.Item>
+                    )}
+                    {alertDetail.item.huongXuLy && (
+                      <Descriptions.Item label="Hướng xử lý" span={2}>
+                        <div style={{ whiteSpace: 'pre-wrap' }}>{alertDetail.item.huongXuLy}</div>
+                      </Descriptions.Item>
+                    )}
+                  </Descriptions>
+                )}
+
+                {alertDetail?.type === 'pm' && (
+                  <Descriptions bordered size="small" column={2} style={{ marginTop: 8 }}>
+                    <Descriptions.Item label="Mã kế hoạch" span={1}>
+                      <Text strong code>{alertDetail.item.keHoachId}</Text>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Tình trạng" span={1}>
+                      <Tag
+                        color={
+                          (TrangThaiHanKeHoachMetaMap[alertDetail.item.trangThaiHan] || { color: 'error' }).color
+                        }
+                      >
+                        {(TrangThaiHanKeHoachMetaMap[alertDetail.item.trangThaiHan] || { text: alertDetail.item.trangThaiHan }).text}
+                      </Tag>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Tên kế hoạch" span={2}>
+                      <Text strong>{alertDetail.item.tenKeHoach}</Text>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Thiết bị" span={2}>
+                      {alertDetail.item.tenThietBi} ({alertDetail.item.thietBiId})
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Mẫu checklist" span={2}>
+                      {alertDetail.item.tenMauChecklist} ({alertDetail.item.mauChecklistId})
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Chu kỳ" span={1}>
+                      {alertDetail.item.giaTriChuKy}{' '}
+                      {DonViChuKyLabelMap[alertDetail.item.donViChuKy] || alertDetail.item.donViChuKy}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Hạn bảo trì mới nhất" span={1}>
+                      <Text type="danger" strong>
+                        {dayjs(alertDetail.item.mocHanMoiNhat || alertDetail.item.ngayDenHanTiepTheo).format('DD/MM/YYYY')}
+                      </Text>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Lệnh đang mở" span={1}>
+                      {alertDetail.item.lenhDangMoId ? <Tag color="processing">{alertDetail.item.lenhDangMoId}</Tag> : 'Chưa sinh lệnh'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Hoàn thành gần nhất" span={1}>
+                      {alertDetail.item.ngayHoanThanhGanNhat
+                        ? dayjs(alertDetail.item.ngayHoanThanhGanNhat).format('DD/MM/YYYY')
+                        : 'Chưa có'}
+                    </Descriptions.Item>
+                    {alertDetail.item.moTa && (
+                      <Descriptions.Item label="Mô tả kế hoạch" span={2}>
+                        <div style={{ whiteSpace: 'pre-wrap' }}>{alertDetail.item.moTa}</div>
+                      </Descriptions.Item>
+                    )}
+                  </Descriptions>
+                )}
+
+                {alertDetail?.type === 'stock' && (
+                  <Descriptions bordered size="small" column={2} style={{ marginTop: 8 }}>
+                    <Descriptions.Item label="Mã phụ tùng" span={1}>
+                      <Text strong code>{alertDetail.item.phuTungId}</Text>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Phân loại" span={1}>
+                      <Tag color={getLoaiPhuTungMeta(alertDetail.item.loaiPhuTung).color}>
+                        {getLoaiPhuTungMeta(alertDetail.item.loaiPhuTung).text}
+                      </Tag>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Tên phụ tùng" span={2}>
+                      <Text strong>{alertDetail.item.tenPhuTung}</Text>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Quy cách" span={2}>
+                      {alertDetail.item.quyCach}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Tồn hiện có" span={1}>
+                      <Text strong>
+                        {alertDetail.item.soLuongTonHienCo.toLocaleString('vi-VN')} {alertDetail.item.donViTinh}
+                      </Text>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Đang dự trù" span={1}>
+                      {alertDetail.item.soLuongDangDuTru.toLocaleString('vi-VN')} {alertDetail.item.donViTinh}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Tồn khả dụng" span={1}>
+                      <Text type="danger" strong>
+                        {alertDetail.item.tonKhoKhaDung.toLocaleString('vi-VN')} {alertDetail.item.donViTinh}
+                      </Text>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Mức tồn tối thiểu" span={1}>
+                      {alertDetail.item.mucTonToiThieu.toLocaleString('vi-VN')} {alertDetail.item.donViTinh}
+                    </Descriptions.Item>
+                    {alertDetail.item.moTa && (
+                      <Descriptions.Item label="Ghi chú" span={2}>
+                        <div style={{ whiteSpace: 'pre-wrap' }}>{alertDetail.item.moTa}</div>
+                      </Descriptions.Item>
+                    )}
+                  </Descriptions>
+                )}
+              </Modal>
             </div>
           )}
         </Spin>
