@@ -94,10 +94,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 var timeProvider = ctx.HttpContext.RequestServices.GetRequiredService<TimeProvider>();
                 var now = timeProvider.GetLocalNow().DateTime;
 
-                var tk = await db.TAI_KHOAN.AsNoTracking()
-                    .Include(t => t.NhanVien)
-                    .Include(t => t.VaiTro).ThenInclude(v => v.VAI_TRO_QUYEN)
-                    .FirstOrDefaultAsync(t => t.TaiKhoanId == tkId, ctx.HttpContext.RequestAborted);
+                TAI_KHOAN? tk;
+                try
+                {
+                    tk = await db.TAI_KHOAN.AsNoTracking()
+                        .Include(t => t.NhanVien)
+                        .Include(t => t.VaiTro).ThenInclude(v => v.VAI_TRO_QUYEN)
+                        .FirstOrDefaultAsync(t => t.TaiKhoanId == tkId, ctx.HttpContext.RequestAborted);
+                }
+                catch (OperationCanceledException) when (ctx.HttpContext.RequestAborted.IsCancellationRequested)
+                {
+                    ctx.Fail("Yêu cầu đã bị hủy từ phía máy khách.");
+                    return;
+                }
 
                 if (tk == null
                     || tk.TrangThaiTaiKhoan != CmmsConstants.TrangThaiTaiKhoan.DangHoatDong
