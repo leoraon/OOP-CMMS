@@ -1,0 +1,87 @@
+\chapter{Cài đặt Hệ thống, Thiết kế API, Giao diện Web \& Triển khai}
+
+\section{Thiết kế Tầng Biên HTTP: 17 RESTful Controllers \& Bảo mật}
+
+Backend ASP.NET Core 10 (\texttt{CMMS.Backend}) phục vụ qua \textbf{17 Concrete Controller} kế thừa lớp cơ sở trừu tượng \texttt{ApiControllerBase} (tổng 18 tệp trong \texttt{Controllers/}). Lớp \texttt{ApiControllerBase} chuẩn hóa truy xuất định danh người dùng từ JWT Claims (\texttt{CurrentTaiKhoanId}, \texttt{CurrentNhanVienId}), giới hạn phạm vi \texttt{IsOperatorScopeOnly}/\texttt{IsTechnicianScopeOnly} và ánh xạ kết quả \texttt{ApiResponse<T>}.
+
+\begin{longtable}{|p{4.2cm}|p{3.5cm}|p{5.5cm}|c|}
+\caption{Phân bố các Controller trọng tâm theo phân hệ TV1 và TV2} \\
+\hline
+\textbf{Controller} & \textbf{Base Route} & \textbf{Chức năng chính \& Phân quyền} & \textbf{TV} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Controller} & \textbf{Base Route} & \textbf{Chức năng chính \& Phân quyền} & \textbf{TV} \\
+\hline
+\endhead
+\texttt{AuthController} & \texttt{/api/auth} & Đăng nhập JWT, đổi mật khẩu, cập nhật hồ sơ & TV2 \\
+\hline
+\texttt{NhanSuController} & \texttt{/api/nhanvien}, \texttt{/taikhoan} & Quản lý nhân sự, kỹ năng KTV, duyệt/khóa tài khoản & TV2 \\
+\hline
+\texttt{PhanQuyenController} & \texttt{/api/vaitro} & Ma trận 22 quyền theo 5 vai trò RBAC & TV2 \\
+\hline
+\texttt{NhatKyController} & \texttt{/api/nhatky} & Tra cứu Audit Trail \texttt{LAN/Internet} & TV2 \\
+\hline
+\texttt{BieuMauController} & \texttt{/api/bieumau} & Quản lý biểu mẫu \texttt{BM-01..BM-06} \& xem nội tuyến & TV2 \\
+\hline
+\texttt{ChecklistController} & \texttt{/api/mauchecklist} & Mẫu kiểm tra \& hạng mục định lượng $[Min, Max]$ & TV2 \\
+\hline
+\texttt{KeHoachController} & \texttt{/api/kehoach} & Kế hoạch PM định kỳ \& kích hoạt \texttt{sync-work-orders} & TV2 \\
+\hline
+\texttt{LenhBaoTriController} & \texttt{/api/lenh} & Điều phối KTV, thực thi, sự cố, nghiệm thu, đóng lệnh & TV2 \\
+\hline
+\texttt{KnowledgeBaseController} & \texttt{/api/knowledge-base} & Kho tri thức sự cố (\texttt{QT-11}) \& chuẩn hóa mã lỗi (\texttt{QT-10}) & TV2 \\
+\hline
+\texttt{DashboardController} & \texttt{/api/dashboard} & Chỉ số tổng hợp realtime (\texttt{KPI\_MONITOR}) & TV2 \\
+\hline
+\texttt{PublicController} & \texttt{/api/public} & Vùng công khai 3.3 tra cứu máy/ảnh/PDF (ẩn danh) & TV1 \\
+\hline
+\texttt{ThietBiController} & \texttt{/api/thietbi} & Lý lịch máy 2 cấp, thông số kỹ thuật, xuất PDF lý lịch & TV1 \\
+\hline
+\texttt{YeuCauController} & \texttt{/api/yeucau}, \texttt{/mucuutien} & Tiếp nhận báo hỏng kèm ảnh \& cấu hình hạn SLA & TV1 \\
+\hline
+\texttt{KhoController} & \texttt{/api/phutung}, \texttt{/phieuxuat} & Phụ tùng, định mức linh kiện, cập nhật \& xuất kho 4 bước & TV1 \\
+\hline
+\texttt{DanhMucController} & \texttt{/api/donvi}, \texttt{/maloi} & Đơn vị (TV2), Nhóm thiết bị (TV1) & TV1\&2 \\
+\hline
+\texttt{BaoCaoController} & \texttt{/api/baocao} & Báo cáo \texttt{BC1--BC7} \& xuất Excel/PDF & TV1\&2 \\
+\hline
+\texttt{HeThongBackupController} & \texttt{/api/hethong/backup} & Sao lưu ảnh dữ liệu JSON quản trị (\texttt{BACKUP\_EXECUTE}) & TV2 \\
+\hline
+\end{longtable}
+
+\textbf{Chuỗi Pipeline Bảo mật \& Xử lý Ngoại lệ thống nhất:}
+\begin{enumerate}[leftmargin=1.0cm]
+    \item \texttt{ExceptionHandlingMiddleware}: Bắt mọi ngoại lệ miền kế thừa \texttt{CmmsDomainException} để chuyển thành mã HTTP tương ứng (400, 403, 404, 409, 422) cùng gói \texttt{ApiResponse.Fail(...)}; tuyệt đối không dùng \texttt{catch \{\}} rỗng.
+    \item \texttt{JwtBearer OnTokenValidated}: Kiểm tra lại trạng thái tài khoản trực tiếp trên DB ở mỗi phiên yêu cầu và nạp lại bộ quyền \texttt{perm} từ DB để thu hồi quyền ngay lập tức nếu tài khoản bị khóa.
+    \item \textbf{Chặn tệp tĩnh nhạy cảm:} Cấu hình chặn trực tiếp HTTP 401 trên \texttt{/bieu-mau/*}, \texttt{/anh-su-co/*} và \texttt{/uploads/suco\_anh/*}, buộc người dùng tải qua endpoint API được cấp quyền; \texttt{appsettings.json} lưu mật khẩu CSDL đã gỡ khỏi Git tracking (\texttt{.gitignore}) kèm bản mẫu \texttt{appsettings.Example.json}.
+    \item \texttt{AutoAuditMiddleware} \& \texttt{ClientNetworkHelper}: Giải mã \texttt{X-Forwarded-For} để gán nhãn \texttt{NguonTruyCap = 'LAN' | 'Internet'} và che trường mật khẩu/token trước khi lưu bảng \texttt{NHAT\_KY\_HE\_THONG}.
+\end{enumerate}
+
+\section{Giao diện Web React SPA \& Validation Hai lớp}
+
+Ứng dụng trình diễn (\texttt{CMMS.Frontend}) biên dịch bằng Vite 6 sang \texttt{CMMS.Backend/wwwroot/assets/} (đã xóa bỏ hoàn toàn 12 tệp JS/CSS tĩnh đời cũ trong \texttt{wwwroot/js/} và \texttt{wwwroot/css/styles.css} để giữ mã nguồn sạch tuyệt đối). Hệ thống gồm 12 Views vận hành trên một \textbf{Main Shell} thống nhất (\texttt{InternalLayout.tsx}) kết hợp vùng \texttt{PublicPortalView.tsx} riêng biệt:
+\begin{itemize}[leftmargin=1.0cm]
+    \item \textbf{Cụm Master-Detail (4+ form):} \texttt{EquipmentView} (Thiết bị 2 cấp -- Thông số -- Định mức linh kiện -- Lịch sử -- Xem PDF nội tuyến), \texttt{CatalogView} (Đơn vị -- Nhóm máy -- Mã lỗi -- Mẫu Checklist \& Hạng mục), \texttt{MaintenanceView} (Yêu cầu -- Lệnh -- Phân công -- Checklist -- Báo cáo sự cố -- Vật tư), \texttt{InventoryView} (Phiếu cập nhật tồn \& Phiếu dự trù 4 bước).
+    \item \textbf{Cụm Quản trị, Tri thức \& Thống kê:} \texttt{DashboardView} (bố cục Tab gọn mắt cho Trưởng BP/Quản lý), \texttt{KnowledgeBaseView} (2 tab: Cơ sở Tri thức chính thức vs Phê duyệt Mã lỗi \& Hàng đợi bình duyệt), \texttt{ReportsView} (\texttt{BC1--BC7}, xuất Excel/PDF), \texttt{SystemAdminView}, \texttt{TemplatesView}, \texttt{LoginView}, \texttt{ProfileView}.
+    \item \textbf{Chuẩn hóa hiển thị số \& ngày:} Ngày tháng hiển thị thống nhất \texttt{dd/MM/yyyy} qua \texttt{dayjs.locale('vi')}; số liệu số lượng/giờ công định dạng tách hàng nghìn \texttt{\#,\#\#0} và căn lề phải qua lớp \texttt{ReportFormatHelper} trên cả \texttt{ExcelReportExporter} (\texttt{ClosedXML}) và \texttt{PdfReportExporter} (\texttt{QuestPDF}).
+\end{itemize}
+
+\begin{lstlisting}[language=CSharp,caption={Tich hop Decorator \& Format so chuan trong CMMS.Backend}]
+// Program.cs - Decorator wrapping Strategy exporters
+builder.Services.AddSingleton<ExcelReportExporter>();
+builder.Services.AddSingleton<PdfReportExporter>();
+builder.Services.AddSingleton<IReportExporter>(sp =>
+    new AuditLoggingExporterDecorator(
+        sp.GetRequiredService<ExcelReportExporter>(),
+        sp.GetRequiredService<ILogger<AuditLoggingExporterDecorator>>()));
+\end{lstlisting}
+
+\section{Đóng gói Clean-Room ($\le 3$ phút) \& Quy trình Git Cộng tác}
+
+Để đảm bảo giảng viên hoặc kỹ sư vận hành mới dựng được hệ thống hoàn chỉnh trên máy sạch trong vòng $\le 3$ phút mà không chứa cấu hình cứng trong code:
+\begin{enumerate}[leftmargin=1.0cm]
+    \item \textbf{Cấu hình ngoài duy nhất:} Copy \texttt{CMMS.Backend/appsettings.Example.json} $\rightarrow$ \texttt{CMMS.Backend/appsettings.json} và điền thông tin MySQL/JWT.
+    \item \textbf{Tập lệnh tự động \texttt{scripts/clean-room-start.ps1}:} Tự kiểm tra .NET SDK, khởi tạo \texttt{appsettings.json}, hỗ trợ tham số \texttt{-InitDatabase} nạp \texttt{create-database.sql} + \texttt{seed\_data.sql}, biên dịch Solution \texttt{CMMS.slnx}, chạy Unit Tests cô lập và kiểm tra endpoint \texttt{/health} khi truyền \texttt{-StartServer}.
+    \item \textbf{Kỷ luật Git phân nhánh:} Bảo toàn nhánh \texttt{main} ổn định; toàn bộ phát triển hợp nhất trên nhánh \texttt{develop} và các nhánh tính năng \texttt{feature/tv1-*} / \texttt{feature/tv2-*}. Tính đến ngày 21/12/2026 trên lịch sử \texttt{develop}: \texttt{lethuydung07120513} có 19 commits (TV2), \texttt{leoraon} có 14 commits (TV1), bảo đảm phân bố hai thành viên trong vùng chuẩn 40\%--60\%.
+\end{enumerate}

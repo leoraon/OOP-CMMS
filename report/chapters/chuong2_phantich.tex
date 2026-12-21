@@ -1,0 +1,101 @@
+\chapter{Phân tích Hệ thống \& Mô hình Nghiệp vụ}
+
+\section{Đặc tả các Use Case cốt lõi (bao gồm luồng liên phân hệ TV1 $\leftrightarrow$ TV2)}
+
+Nhằm đáp ứng tối thiểu $\ge 8$ Use Case nghiệp vụ thực chất, trong đó có $\ge 4$ giao dịch phức hợp và $\ge 2$ luồng xuyên ranh giới TV1 $\leftrightarrow$ TV2, hệ thống định nghĩa 11 nhóm Use Case cốt lõi sau:
+
+\begin{enumerate}[leftmargin=1.0cm]
+    \item \textbf{UC-01 [TV2]:} Xác thực JWT, tự động nâng cấp mật khẩu lên BCrypt và khóa tạm tài khoản 15 phút khi đăng nhập sai liên tiếp 5 lần; ghi nhật ký \texttt{LAN/Internet} kèm IP nguồn.
+    \item \textbf{UC-02 [TV2]:} Quản lý hồ sơ nhân sự, bậc thợ/chuyên môn KTV (\texttt{CHUYEN\_MON\_KTV}), phê duyệt cấp tài khoản và phân quyền động trên ma trận 22 mã quyền (\texttt{VAI\_TRO\_QUYEN}).
+    \item \textbf{UC-03 [TV1]:} Quản lý hồ sơ thiết bị 2 cấp cha--con (\texttt{THIET\_BI}), thông số kỹ thuật, ảnh máy, tài liệu PDF vận hành và Vùng tra cứu công khai (\texttt{/public}) không lộ dữ liệu nội bộ.
+    \item \textbf{UC-04 [TV1 $\leftrightarrow$ TV2 -- Liên phân hệ 1]:} Công nhân gửi Phiếu báo hỏng kèm ảnh (\texttt{YeuCauService} -- TV1) $\rightarrow$ Đánh giá SLA $\rightarrow$ Trưởng BP phê duyệt, khởi tạo Lệnh bảo trì sự cố (\texttt{LenhBaoTriService} -- TV2) \& đồng bộ trạng thái thiết bị qua Port/Event.
+    \item \textbf{UC-05 [TV2]:} Lập kế hoạch bảo trì phòng ngừa (PM) theo chu kỳ ngày/tuần/tháng/quý/năm và cơ chế tự động sinh lệnh qua \texttt{PmAutoSyncBackgroundService}.
+    \item \textbf{UC-06 [TV2]:} Điều phối \& phân công KTV theo đúng chuyên môn thiết bị, ca trực (Ca 1/2/3/Hành chính) và kiểm tra chống xung đột khung giờ.
+    \item \textbf{UC-07 [TV2 $\leftrightarrow$ TV1 -- Liên phân hệ 2]:} Thực thi lệnh, ghi Checklist đo đạc $[Min, Max]$, lập Phiếu dự trù xuất dùng vật tư 4 bước (\texttt{KhoService} -- TV1), duyệt vượt dự trù, nghiệm thu ký nhận và Đóng lệnh kích hoạt Event cập nhật \texttt{THIET\_BI} \& lịch PM.
+    \item \textbf{UC-08 [TV1]:} Đề xuất phiếu cập nhật tồn kho (kiểm kê hoặc bổ sung kho ngoài trong khung giờ cấu hình) kèm kiểm soát chéo người lập $\ne$ người xác nhận.
+    \item \textbf{UC-09 [TV2]:} Đề xuất, rà soát và phê duyệt mã lỗi chuẩn hóa 2 bước (\texttt{QT-10}) với phân hệ kỹ thuật, nguồn gốc tiêu chuẩn và hướng dẫn xử lý nhanh.
+    \item \textbf{UC-10 [TV2]:} Rà soát hồ sơ lệnh \texttt{DaDong}, bình duyệt ca tiêu biểu vào Kho Tri thức sự cố (\texttt{QT-11}) và tra cứu tiếng Việt tự nhiên xếp hạng trọng số.
+    \item \textbf{UC-11 [TV1 \& TV2]:} Giám sát Dashboard tổng hợp và kết xuất 7 báo cáo \texttt{BC1--BC7} ra định dạng Excel/PDF chuẩn mẫu hành chính Việt Nam.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Đặc tả chi tiết UC-07: Thực thi Lệnh Bảo trì, Cấp phát Vật tư 4 bước \& Đóng lệnh}
+\begin{tabularx}{\textwidth}{|l|X|}
+\hline
+\textbf{Mã / Tên UC} & \textbf{UC-07: Thực thi Lệnh Bảo trì, Xuất kho 4 bước \& Đóng lệnh liên phân hệ} \\
+\hline
+\textbf{Tác nhân chính} & Kỹ thuật viên (TV2), Trưởng BP Bảo trì (TV2), Quản lý nhà máy (TV1/TV2), Người dùng thiết bị (TV1) \\
+\hline
+\textbf{Tiền điều kiện} & Lệnh bảo trì ở trạng thái \texttt{DaPhanCong} hoặc \texttt{DangThucHien}; tồn kho khả dụng phụ tùng $\ge$ số lượng dự trù. \\
+\hline
+\textbf{Luồng chính} &
+1. KTV bắt đầu lệnh (\texttt{LenhBaoTriService} -- TV2) $\rightarrow$ phát \texttt{WorkOrderStartedEvent} chuyển thiết bị sang \texttt{DangBaoTri}.\newline
+2. KTV lập Phiếu dự trù vật tư theo định mức (\texttt{KhoService} -- TV1) $\rightarrow$ tăng \texttt{SoLuongDangDuTru}.\newline
+3. KTV nhập kết quả Checklist $[Min, Max]$, lập Báo cáo sự cố (nếu là lệnh \texttt{CM}) và khai báo số lượng thực dùng phụ tùng.\newline
+4. Nếu \texttt{SoLuongThucDung > SoLuongDuTru}: KTV nhập giải trình và chờ Quản lý duyệt vượt.\newline
+5. Trưởng BP xác nhận xuất kho trừ tồn thật (\texttt{DaXacNhanTruTon}); công nhân ký nghiệm thu (\texttt{BM-06}); Trưởng BP duyệt đóng lệnh (\texttt{DongLenhAsync}).\newline
+6. Hệ thống gọi \texttt{IKhoInventoryPort} kiểm tra không còn phiếu treo $\rightarrow$ phát \texttt{WorkOrderClosedEvent} khôi phục thiết bị \& cập nhật hạn kế hoạch PM tiếp theo. \\
+\hline
+\textbf{Luồng ngoại lệ} &
+-- Vi phạm máy trạng thái (VD: nghiệm thu lệnh \texttt{DaHuy}) $\rightarrow$ State Guard ném \texttt{InvalidStateTransitionException} (HTTP 409).\newline
+-- Lỗi giao dịch khi đóng lệnh hoặc hủy lệnh ở bước sau $\rightarrow$ \texttt{IUnitOfWork.RollbackAsync()} phục hồi toàn bộ bảng ở cả TV1 và TV2. \\
+\hline
+\textbf{Hậu điều kiện} & Lệnh ở trạng thái \texttt{DaDong}; tồn kho \& đang dự trù nhất quán; dữ liệu \texttt{BC1, BC3, BC4, BC5, BC7} khớp số liệu thực tế. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Mô hình Dữ liệu Miền (ERD 27 bảng 3NF) \& Các bảng trung gian $n$--$n$}
+
+Cơ sở dữ liệu vật lý \texttt{cmms\_db} trên MySQL 8.0 InnoDB bao gồm đúng \textbf{27 bảng đạt chuẩn 3NF}, không lưu trữ thuộc tính suy dẫn (\textit{TonKhoKhaDung}, \textit{TuoiThoMay}, \textit{TongGioDungMay}, \textit{ChenhLechDuTruThucDung} đều tính động khi truy vấn). Trong đó có \textbf{7 bảng kết hợp $n$--$n$} lưu trữ ngữ cảnh lịch sử/nghiệp vụ độc lập:
+
+\begin{enumerate}[leftmargin=1.0cm]
+    \item \texttt{VAI\_TRO\_QUYEN}: \texttt{(VaiTroId, MaQuyen)} -- ma trận phân quyền RBAC động.
+    \item \texttt{CHUYEN\_MON\_KTV}: \texttt{(NhanVienId, NhomThietBiId)} -- ghi nhận \texttt{GhiChu} phân công chuyên môn nhóm máy.
+    \item \texttt{DINH\_MUC\_LINH\_KIEN}: \texttt{(ThietBiId, PhuTungId)} -- lưu \texttt{SoLuongDinhMuc}, \texttt{ThayTheDinhKy}, \texttt{ViTriLapDat}.
+    \item \texttt{PHAN\_CONG\_KTV}: \texttt{(LenhBaoTriId, KyThuatVienId)} -- lưu khung giờ thực hiện, vai trò, \texttt{SoGioCongThucTe}.
+    \item \texttt{KET\_QUA\_CHECKLIST}: \texttt{(LenhBaoTriId, HangMucId)} -- lưu \texttt{GiaTriDoThucTe}, \texttt{KetLuan}, \texttt{ThoiDiemKiemTra}.
+    \item \texttt{CHI\_TIET\_CAP\_NHAT\_TON\_KHO}: \texttt{(PhieuCapNhatId, PhuTungId)} -- lưu \texttt{SoLuongThayDoi} kiểm kê/bổ sung.
+    \item \texttt{CHI\_TIET\_PHIEU\_XUAT}: \texttt{(PhieuXuatId, PhuTungId)} -- chụp cố định \texttt{SoLuongDuTru}, \texttt{SoLuongThucDung}, \texttt{GhiChuGiaiTrinh} tại thời điểm xuất kho để đảm bảo báo cáo \texttt{BC7} không bị biến đổi nếu định mức thay đổi về sau.
+\end{enumerate}
+
+Các khóa ngoại liên phân hệ nối trực tiếp giữa TV1 và TV2 gồm: \texttt{LENH\_BAO\_TRI.ThietBiId} $\rightarrow$ \texttt{THIET\_BI}, \texttt{LENH\_BAO\_TRI.YeuCauId} $\rightarrow$ \texttt{YEU\_CAU\_BAO\_TRI}, \texttt{KE\_HOACH\_BAO\_TRI.ThietBiId} $\rightarrow$ \texttt{THIET\_BI}, \texttt{BAO\_CAO\_SU\_CO.MaLoiChinhThucId} $\rightarrow$ \texttt{DANH\_MUC\_MA\_LOI}, và \texttt{PHIEU\_DU\_TRU\_XUAT\_DUNG.LenhBaoTriId} $\rightarrow$ \texttt{LENH\_BAO\_TRI}.
+
+\section{Hệ thống 11 Quy tắc Nghiệp vụ (QT-01 -- QT-11) \& Ma trận RBAC}
+
+Toàn bộ quy tắc kiểm soát nghiệp vụ và bảo mật phân quyền 5 vai trò được áp đặt đồng bộ qua Attribute \texttt{RequirePermissionAttribute} (22 mã quyền trong \texttt{MaQuyen.cs}) và lớp miền:
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Danh mục 11 Quy tắc nghiệp vụ cốt lõi (QT-01 -- QT-11) trong hệ thống CMMS}
+\begin{tabularx}{\textwidth}{|c|p{3.4cm}|X|c|}
+\hline
+\textbf{Mã QT} & \textbf{Tên quy tắc} & \textbf{Bất biến và cơ chế kiểm soát} & \textbf{Phân hệ} \\
+\hline
+QT-01 & Khóa tài khoản & Sai mật khẩu 5 lần liên tiếp $\rightarrow$ khóa tạm 15 phút trên \texttt{TAI\_KHOAN.LockTemporarily}; ghi nhật ký \texttt{KhoaTaiKhoan}. & TV2 \\
+\hline
+QT-02 & Chống trùng giờ KTV & Hai phân công còn hiệu lực của cùng KTV không được giao nhau ($s_1 < e_2 \land s_2 < e_1$) và phải có chuyên môn phù hợp. & TV2 \\
+\hline
+QT-03 & Vòng đời State Lệnh & Máy trạng thái 8 trạng thái (\texttt{WorkOrderStateRegistry}); chặn thao tác sai bước, yêu cầu báo cáo sự cố trước khi nghiệm thu lệnh CM. & TV2 \\
+\hline
+QT-04 & Ngưỡng đo Checklist & Mục kiểm tra kiểu \texttt{NhapSoDo} tự động đối chiếu $[GiaTriMin, GiaTriMax]$ để xác định \texttt{Dat}/\texttt{KhongDat}. & TV2 \\
+\hline
+QT-05 & Tồn khả dụng không âm & $\text{TonKhaDung} = \text{SoLuongTonHienCo} - \text{SoLuongDangDuTru} \ge 0$ trong mọi bước dự trù và xuất kho. & TV1 \\
+\hline
+QT-06 & Kiểm soát chéo kho & Người lập phiếu cập nhật tồn kho không được tự xác nhận phiếu; bổ sung kho ngoài tuân thủ khung giờ cấu hình. & TV1 \\
+\hline
+QT-07 & Duyệt vượt dự trù & Nếu \texttt{SoLuongThucDung > SoLuongDuTru}, bắt buộc giải trình và phải được Quản lý (\texttt{STOCK\_ADJUST\_APPROVE}) phê duyệt. & TV1 \\
+\hline
+QT-08 & Neo chu kỳ PM & Bảo trì định kỳ tháng/quý/năm bảo toàn ngày neo gốc qua cuối tháng/năm nhuận và không trôi lịch khi hoàn thành sớm. & TV2 \\
+\hline
+QT-09 & Liên thông đóng lệnh & Chỉ đóng lệnh khi \texttt{IKhoInventoryPort} xác nhận hết phiếu vật tư treo; đóng lệnh phát Event cập nhật thiết bị \& PM. & TV2$\leftrightarrow$TV1 \\
+\hline
+QT-10 & Chuẩn hóa Mã lỗi 2 bước & KTV đề xuất (\texttt{ChoDuyet}), Trưởng BP/Quản lý thẩm định thông số và duyệt (\texttt{DaDuyet}) mới đưa vào danh mục chuẩn. & TV2 \\
+\hline
+QT-11 & Tuyển chọn Tri thức & Chỉ lệnh \texttt{DaDong} mới vào hàng đợi rà soát; Quản lý/Trưởng BP chọn lọc \texttt{LaBaiHocTieuBieu = 1} đưa lên Kho tri thức. & TV2 \\
+\hline
+\end{tabularx}
+\end{table}

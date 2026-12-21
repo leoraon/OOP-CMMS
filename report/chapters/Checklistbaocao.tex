@@ -1,0 +1,95 @@
+\chapter*{Bảng Tự Kê Khai Khối Lượng \& Đối Chiếu Checklist BTL}
+\addcontentsline{toc}{chapter}{Bảng Tự Kê Khai Khối Lượng \& Đối Chiếu Checklist BTL}
+
+Báo cáo tuân thủ \textbf{Checklist\_BTL\_HTTTQL\_v2026} cho đề tài Hệ thống Thông tin Quản lý (nhóm 02 thành viên). Mọi số liệu được đối chiếu trực tiếp từ mã nguồn thực tế trên nhánh \texttt{develop}, kèm phân định minh bạch giữa phần \textbf{Shared + TV2} đã hoàn tất kiểm thử và phần \textbf{TV1} đang hoàn thiện theo bộ hợp đồng bàn giao trước hạn chót 27/12/2026.
+
+\section*{1. Tự kê khai khối lượng tổng thể nhóm 02 sinh viên}
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Bảng tự kê khai khối lượng theo Checklist MI4090 (Nhóm 02 người)}
+\begin{tabularx}{\textwidth}{|p{2.5cm}|p{2.3cm}|p{2.8cm}|X|}
+\hline
+\textbf{Hạng mục} & \textbf{Định mức} & \textbf{Thực đạt tại \texttt{develop}} & \textbf{Phân công TV1 / TV2 \& Trạng thái} \\
+\hline
+BFD cấp 2 & $\ge 6$ nhánh ($\ge 3$/TV) & 6 phân hệ / 21 chức năng & TV1: 3.0, 4.1, 5.0 (BC2,6,7) \newline TV2: 1.0, 2.0, 4.2, 4.3, 6.0 (BC1,3,4,5) \\
+\hline
+Use Case cốt lõi & $\ge 8$ UC ($\ge 2$ liên PH) & 11 UC ($\ge 4$ liên phân hệ) & Đủ chu trình khép kín Báo hỏng $\rightarrow$ Lệnh $\rightarrow$ Kho $\rightarrow$ Tri thức \\
+\hline
+Màn hình / Form & $\ge 9$ Form ($\ge 4$ M-D) & 12 Views (\texttt{1} Main Shell) & Đã dọn 12 file JS/CSS tĩnh cũ; 4+ M-D thực chất \\
+\hline
+Báo cáo thống kê & $\ge 5$ BC ($\ge 2$/TV + 1 TH) & 7 BC (\texttt{BC1--BC7}) + Dashboard & Đã chuẩn hóa \texttt{\#,\#\#0}, \texttt{dd/MM/yyyy} \& xuất Excel/PDF \\
+\hline
+Entity / Lớp UML & $\ge 13$ Ent / $\ge 20$ lớp & 27 Entity (15 Rich / 12 chờ TV1) & 15 Entity TV2 đạt Rich Domain; TV1 đang nâng 7+ Entity theo \texttt{TV1\_HANDOFF\_GUIDE.md} \\
+\hline
+CSDL chuẩn 3NF & $\ge 11$ bảng ($\ge 3$ n-n) & 27 bảng (7 bảng n-n) & Đủ FK nối phân hệ TV1--TV2; \texttt{RowVersion}; Shadow Property \\
+\hline
+Quy tắc nghiệp vụ & $\ge 8$ QT ($\ge 3$ RBAC) & 11 QT (QT-01..QT-11) & RBAC 5 vai trò với 22 mã quyền kiểm soát tầng API/Service \\
+\hline
+Mẫu GoF \& OCP & $\ge 3$ mẫu ($\ge 1$/TV) & 4 mẫu TV2/Chung + 1 khung TV1 & TV2: \texttt{State}, \texttt{Strategy} ($\times 2$), \texttt{Decorator}, \texttt{Observer}; TV1: hợp đồng \texttt{IIncidentSlaPolicy} \\
+\hline
+Seed Data & $\ge 120$ dòng & 1.793 dòng SQL (27 bảng) & Kỳ 01--11/2026, 25 máy, 218 lệnh, 88 ca sự cố, 114 phiếu \\
+\hline
+Kiểm thử tự động & $\ge 18$ Unit + $\ge 8$ Int & 74 cases PASS (54 declarations) & TV2: 18 Unit + 5 Rollback/Parity + Integration; TV1: khung \texttt{Unit/Tv1/} bàn giao \\
+\hline
+Clean-room \& Git & $\le 3$p / $\ge 24$ commits & 33 commits (TV1 14 / TV2 19) & Đã có \texttt{scripts/clean-room-start.ps1}; TV1 bổ sung commit tuần cuối \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section*{2. Bảng đối chứng hai chiều A $\leftrightarrow$ B (Checklist $\leftrightarrow$ Code \& Chương báo cáo)}
+\begin{longtable}{|c|p{3.8cm}|p{2.1cm}|p{6.8cm}|}
+\caption{Bảng truy vết hai chiều Checklist -- Mã nguồn -- Chương báo cáo} \\
+\hline
+\textbf{Mã} & \textbf{Tiêu chí Checklist} & \textbf{Phụ trách} & \textbf{Minh chứng: Chương | Tệp / Lớp | Kết quả kiểm chứng} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Mã} & \textbf{Tiêu chí Checklist} & \textbf{Phụ trách} & \textbf{Minh chứng: Chương | Tệp / Lớp | Kết quả kiểm chứng} \\
+\hline
+\endhead
+\multicolumn{4}{r}{\textit{(Xem tiếp trang sau)}} \\
+\endfoot
+\endlastfoot
+1.1 & $\ge 6$ BFD, $\ge 8$ UC, $\ge 9$ Form & TV1 \& TV2 & Ch.1, Ch.2, Ch.4 | \texttt{InternalLayout.tsx}, 12 Views | Đạt 100\% \\
+\hline
+1.2 & $\ge 4$ M-D, $\ge 5$ BC, Excel/PDF & TV1 \& TV2 & Ch.4, Ch.5 | \texttt{BaoCaoService.PartA/B}, \texttt{Excel/PdfReportExporter}, \texttt{ReportFormatHelper} | Đạt \\
+\hline
+1.3 & Seed $\ge 120$ liên thông 3NF & TV1 \& TV2 & Ch.3, Ch.5 | \texttt{Database/seed\_data.sql}, \texttt{CrossModuleRollbackAndParityTests} | 74/74 PASS \\
+\hline
+1.4 & Clean-room, Git 40--60\% & TV1 \& TV2 & Ch.4, Ch.5 | \texttt{scripts/clean-room-start.ps1}, \texttt{appsettings.Example.json}, \texttt{git shortlog} | Đạt TV2; TV1 bổ sung tuần cuối \\
+\hline
+2.1 & 1 Shell, \texttt{\#,\#\#0}, \texttt{dd/MM/yyyy} & TV1 \& TV2 & Ch.4 | \texttt{ReportFormatHelper}, \texttt{ReportsView.tsx} | Đã chuẩn hóa \\
+\hline
+2.2 & CustomException, Hash, ACID & TV2 (xong) / TV1 (đang tách) & Ch.3, Ch.4 | \texttt{CmmsDomainException}, \texttt{EfUnitOfWork}, \texttt{CrossModuleRollbackAndParityTests} | 0 \texttt{catch\{\}}, 0 SQL nối \\
+\hline
+2.3 & Hiệu năng, 1 config ngoài & Chung & Ch.4 | \texttt{appsettings.json} (gitignored), \texttt{AsNoTracking}, \texttt{/health} | Đạt \\
+\hline
+2.4 & Clean Code, 0 Dead Code & TV2 (xong) & Ch.4 | Đã xóa 12 file \texttt{wwwroot/js/*}, \texttt{css/styles.css}; chia tách TV1/TV2 | Đạt \\
+\hline
+3.1 & 4W+1H, Biểu mẫu, BFD, UC & TV1 \& TV2 & Ch.1, Ch.2 | Bảng BM-01..BM-06, ảnh BFD cấp 0--2, 11 UC chi tiết | Đạt \\
+\hline
+3.2 & ERD 27 bảng $\leftrightarrow$ Rich Entity & TV2 (xong) / TV1 (kế hoạch) & Ch.3 | 15 Rich Entities TV2 (\texttt{LENH\_BAO\_TRI}, \texttt{CAU\_HINH\_MUC\_UU\_TIEN}, ...); khung TV1 \\
+\hline
+3.3 & $\ge 8$ QT + RBAC 5 vai trò & TV1 \& TV2 & Ch.2, Ch.4 | QT-01..QT-11; \texttt{RequirePermissionAttribute} (22 \texttt{MaQuyen}) | Đạt \\
+\hline
+4.1 & UML $\ge 20$ lớp, 6 quan hệ & TV1 \& TV2 & Ch.3 | Sơ đồ lớp UML 26 lớp thực chất + ERD 27 bảng 3NF | Đạt \\
+\hline
+4.2 & $\ge 4$ Sequence / State & TV1 \& TV2 & Ch.3 | Sơ đồ tuần tự liên phân hệ Rollback, PM, Xuất kho, State 8 trạng thái | Đạt \\
+\hline
+4.3 & Package $\ge 3$ tầng, 0 vòng & TV2 (xong) / TV1 (đang tách) & Ch.3 | \texttt{ITv2Repositories}, \texttt{EfCrossModulePorts}, \texttt{ITv1Repositories} | TV2 0 phụ thuộc EF trong Service \\
+\hline
+4.4 & Đóng gói, đa hình, LSP & TV2 (xong) / TV1 (mở) & Ch.3, Ch.5 | \texttt{CmmsDocumentBase}, \texttt{DocumentSubmissionValidator} | Kiểm chứng bởi Test \#5, \#16 \\
+\hline
+4.5 & SOLID \& Ports TV1$\leftrightarrow$TV2 & Chung & Ch.3 | \texttt{IKhoInventoryPort}, \texttt{IEquipmentPort}, \texttt{IWorkOrderPort}, \texttt{IKnowledgeBaseQueryPort} | Đạt \\
+\hline
+4.6 & $\ge 3$ GoF \& Live OCP & TV2 (xong) / TV1 (khung) & Ch.3 | \texttt{ILenhBaoTriState}, \texttt{IReportExporter}, \texttt{ISearchScoringStrategy}, \texttt{AuditDecorator}, \texttt{IDomainEventBus}, \texttt{IIncidentSlaPolicy} | Đạt \\
+\hline
+5.1 & Unit Mock phân hệ bạn & TV2 (xong) / TV1 (khung) & Ch.5 | \texttt{Tv2CoreUnitTests} (18 Unit, Mock \texttt{IKhoInventoryPort} \& \texttt{IEquipmentPort}) | 18/18 PASS \\
+\hline
+5.2 & $\ge 8$ Int, Rollback, Parity & Chung & Ch.5 | \texttt{CrossModuleRollbackAndParityTests} (2 Rollback, 2 Parity trên 1.793 dòng) + Web API Int | 74/74 PASS \\
+\hline
+5.3 & Kịch bản Fault / Debug & TV1 \& TV2 & Ch.5 | Quy trình tiêm lỗi live, Live OCP \& đọc Call Stack liên phân hệ | Sẵn sàng vấn đáp \\
+\hline
+\end{longtable}

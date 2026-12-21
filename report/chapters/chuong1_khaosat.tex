@@ -1,0 +1,92 @@
+\chapter{Khảo sát Hiện trạng \& Xác định Bài toán}
+
+\section{Bối cảnh và Mô hình Khảo sát 4W+1H tại Nhà máy Cơ khí}
+
+Hoạt động sản xuất tại các nhà máy gia công cơ khí chính xác phụ thuộc trực tiếp vào độ sẵn sàng của cụm máy CNC, máy ép thủy lực, robot hàn, hệ thống khí nén và lò hơi công nghiệp. Phương thức quản lý thủ công qua sổ lý lịch giấy, phiếu báo hỏng rời và bảng tính Excel phân tán bộc lộ nhiều điểm nghẽn nghiêm trọng: thất lạc lịch sử sửa chữa từng cụm chi tiết; phân công kỹ thuật viên (KTV) trùng ca hoặc lệch chuyên môn; thiếu đối chiếu giữa dự trù và thực dùng phụ tùng gây thất thoát kho; và không có cơ chế khai thác tri thức lịch sử sự cố cho các ca hỏng lặp lại.
+
+Để định hình bài toán đúng với thực tế sản xuất, nhóm tiến hành khảo sát hiện trạng theo khung câu hỏi \textbf{4W+1H}:
+
+\begin{itemize}[leftmargin=1.0cm]
+    \item \textbf{What (Hệ thống quản lý gì?):} Quản lý toàn diện vòng đời bảo trì thiết bị nhà máy từ hồ sơ lý lịch cấu trúc cha--con 2 cấp, quy trình tiếp nhận báo hỏng (CM), lập kế hoạch bảo trì phòng ngừa định kỳ (PM), điều phối phân công KTV, kiểm tra theo checklist ngưỡng định lượng $[Min, Max]$, quản lý cấp phát vật tư 4 bước, chuẩn hóa mã lỗi \& Kho tri thức sự cố (\texttt{QT-10}, \texttt{QT-11}), cho tới bộ 7 báo cáo thống kê (\texttt{BC1--BC7}).
+    \item \textbf{Why (Vì sao chuyển sang kiến trúc Web CMMS?):} Giải quyết bài toán truy xuất tức thì ngay tại hiện trường nhà xưởng thông qua thiết bị di động/máy tính công nghiệp nối mạng \textbf{LAN nội bộ} (vẫn chạy ổn định khi mất Internet) kết hợp kênh \textbf{Internet HTTPS} cho quản lý điều hành từ xa, quy tụ toàn bộ dữ liệu về một nguồn sự thật duy nhất (MySQL 8.0 InnoDB) có kiểm toán bất biến (\textit{Audit Trail}).
+    \item \textbf{Where (Phạm vi triển khai):} Vận hành tập trung cho các phân xưởng, dây chuyền sản xuất, kho phụ tùng và phòng kỹ thuật -- bảo trì; tách biệt rõ \textbf{Vùng tra cứu công khai (\texttt{/public})} cho công nhân tại chuyền và \textbf{Vùng tác nghiệp có phân quyền RBAC} cho nhân sự nội bộ.
+    \item \textbf{When (Chu kỳ \& Kíp vận hành):} Xuyên suốt 3 ca sản xuất (\texttt{Ca 1}, \texttt{Ca 2}, \texttt{Ca 3}) và \texttt{Hành chính}; kiểm soát khung giờ bổ sung tồn kho quy chuẩn (mặc định 07:00--10:00); bộ lập lịch nền \texttt{PmAutoSyncBackgroundService} tự động quét sinh lệnh PM định kỳ trước hạn.
+    \item \textbf{Who (Đối tượng sử dụng -- 5 vai trò RBAC + Khách tra cứu):} Gồm (1) \textit{Quản trị hệ thống} (\texttt{admin.hung}), (2) \textit{Quản lý nhà máy} (\texttt{manager.an}), (3) \textit{Trưởng bộ phận bảo trì} (\texttt{lead.trong}), (4) \textit{Kỹ thuật viên} (\texttt{ktv.bale}), (5) \textit{Người dùng thiết bị} (\texttt{op.cuong}), và người tra cứu công khai không cần tài khoản.
+    \item \textbf{How (Quy trình khép kín):} Công nhân quét mã/tra cứu tài liệu PDF an toàn trên Public Portal hoặc gửi phiếu báo hỏng $\rightarrow$ Trưởng BP đánh giá SLA, duyệt thành lệnh sửa chữa và phân công KTV $\rightarrow$ KTV ghi checklist đo đạc, báo cáo sự cố theo mã lỗi chuẩn, lập phiếu dự trù vật tư 4 bước $\rightarrow$ Công nhân nghiệm thu để Trưởng BP đóng lệnh $\rightarrow$ Hệ thống phát sự kiện cập nhật máy, lịch PM và cho phép Quản lý bình duyệt ca tiêu biểu vào Kho tri thức bảo trì.
+\end{itemize}
+
+\section{Thu thập \& Ánh xạ Bộ 6 Biểu mẫu Thực tế (BM-01 -- BM-06)}
+
+Toàn bộ các thực thể miền và DTO trong mã nguồn được thiết kế xuất phát trực tiếp từ bộ 6 biểu mẫu chuẩn lưu trữ tại thư viện \texttt{THU\_VIEN\_BIEU\_MAU}:
+
+\begin{table}[H]
+\centering
+\caption{Ánh xạ từ 6 biểu mẫu khảo sát hiện trường vào CSDL và giao diện hệ thống}
+\begin{tabularx}{\textwidth}{|c|l|c|X|}
+\hline
+\textbf{Mã} & \textbf{Tên biểu mẫu} & \textbf{Tệp mẫu} & \textbf{Bảng CSDL \& Thành phần phần mềm ánh xạ} \\
+\hline
+BM-01 & Sổ Lý lịch Thiết bị & DOCX & \texttt{THIET\_BI}, \texttt{THONG\_SO\_THIET\_BI}, \texttt{DINH\_MUC\_LINH\_KIEN} $\rightarrow$ \texttt{EquipmentView} \& Export PDF lý lịch \\
+\hline
+BM-02 & Phiếu Báo hỏng Thiết bị & DOCX & \texttt{YEU\_CAU\_BAO\_TRI}, \texttt{CAU\_HINH\_MUC\_UU\_TIEN} $\rightarrow$ \texttt{MaintenanceView} (Tab Yêu cầu) \\
+\hline
+BM-03 & Mẫu Checklist Bảo trì & PDF & \texttt{MAU\_CHECKLIST}, \texttt{HANG\_MUC\_CHECKLIST}, \texttt{KET\_QUA\_CHECKLIST} $\rightarrow$ \texttt{CatalogView} \& thực thi lệnh \\
+\hline
+BM-04 & Lệnh Bảo trì / Sửa chữa & DOCX & \texttt{LENH\_BAO\_TRI}, \texttt{PHAN\_CONG\_KTV}, \texttt{BAO\_CAO\_SU\_CO} $\rightarrow$ \texttt{MaintenanceView} \\
+\hline
+BM-05 & Phiếu Dự trù Xuất dùng & DOCX & \texttt{PHIEU\_DU\_TRU\_XUAT\_DUNG}, \texttt{CHI\_TIET\_PHIEU\_XUAT} $\rightarrow$ \texttt{InventoryView} \\
+\hline
+BM-06 & Biên bản Nghiệm thu & PDF & Trường nghiệm thu trên \texttt{LENH\_BAO\_TRI} $\rightarrow$ Luồng ký nhận \texttt{NghiemThuLenhAsync} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Sơ đồ Phân cấp Chức năng (BFD) \& Phân công Thành viên}
+
+Hệ thống Web CMMS được chuẩn hóa theo \textbf{Sơ đồ phân cấp chức năng (BFD)} gồm \textbf{6 phân hệ cấp 1}, \textbf{21 chức năng cấp 2} và \textbf{54 chức năng lá}, được minh họa tại Hình~\ref{fig:bfd-he-thong}:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\textwidth]{image/bfd-cap-0-1-2.png}
+\caption{Sơ đồ phân cấp chức năng BFD cấp 0--1--2 của Hệ thống Web CMMS}
+\label{fig:bfd-he-thong}
+\end{figure}
+
+Hai thành viên trong nhóm phân chia sở hữu theo lát cắt dọc từ Giao diện React -- Controller -- Service/Domain -- Unit Test như Bảng~\ref{tab:phan-cong-tv}:
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Phân công phạm vi nghiệp vụ và trách nhiệm kỹ thuật giữa TV1 và TV2}
+\label{tab:phan-cong-tv}
+\begin{tabularx}{\textwidth}{|p{3.4cm}|p{3.4cm}|X|c|}
+\hline
+\textbf{Phân hệ BFD} & \textbf{Phạm vi chức năng} & \textbf{Thành phần / Service / View chính} & \textbf{Phụ trách} \\
+\hline
+1.0 Quản trị hệ thống & Tài khoản, Vai trò RBAC (22 quyền), Nhật ký LAN/Internet, Biểu mẫu, Sao lưu & \texttt{AuthService}, \texttt{NhanSuService}, \texttt{PhanQuyenService}, \texttt{NhatKyService}, \texttt{BieuMauService}, \texttt{HeThongBackupController} & \textbf{TV2} \\
+\hline
+2.0 Quản lý danh mục (nhân sự/lỗi/PM) & Đơn vị, KTV, Chuyên môn, Mã lỗi 2 bước (\texttt{QT-10}), SLA, Mẫu Checklist & \texttt{DanhMucService} (phần đơn vị), \texttt{ChecklistService}, \texttt{KnowledgeBaseService} & \textbf{TV2} \\
+\hline
+4.2 \& 4.3 Lập kế hoạch \& Điều hành Lệnh & Kế hoạch PM định kỳ, sinh lệnh tự động, phân công KTV, checklist, báo cáo sự cố, đóng lệnh & \texttt{KeHoachService}, \texttt{PmAutoSyncBackgroundService}, \texttt{LenhBaoTriService} & \textbf{TV2} \\
+\hline
+6.0 Dashboard \& Báo cáo tổng hợp & Dashboard realtime, \texttt{BC1} (phối hợp), \texttt{BC3}, \texttt{BC4}, \texttt{BC5}, xuất Excel/PDF & \texttt{DashboardService}, \texttt{BaoCaoService.PartA}, \texttt{KnowledgeBaseView}, \texttt{ReportsView} & \textbf{TV2} \\
+\hline
+3.0 Tài sản thiết bị & Hồ sơ cha--con 2 cấp, thông số kỹ thuật, ảnh/PDF, trạng thái, Public Portal & \texttt{ThietBiService}, \texttt{PublicController}, \texttt{EquipmentView}, \texttt{PublicPortalView} & \textbf{TV1} \\
+\hline
+4.1 Tiếp nhận yêu cầu báo hỏng & Lập phiếu báo hỏng kèm ảnh, cấu hình/đánh giá SLA, duyệt/từ chối yêu cầu & \texttt{YeuCauService}, \texttt{YeuCauController}, \texttt{IIncidentSlaPolicy} (khung) & \textbf{TV1} \\
+\hline
+5.0 Quản lý kho phụ tùng & Nhóm máy/vị trí/phụ tùng, định mức linh kiện, cập nhật tồn \& xuất dùng 4 bước, \texttt{BC2/BC6/BC7} & \texttt{KhoService}, \texttt{BaoCaoService.PartB}, \texttt{InventoryView} & \textbf{TV1} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Giải pháp Cải tiến Nghiệp vụ thực tế (Khắc phục hạn chế bản Demo 30/11)}
+
+Sau buổi góp ý bảo vệ giữa kỳ, nhóm đã rà soát 4 câu hỏi trọng tâm về tính thực tiễn nhà máy và nâng cấp triệt để quy trình nghiệp vụ:
+\begin{enumerate}[leftmargin=1.0cm]
+    \item \textbf{Tuyển chọn Cơ sở Tri thức Bảo trì (\texttt{QT-11}):} Thay vì tự động đưa 100\% phiếu đóng vào kho tri thức (gây loãng dữ liệu với hàng trăm hồ sơ lặp), chỉ các lệnh sự cố đã \texttt{DaDong} đi qua quy trình \textit{Quản lý / Trưởng BP bảo trì} rà soát hàng đợi ($80$ hồ sơ chờ duyệt) và đánh dấu \texttt{LaBaiHocTieuBieu = 1} ($8$ ca tiêu biểu trong 88 ca đóng) mới xuất hiện trên trang \textit{Cơ sở Tri thức Sự cố} cùng công cụ tìm kiếm tiếng Việt tự nhiên (\texttt{WeightedNaturalSearchStrategy}).
+    \item \textbf{Quy trình chuẩn hóa Mã lỗi 2 bước (\texttt{QT-10}):} Không cho phép KTV thêm tùy tiện mã lỗi rác làm sai lệch biểu đồ Pareto \texttt{BC4}. KTV có thể gửi đề xuất mã lỗi mới kèm phân hệ kỹ thuật, nguồn gốc (\texttt{ManualNSX}, \texttt{TieuChuanISO}, \texttt{PhanTichFMEA}, \texttt{ThucTeXuong}), hướng dẫn xử lý nhanh và phòng ngừa chuẩn với trạng thái \texttt{ChoDuyet}; chỉ sau khi Trưởng BP/Quản lý phê duyệt (\texttt{DaDuyet}), mã lỗi mới đi vào danh mục chuẩn chính thức.
+    \item \textbf{Trải nghiệm vận hành tại hiện trường:} Bổ sung trình xem PDF trực tiếp trên trình duyệt (Inline PDF Modal) không cần tải xuống, thu gọn Dashboard của Trưởng BP theo dạng Tab trực quan, và bỏ các nhãn mô tả kỹ thuật dư thừa trên giao diện tác nghiệp.
+    \item \textbf{Khởi chạy sạch và bảo mật cấu hình:} Tách chuỗi kết nối MySQL và JWT Secret khỏi Git (\texttt{appsettings.json} vào \texttt{.gitignore}), cung cấp \texttt{appsettings.Example.json} sạch và kịch bản kiểm chứng cài mới \texttt{scripts/clean-room-start.ps1}.
+\end{enumerate}

@@ -1,0 +1,102 @@
+\chapter{Kiểm thử Tự động \& Đối chứng Dữ liệu Hệ thống}
+
+\section{Kiến trúc Bộ kiểm thử Hai tầng (\texttt{CMMS.Backend.Tests})}
+
+Bộ kiểm thử tự động được xây dựng trên nền tảng \textbf{xUnit}, \textbf{SQLite In-Memory Relational Engine} và \textbf{WebApplicationFactory<Program>} với tổng cộng \textbf{54 khai báo \texttt{[Fact]/[Theory]}} tương ứng \textbf{74 ca kiểm thử thực thi} (tất cả đạt \textbf{74/74 PASS} sau lần biên tập cuối ngày 21/12/2026):
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Thống kê kết quả thực thi kiểm thử theo từng bộ test trong CMMS.Backend.Tests}
+\begin{tabularx}{\textwidth}{|p{4.6cm}|c|c|X|}
+\hline
+\textbf{Tệp kiểm thử} & \textbf{Khai báo} & \textbf{Kết quả} & \textbf{Phạm vi kiểm chứng chính} \\
+\hline
+\texttt{Unit/Tv2/Tv2CoreUnitTests.cs} & 18 & PASS & State Pattern, Mock \texttt{IKhoInventoryPort} \& \texttt{IEquipmentPort}, Observer, LSP (cả subclass ngoài), Strategy Search, Lockout 15p, PM Anchor (Theory 4 case), Rollback UoW, \texttt{CAU\_HINH\_MUC\_UU\_TIEN}, Excel \texttt{\#,\#\#0} \\
+\hline
+\texttt{Integration/CrossModuleRollbackAndParityTests.cs} & 5 & PASS & 2 kịch bản Fault-Injection Rollback SQLite TV1$\leftrightarrow$TV2, Event \texttt{EquipmentDecommissionedEvent}, 2 kịch bản đối chứng toàn văn \texttt{seed\_data.sql} (1.793 dòng) \\
+\hline
+\texttt{KnowledgeBaseConcurrencyAndSecurityTests.cs} & 3 & PASS & Quy trình \texttt{QT-10}, \texttt{QT-11}, chặn thao tác khi lệnh chưa đóng \& kiểm soát \texttt{RowVersion} \\
+\hline
+\texttt{AuthAndSystemTests.cs}, \texttt{EquipmentAndIncidentTests.cs}, \texttt{InventoryAndReportTests.cs}, \texttt{PreventiveAndWorkOrderTests.cs}, \texttt{SchedulingAndBusinessLogicTests.cs}, \texttt{WebPortalAndAuditTests.cs}, \texttt{StaticAssetsAndEndpointsTests.cs}, \texttt{ApiIntegrationTests.cs} & 28 & PASS & E2E API vòng đời báo hỏng $\rightarrow$ lệnh $\rightarrow$ kho $\rightarrow$ đóng lệnh, RBAC HTTP 403, chặn tĩnh HTTP 401, kiểm tra toàn bộ tệp ảnh/PDF \texttt{wwwroot} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Ma trận Truy vết Ca kiểm thử Trọng tâm (A $\leftrightarrow$ TC $\leftrightarrow$ B)}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Ma trận truy vết ca kiểm thử trọng tâm và kết quả kiểm chứng thực tế}
+\begin{tabularx}{\textwidth}{|c|c|p{1.6cm}|p{1.8cm}|X|c|}
+\hline
+\textbf{TC-ID} & \textbf{TV} & \textbf{Tầng} & \textbf{Kỹ thuật} & \textbf{Kịch bản \& Assertion thực tế} & \textbf{KQ} \\
+\hline
+TC-U01 & TV2 & Unit & State Guard & \texttt{WorkOrderStateRegistry}: chuyển trạng thái sai luật ném \texttt{InvalidStateTransitionException} & PASS \\
+\hline
+TC-U02 & TV2 & Unit & Mock Port 1 & \texttt{DongLenhAsync} với \texttt{FakeKhoInventoryPort} báo còn phiếu treo $\rightarrow$ chặn đóng lệnh & PASS \\
+\hline
+TC-U03 & TV2 & Unit & Mock Port 2 & \texttt{DashboardService.GetSummaryAsync} với \texttt{FakeEquipmentPort} giả lập đội máy không cần DB & PASS \\
+\hline
+TC-U04 & TV2 & Unit & Cross-LSP & \texttt{DocumentSubmissionValidator.ValidateBatch} xử lý đa hình cả lớp chứng từ mở rộng mới, 0 ép kiểu & PASS \\
+\hline
+TC-U05 & TV2 & Unit & BVA (4 case) & \texttt{MaintenanceScheduleHelper}: 31/01 $\rightarrow$ 28/02 $\rightarrow$ 31/03 \& năm nhuận 29/02 & PASS \\
+\hline
+TC-U06 & TV2 & Unit & Fault UoW & Giả lập lỗi \texttt{FakeAuditWriter} khi sync PM $\rightarrow$ \texttt{RollbackCount == 1}, \texttt{CommitCount == 0} & PASS \\
+\hline
+TC-I01 & TV1\&2 & Integration & Rollback DB 1 & Tiêm lỗi trước Commit khi đóng lệnh $\rightarrow$ SQLite hoàn nguyên cả \texttt{LENH\_BAO\_TRI}, \texttt{KE\_HOACH\_BAO\_TRI}, \texttt{THIET\_BI} \& \texttt{YEU\_CAU\_BAO\_TRI} & PASS \\
+\hline
+TC-I02 & TV1\&2 & Integration & Rollback DB 2 & Tiêm lỗi trước Commit khi hủy lệnh $\rightarrow$ giữ nguyên \texttt{SoLuongDangDuTru = 4} trên \texttt{PHU\_TUNG} \& \texttt{PHIEU\_DU\_TRU\_XUAT\_DUNG} & PASS \\
+\hline
+TC-I03 & TV1\&2 & Integration & Observer & Phát \texttt{EquipmentDecommissionedEvent} $\rightarrow$ 2 kế hoạch PM (\texttt{DangApDung}/\texttt{TamDung}) về \texttt{NgungApDung} & PASS \\
+\hline
+TC-I04 & TV1\&2 & Integration & Seed Parity & Nạp toàn bộ \texttt{seed\_data.sql} (1.793 dòng) đối chứng \texttt{BC1} \& \texttt{BC7} \& Kho Tri thức & PASS \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Đối chứng Số liệu Toàn văn \texttt{seed\_data.sql} (1.793 dòng SQL)}
+
+Bài kiểm thử \texttt{CrossModuleRollbackAndParityTests} nạp trực tiếp toàn bộ \texttt{Database/seed\_data.sql} vào CSDL quan hệ SQLite (kỳ 01/01/2026 -- 30/11/2026) và xác nhận 100\% chỉ số sinh ra từ \texttt{BaoCaoService} và \texttt{KnowledgeBaseService} khớp với bảng đối chứng tính tay tại \texttt{Database/bang-doi-chung-bao-cao.md}:
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Bảng đối chứng chỉ số kỳ vọng vs kết quả truy vấn tự động trên toàn bộ Seed Data}
+\begin{tabularx}{\textwidth}{|c|X|c|c|c|}
+\hline
+\textbf{Báo cáo} & \textbf{Chỉ tiêu đối chứng} & \textbf{Kỳ vọng} & \textbf{Hệ thống} & \textbf{Sai lệch} \\
+\hline
+\texttt{BC1} & Tổng số thiết bị (\texttt{DangHoatDong} / \texttt{DungDoSuCo}) & 25 (23 / 2) & 25 (23 / 2) & 0 \\
+\hline
+\texttt{BC1} & Yêu cầu báo hỏng (\texttt{HoanThanh} / Tổng) & 88 / 90 & 88 / 90 & 0 \\
+\hline
+\texttt{BC1} & Lệnh bảo trì (\texttt{PM} / \texttt{CM} -- đều \texttt{DaDong}) & 218 (130 / 88) & 218 (130 / 88) & 0 \\
+\hline
+\texttt{BC1} & Tỷ lệ PM hoàn thành đúng hạn SLA & 100,0\% (130/130) & 100,0\% (130/130) & 0 \\
+\hline
+\texttt{BC1} & Tổng giờ công KTV thực tế & 291,94 giờ & 291,94 giờ & 0 \\
+\hline
+\texttt{BC1} & Tổng thời gian dừng máy sự cố (\texttt{BC4} hợp nhất) & 71,63 giờ & 71,63 giờ & 0 \\
+\hline
+\texttt{BC7} & Danh mục phụ tùng / Số phiếu xuất dùng & 16 / 114 & 16 / 114 & 0 \\
+\hline
+\texttt{BC7} & Tổng dự trù / Tổng thực dùng / Số dòng chênh lệch & 299 / 307 / 8 & 299 / 307 / 8 & 0 \\
+\hline
+\texttt{QT-11} & Tổng đóng lệnh / Đã duyệt tiêu biểu / Chờ rà soát & 88 / 8 / 80 & 88 / 8 / 80 & 0 \\
+\hline
+\texttt{QT-10} & Mã lỗi chuẩn (\texttt{DaDuyet} / \texttt{ChoDuyet}) & 14 (12 / 2) & 14 (12 / 2) & 0 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Chuẩn bị Diễn tập Thực nghiệm \& Kiểm chứng Bảo vệ (Mục 5.3)}
+\begin{enumerate}[leftmargin=1.0cm]
+    \item \textbf{Kịch bản Tiêm lỗi trực tiếp (\textit{Live Fault-Injection}):} Đổi điều kiện ngưỡng trong \texttt{MaintenanceScheduleHelper} hoặc bỏ \texttt{RollbackAsync()} trong giao dịch đóng lệnh $\rightarrow$ chạy ngay \texttt{dotnet test} để chứng minh test tự động phát hiện tức thì (FAIL đỏ).
+    \item \textbf{Kịch bản Mở rộng sống (\textit{Live OCP}):} Phía TV2 cài thêm chiến lược tìm kiếm mới thực thi \texttt{ISearchScoringStrategy} hoặc định dạng xuất CSV mới thực thi \texttt{IReportExporter} trong $\le 3$ phút mà không chạm vào \texttt{BaoCaoService}/\texttt{KnowledgeBaseService}; phía TV1 cài thêm \texttt{SafetyHazardSlaPolicy : IIncidentSlaPolicy}.
+    \item \textbf{Đọc Call Stack xuyên phân hệ:} Đặt Breakpoint tại \texttt{LenhBaoTriController.DongLenh} $\rightarrow$ \texttt{LenhBaoTriService.DongLenhAsync} $\rightarrow$ \texttt{EfKhoInventoryPort} $\rightarrow$ \texttt{InProcessDomainEventBus} $\rightarrow$ \texttt{WorkOrderLifecycleCrossModuleHandler} để chứng minh luồng điều khiển đa hình không có phụ thuộc cứng vòng.
+\end{enumerate}
