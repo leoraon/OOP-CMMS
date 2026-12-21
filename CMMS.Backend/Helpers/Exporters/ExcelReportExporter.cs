@@ -80,7 +80,17 @@ public class ExcelReportExporter : IReportExporter
             for (int c = 0; c < headers.Count; c++)
             {
                 var cell = ws.Cell(headerRow + 1 + r, c + 1);
-                cell.Value = c < row.Count ? row[c] : string.Empty;
+                var raw = c < row.Count ? row[c] : string.Empty;
+                if (ReportFormatHelper.TryParseFormattedNumericCell(raw, out var numValue, out var hasDecimals))
+                {
+                    cell.Value = numValue;
+                    cell.Style.NumberFormat.Format = hasDecimals ? "#,##0.00" : "#,##0";
+                    cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+                }
+                else
+                {
+                    cell.Value = raw;
+                }
                 if (striped) cell.Style.Fill.BackgroundColor = XLColor.FromHtml("#F8FAFC");
                 cell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
                 cell.Style.Border.OutsideBorderColor = XLColor.FromHtml("#CBD5E1");

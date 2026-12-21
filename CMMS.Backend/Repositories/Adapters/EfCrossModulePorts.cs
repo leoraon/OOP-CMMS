@@ -137,7 +137,8 @@ public sealed class WorkOrderLifecycleCrossModuleHandler(
     IKhoInventoryPort khoPort)
     : IDomainEventHandler<WorkOrderStartedEvent>,
       IDomainEventHandler<WorkOrderClosedEvent>,
-      IDomainEventHandler<WorkOrderCancelledEvent>
+      IDomainEventHandler<WorkOrderCancelledEvent>,
+      IDomainEventHandler<EquipmentDecommissionedEvent>
 {
     public async Task HandleAsync(WorkOrderStartedEvent ev, CancellationToken ct = default)
     {
@@ -239,6 +240,18 @@ public sealed class WorkOrderLifecycleCrossModuleHandler(
 
         await RecoverEquipmentOperatingStatusAsync(ev.ThietBiId, ev.LenhBaoTriId, null, ct);
     }
+
+    public async Task HandleAsync(EquipmentDecommissionedEvent ev, CancellationToken ct = default)
+    {
+        var activePlans = await db.KE_HOACH_BAO_TRI
+            .Where(k => k.ThietBiId == ev.ThietBiId
+                     && (k.TrangThaiKeHoach == CmmsConstants.TrangThaiKeHoach.DangApDung
+                         || k.TrangThaiKeHoach == CmmsConstants.TrangThaiKeHoach.TamDung))
+            .ToListAsync(ct);
+
+        foreach (var plan in activePlans)
+            plan.Deactivate();
+    }
 }
 
 /// <summary>
@@ -253,6 +266,7 @@ public sealed class DirectDomainEventBus(WorkOrderLifecycleCrossModuleHandler ha
             WorkOrderStartedEvent started => handler.HandleAsync(started, ct),
             WorkOrderClosedEvent closed => handler.HandleAsync(closed, ct),
             WorkOrderCancelledEvent cancelled => handler.HandleAsync(cancelled, ct),
+            EquipmentDecommissionedEvent decommissioned => handler.HandleAsync(decommissioned, ct),
             _ => Task.CompletedTask
         };
 }

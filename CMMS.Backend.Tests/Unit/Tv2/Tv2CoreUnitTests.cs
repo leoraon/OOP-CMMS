@@ -460,4 +460,112 @@ public sealed class Tv2CoreUnitTests
         Assert.Equal(1, uow.RollbackCount);
         Assert.Equal(0, uow.CommitCount);
     }
+
+    // 15. TV1 Port Isolation #2 (IEquipmentPort): DashboardService computes fleet total strictly through mocked port
+    [Fact]
+    public async Task DashboardService_GetSummaryAsync_UsesMockedEquipmentPort_WithoutRealDatabase()
+    {
+        var equipPort = new FakeEquipmentPort();
+        equipPort.Map["TB-01"] = new CMMS.Backend.Services.Contracts.EquipmentBasicInfo(
+            "TB-01", "Máy tiện CNC", "NHOM-TIEN-CNC", "Máy Tiện CNC", CmmsConstants.TrangThaiThietBi.DangHoatDong, 30);
+        equipPort.Map["TB-02"] = new CMMS.Backend.Services.Contracts.EquipmentBasicInfo(
+            "TB-02", "Máy phay CNC", "NHOM-PHAY-CNC", "Máy Phay CNC", CmmsConstants.TrangThaiThietBi.DungDoSuCo, 30);
+
+        var repo = new FakeDashboardQueryRepository
+        {
+            Parts =
+            [
+                new PHU_TUNG
+                {
+                    PhuTungId = "PT-01", TenPhuTung = "Vòng bi", LoaiPhuTung = "CoKhi",
+                    QuyCach = "6205", DonViTinh = "Cái", SoLuongTonHienCo = 3, SoLuongDangDuTru = 0, MucTonToiThieu = 5
+                }
+            ]
+        };
+
+        var svc = new DashboardService(repo, equipPort, new FixedTimeProvider(new DateTime(2026, 12, 20, 9, 0, 0)));
+        var res = await svc.GetSummaryAsync();
+
+        Assert.True(res.Success);
+        Assert.Equal(2, res.Data!.TongSoThietBi);
+        Assert.Equal(1, res.Data.SoPhuTungDuoiToiThieu);
+    }
+
+    private sealed class ExternalIncidentIntakeDoc : CmmsDocumentBase
+    {
+        public ExternalIncidentIntakeDoc(string code, string status)
+        {
+            DocumentCode = code;
+            Status = status;
+        }
+
+        public override void ValidateBeforeSubmit()
+        {
+            if (string.IsNullOrWhiteSpace(DocumentCode))
+                throw new ValidationException("External intake code is required.");
+        }
+    }
+
+    // 16. Cross-Module LSP with external/TV1-style CmmsDocumentBase subclass without type checks or casting
+    [Fact]
+    public void DocumentSubmissionValidator_CrossModuleLsp_AcceptsExtendedSubclassesPolymorphically()
+    {
+        var now = new DateTime(2026, 6, 1, 9, 0, 0);
+        CmmsDocumentBase[] batch =
+        [
+            CreateSampleWorkOrder("WO-LSP-X1"),
+            DANH_MUC_MA_LOI.CreateApproved("LOI-LSP-X1", "Quá nhiệt", "Nóng > 70C", null,
+                CmmsConstants.PhanHeKyThuat.Nhiet, CmmsConstants.NguonGocMaLoi.ManualNsx, 1, null, null, "NV002", now),
+            new ExternalIncidentIntakeDoc("YC-EXT-01", "ChoTiepNhan")
+        ];
+
+        var validator = new DocumentSubmissionValidator();
+        var labels = validator.ValidateBatch(batch);
+
+        Assert.Equal(3, labels.Count);
+        Assert.Contains("ExternalIncidentIntakeDoc:YC-EXT-01 [ChoTiepNhan]", labels);
+        Assert.Throws<ValidationException>(() => validator.ValidateAndBuildAuditLabel(new ExternalIncidentIntakeDoc("", "MoiTao")));
+    }
+
+    // 17. CAU_HINH_MUC_UU_TIEN domain invariants for Create & Update
+    [Fact]
+    public void CauHinhMucUuTien_CreateAndUpdate_EnforceDomainInvariants()
+    {
+        var sla = CAU_HINH_MUC_UU_TIEN.Create(1, "Khẩn cấp", 1, "#FF0000", 30);
+        sla.Update("Siêu khẩn cấp", 1, "#B91C1C", 15);
+
+        Assert.Equal("Siêu khẩn cấp", sla.TenMucUuTien);
+        Assert.Equal(15, sla.ThoiHanPhanHoiPhut);
+        Assert.Throws<ValidationException>(() => sla.Update("", 1, "#B91C1C", 15));
+        Assert.Throws<ValidationException>(() => sla.Update("Hợp lệ", 0, "#B91C1C", 15));
+        Assert.Throws<ValidationException>(() => sla.Update("Hợp lệ", 1, "#B91C1C", 0));
+    }
+
+    // 18. ReportFormatHelper & ExcelReportExporter numeric (#,##0) formatting and right alignment
+    [Fact]
+    public void ReportFormatHelper_AndExcelExporter_FormatCountsAndRightAlignNumericCells()
+    {
+        Assert.Equal("1,250", ReportFormatHelper.FormatInt(1250));
+        Assert.Equal("291.94", ReportFormatHelper.FormatDecimal(291.94m));
+        Assert.True(ReportFormatHelper.TryParseFormattedNumericCell("1,250", out var n, out var hasDec));
+        Assert.Equal(1250d, n);
+        Assert.False(hasDec);
+        Assert.False(ReportFormatHelper.TryParseFormattedNumericCell("0900000020", out _, out _));
+        Assert.False(ReportFormatHelper.TryParseFormattedNumericCell("21/12/2026", out _, out _));
+
+        var bytes = new ExcelReportExporter().Export(
+            "TEST FORMAT",
+            "Kỳ 01/2026 – 11/2026",
+            ["Mã thiết bị", "Số lệnh", "Tổng giờ"],
+            [["TB-CNC-01", "1,250", "291.94"]]);
+
+        using var wb = new ClosedXML.Excel.XLWorkbook(new MemoryStream(bytes));
+        var ws = wb.Worksheet("BaoCao");
+        Assert.Equal(ClosedXML.Excel.XLAlignmentHorizontalValues.Right, ws.Cell(8, 2).Style.Alignment.Horizontal);
+        Assert.Equal("#,##0", ws.Cell(8, 2).Style.NumberFormat.Format);
+        Assert.Equal(1250d, ws.Cell(8, 2).GetDouble());
+        Assert.Equal(ClosedXML.Excel.XLAlignmentHorizontalValues.Right, ws.Cell(8, 3).Style.Alignment.Horizontal);
+        Assert.Equal("#,##0.00", ws.Cell(8, 3).Style.NumberFormat.Format);
+        Assert.Equal("TB-CNC-01", ws.Cell(8, 1).GetString());
+    }
 }

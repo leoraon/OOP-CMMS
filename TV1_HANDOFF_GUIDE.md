@@ -1,37 +1,103 @@
-# HƯỚNG DẪN BÀN GIAO & GHÉP NỐI TẦNG DÙNG CHUNG CHO THÀNH VIÊN 1 (`leoraon`)
+<!-- markdownlint-disable MD013 -->
 
-Tài liệu này giúp **TV1 (Quản lý Thiết bị, Yêu cầu Báo hỏng, Kho Phụ tùng & Báo cáo BC2/BC6/BC7)** đồng bộ nhanh vào khung OOP + Clean Architecture mới từ nhánh `feature/shared-oop-foundation` mà **TV2 không hề chạm vào các tệp sở hữu của TV1**.
+# HƯỚNG DẪN BÀN GIAO &amp; GHÉP NỐI TẦNG DÙNG CHUNG CHO THÀNH VIÊN 1 (`leoraon`)
 
----
-
-## 1. Cấu trúc mới đã sẵn sàng ở Nhánh Dùng chung (`feature/shared-oop-foundation`)
-1. **Bảo mật cấu hình (`appsettings.json`):**
-   - `CMMS.Backend/appsettings.json` đã được gỡ khỏi Git tracking (`git rm --cached`) và đưa vào `.gitignore`.
-   - Khi clone mới ở máy khác, copy `CMMS.Backend/appsettings.Example.json` -> `CMMS.Backend/appsettings.json` rồi điền chuỗi kết nối MySQL cục bộ & JWT secret.
-2. **Ngoại lệ miền thống nhất (`CMMS.Shared/Domain/Exceptions/CmmsDomainException.cs`):**
-   - `ValidationException` (`400`), `ForbiddenDomainException` (`403`), `NotFoundDomainException` (`404`), `InvalidStateTransitionException` (`409`), `ConcurrencyConflictException` (`409`), `BusinessRuleException` (`422`).
-   - Đã gắn `ExceptionHandlingMiddleware` trong `Program.cs` -> tự động bắt ngoại lệ và trả JSON chuẩn `ApiResponse.Fail(...)`.
-3. **Kế thừa & Đa hình Cross-Module LSP (`CMMS.Shared/Domain/Abstractions/`):**
-   - `CmmsDocumentBase` + `DocumentSubmissionValidator` (kiểm định mọi chứng từ của cả TV1 và TV2 đa hình không cần `is`/`as`/cast).
-4. **Cơ sở dữ liệu mở rộng chuẩn 3NF (`Database/`):**
-   - `DANH_MUC_MA_LOI` thêm `NhomThietBiId`, `PhanHeKyThuat`, `NguonGocMaLoi`, `MucUuTienMacDinhId`, `HuongDanXuLyNhanh`, `BienPhapPhongNguaChuan`, `TrangThaiDuyet` (`ChoDuyet|DaDuyet|NgungApDung`), `NguoiDeXuatId`, `NguoiDuyetId`, `NgayCapNhat`.
-   - `BAO_CAO_SU_CO` thêm `LaBaiHocTieuBieu` (ánh xạ bằng EF Shadow Property để không sửa `BAO_CAO_SU_CO.cs` của TV1).
-   - `LENH_BAO_TRI` & `PHU_TUNG` thêm `RowVersion` (`IsConcurrencyToken` + tự động tăng trong `CmmsDbContext.SaveChangesAsync`).
-   - Nếu MySQL đã chạy từ trước, chạy `Database/migrate-web-audit.sql` (Phần 2 idempotent).
-5. **Ports & Domain Event Bus (`Services/Contracts/Ports.cs` & `Services/Events/`):**
-   - Hiện tại TV2 đã cài tạm `EfKhoInventoryPort` & `EfEquipmentPort` trong `Repositories/Adapters/EfCrossModulePorts.cs` để `develop` biên dịch & chạy test ngay 100%.
+Tài liệu này giúp **TV1** (Quản lý Thiết bị, Yêu cầu Báo hỏng, Kho Phụ tùng
+&amp; Báo cáo BC2/BC3/BC6/BC7) hoàn thiện và tự commit phần sở hữu của mình
+trên nhánh `develop` / `feature/tv1-*` đúng theo **Checklist BTL HTTTQL v2026**
+(Khóa 1–5, hạn chót **23h59 Chủ Nhật 27/12/2026**), trong khi **TV2 không ghi đè
+các tệp nghiệp vụ thuộc quyền TV1**.
 
 ---
 
-## 2. Những việc TV1 cần làm trên các nhánh `feature/tv1-*`
-1. **Rich Domain Entities của TV1 (`feature/tv1-equipment`, `feature/tv1-incident`, `feature/tv1-inventory`):**
-   - Kế thừa `CmmsDocumentBase` cho `YEU_CAU_BAO_TRI` và `PHIEU_DU_TRU_XUAT_DUNG`, ghi đè `ValidateBeforeSubmit()` và `GetAuditLabel()`.
-   - Chuyển `SoLuongTonHienCo`, `SoLuongDangDuTru` của `PHU_TUNG` sang `private set`, bổ sung các phương thức domain `Reserve(decimal qty)`, `Consume(decimal reservedQty, decimal actualQty)`, `ReleaseReservation(decimal qty)` kèm kiểm tra âm kho ném `BusinessRuleException`.
-2. **Tách DAL khỏi Service TV1 (`ThietBiService`, `KhoService`, `YeuCauService`, `DanhMucService`, `BaoCaoService.PartB`):**
-   - Tạo `ITV1Repositories` trong `Repositories/` để 0 còn `using Microsoft.EntityFrameworkCore;` trong Service TV1.
-   - Bổ sung tìm kiếm ngôn ngữ tự nhiên `TextSearchHelper.ScoreNatural(...)` trong `ThietBiService`, `KhoService`, và lọc `TrangThaiDuyet == "DaDuyet"` mặc định trong `DanhMucService.GetMaLoiAsync`.
-3. **Nối thẳng Port TV1 ↔ TV2 trong `Program.cs`:**
-   - Khi `KhoService` và `ThietBiService` sẵn sàng cài đặt `IKhoInventoryPort` & `IEquipmentPort`, đổi đăng ký DI trong `Program.cs` từ `EfKhoInventoryPort` / `EfEquipmentPort` sang Service tương ứng của TV1 (hoặc giữ Adapter tại DAL).
-   - Ở `ThietBiService.NgungSuDung`: gọi `IKEHOACH` / Domain Event hoặc phương thức `plan.Deactivate()` trên `KE_HOACH_BAO_TRI` thay vì gán trực tiếp thuộc tính.
-4. **Unit Tests TV1 (`CMMS.Backend.Tests/Unit/Tv1/`):**
-   - Viết tối thiểu `8–10` Unit Test cô lập dùng Mock/Fake Repository cho `PHU_TUNG` (tính giữ chỗ, xuất vượt dự trù, chặn xuất âm kho), `THIET_BI` (chỉ số cha–con 2 cấp, tuổi thọ máy), `YEU_CAU_BAO_TRI` (SLA quá hạn, không xóa phiếu đã tạo lệnh), `DocumentSubmissionValidator` (LSP).
+## 1. Hạ tầng dùng chung &amp; hợp đồng đã chuẩn bị sẵn cho TV1
+
+### 1.1. Bảo mật cấu hình &amp; Clean-room Run
+
+- `CMMS.Backend/appsettings.json` đã được gỡ khỏi Git tracking và đưa vào
+  `.gitignore`; `CMMS.Backend/appsettings.Example.json` đã khôi phục sạch mật khẩu
+  mẫu `YOUR_MYSQL_PASSWORD`.
+- Tập lệnh `scripts/clean-room-start.ps1` đã sẵn sàng để kiểm chứng chạy từ đầu
+  trên máy sạch.
+
+### 1.2. Ngoại lệ miền, Inheritance &amp; Cross-Module LSP (`CMMS.Shared/Domain/`)
+
+- `CMMS.Shared/Domain/Exceptions/CmmsDomainException.cs`: `ValidationException`,
+  `ForbiddenDomainException`, `NotFoundDomainException`,
+  `InvalidStateTransitionException`, `ConcurrencyConflictException`,
+  `BusinessRuleException` (tự ánh xạ thành `ApiResponse.Fail(...)` qua
+  `ExceptionHandlingMiddleware`).
+- `CMMS.Shared/Domain/Abstractions/`: `CmmsDocumentBase` và
+  `DocumentSubmissionValidator` cho phép kiểm định đa hình chứng từ TV1 và TV2
+  mà không cần `is`, `as` hay ép kiểu.
+
+### 1.3. Strategy &amp; Domain Event Contracts mới
+
+- `CMMS.Shared/Policies/IIncidentSlaPolicy.cs`: hợp đồng GoF **Strategy Pattern**
+  (`IncidentSlaContext`, `IIncidentSlaPolicy`) cùng cài đặt mặc định
+  `StandardSlaPolicy`.
+- `CMMS.Backend/Repositories/Interfaces/ITv1Repositories.cs`: hợp đồng tách DAL
+  cho TV1 gồm `IThietBiRepository`, `IYeuCauRepository`, `IKhoRepository` và
+  `ITv1ReportQueryRepository`.
+- `CMMS.Backend/Services/Events/DomainEvents.cs` &amp;
+  `Repositories/Adapters/EfCrossModulePorts.cs`: đã bổ sung sự kiện
+  `EquipmentDecommissionedEvent` và Handler TV2 tự gọi `plan.Deactivate()`
+  trên `KE_HOACH_BAO_TRI`, đồng thời đã đăng ký DI trong `Program.cs`.
+- `CMMS.Backend/Entities/CAU_HINH_MUC_UU_TIEN.cs`: đã bổ sung hàm miền `Update(...)`
+  kèm kiểm tra bất biến đầu vào.
+
+---
+
+## 2. Danh sách việc TV1 (`leoraon`) cần trực tiếp code &amp; commit
+
+### 2.1. Nâng cấp Rich Domain Entities TV1 (`1.1`, `1.2`, `1.3`)
+
+- Cho `YEU_CAU_BAO_TRI` và `PHIEU_DU_TRU_XUAT_DUNG` kế thừa `CmmsDocumentBase`,
+  ghi đè `ValidateBeforeSubmit()` và `GetAuditLabel()`, siết `private set` +
+  hàm chuyển trạng thái miền (`Approve`, `Reject`, `SubmitActualUsage`, ...).
+- Nâng cấp `THIET_BI` và `PHU_TUNG`: đưa toàn bộ thuộc tính trạng thái và tồn kho
+  (`TrangThaiVanHanh`, `SoLuongTonHienCo`, `SoLuongDangDuTru`) sang
+  `private set`; bổ sung các hàm nghiệp vụ `UpdateStatus(...)`, `Reserve(...)`,
+  `Consume(...)`, `ReleaseReservation(...)` ném `BusinessRuleException` khi tồn
+  khả dụng hoặc dự trù trở thành âm.
+- Cập nhật `YeuCauService.UpdateMucUuTienAsync` gọi
+  `entity.Update(...)` trên `CAU_HINH_MUC_UU_TIEN` để TV2 có thể khóa `private set`.
+
+### 2.2. GoF Strategy Pattern cho SLA &amp; OCP (`1.4`)
+
+- Bổ sung `CriticalMachineStopSlaPolicy : IIncidentSlaPolicy` (áp dụng khi
+  `MayDangDung == true` để rút ngắn 50% thời hạn phản hồi SLA, tối thiểu 15 phút).
+- Inject `IEnumerable<IIncidentSlaPolicy>` vào `YeuCauService` (hoặc gọi
+  `IKnowledgeBaseQueryPort.SuggestFaultCodesAsync` để gợi ý mã lỗi từ mô tả).
+- Chuẩn bị kịch bản mở rộng sống (OCP) như `SafetyHazardSlaPolicy` không cần sửa
+  `YeuCauService`.
+
+### 2.3. Tách hoàn toàn EF Core khỏi Service TV1 &amp; nối Event/Ports (`2.x`, `4.2`)
+
+- Tạo Adapter cài đặt `IThietBiRepository`, `IYeuCauRepository`, `IKhoRepository`,
+  `ITv1ReportQueryRepository` trong `Repositories/Implementations/`.
+- Loại bỏ `CmmsDbContext` và `using Microsoft.EntityFrameworkCore;` khỏi
+  `ThietBiService.cs`, `YeuCauService.cs`, `KhoService.cs`, `DanhMucService.cs`,
+  `DashboardService.PartB.cs` và `BaoCaoService.PartB.cs`.
+- Trong `ThietBiService`, khi chuyển máy sang `NgungSuDung`, bỏ hàm
+  `StopActivePlansForDeviceAsync` sửa trực tiếp `KE_HOACH_BAO_TRI` và thay bằng
+  `await _eventBus.PublishAsync(new EquipmentDecommissionedEvent(...))`.
+- Trong `DanhMucService.GetMaLoiAsync`, mặc định lọc
+  `TrangThaiDuyet == CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet` (chỉ trả bản
+  chính thức cho màn hình tác nghiệp).
+
+### 2.4. Bộ Unit Test cô lập TV1 (`4.6`, `5.1` — `[Trait("Category", "Unit")]`)
+
+Tạo `CMMS.Backend.Tests/Unit/Tv1/Tv1CoreUnitTests.cs` (tối thiểu **12 test**
+chạy thuần bộ nhớ bằng Fake/Mock Repository, **không chạm CSDL thật**), bao gồm:
+
+- **Tối thiểu 2 test giả lập Port TV2:** mock `IWorkOrderPort` và
+  `IKnowledgeBaseQueryPort` khi tạo phiếu kho / gợi ý mã lỗi trên yêu cầu sự cố.
+- `PHU_TUNG`: giữ chỗ (`Reserve`), xuất vượt dự trù, chặn xuất gây tồn âm, nhả
+  giữ chỗ khi hủy phiếu.
+- `THIET_BI`: cấu trúc cha–con tối đa 2 cấp, chặn xóa thiết bị đã có lịch sử,
+  phát `EquipmentDecommissionedEvent` khi ngừng sử dụng.
+- `YEU_CAU_BAO_TRI` &amp; `IIncidentSlaPolicy`: kiểm tra quá hạn SLA, chiến lược
+  `CriticalMachineStopSlaPolicy` vs `StandardSlaPolicy`, khóa xóa phiếu đã gắn lệnh.
+- Cross-Module LSP với `DocumentSubmissionValidator` cùng chứng từ `YEU_CAU_BAO_TRI`
+  và `PHIEU_DU_TRU_XUAT_DUNG`.

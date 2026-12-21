@@ -163,6 +163,7 @@ builder.Services.AddScoped<IEquipmentPort, EfEquipmentPort>();
 builder.Services.AddScoped<IDomainEventHandler<WorkOrderStartedEvent>, WorkOrderLifecycleCrossModuleHandler>();
 builder.Services.AddScoped<IDomainEventHandler<WorkOrderClosedEvent>, WorkOrderLifecycleCrossModuleHandler>();
 builder.Services.AddScoped<IDomainEventHandler<WorkOrderCancelledEvent>, WorkOrderLifecycleCrossModuleHandler>();
+builder.Services.AddScoped<IDomainEventHandler<EquipmentDecommissionedEvent>, WorkOrderLifecycleCrossModuleHandler>();
 builder.Services.AddTv2Architecture();
 
 // --- SERVICES TV A ---

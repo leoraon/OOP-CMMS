@@ -32,16 +32,14 @@ CMMS/
 │   ├── Services/                           # Nghiệp vụ theo BFD 6 phân hệ
 │   ├── Helpers/ & Security/                # ClientNetworkHelper, AutoAuditMiddleware, AuditLogHelper, FileStorageHelper
 │   ├── Entities/                           # EF Core DbContext & 27 bảng 3NF (NHAT_KY_HE_THONG có DiaChiIP, NguonTruyCap)
-│   └── wwwroot/                            # Web SPA + Tài nguyên media đồng bộ 131 file seed
-│       ├── index.html                      # Entrypoint Web Portal + App Shell
-│       ├── css/styles.css                  # Responsive UI + Dark/Light + Modal <dialog>
-│       ├── js/
-│       │   ├── api.js                      # Fetch wrapper + Bearer JWT + X-CMMS-Network-Source
-│       │   ├── site-config.js              # Site identity + thông tin kênh LAN / Internet
-│       │   ├── app.js                      # Hash router + Public/Auth guard + RBAC menu
-│       │   └── modules/                    # public, auth, system, catalog, equipment, maintenance, inventory, reports
-│       ├── anh-may/, tai-lieu/             # Ảnh & PDF công khai (giữ nguyên toàn bộ file seed)
-│       ├── anh-su-co/, bieu-mau/, uploads/ # Tài nguyên nội bộ (chặn truy cập ẩn danh trả HTTP 401)
+│   └── wwwroot/                            # Web SPA build sẵn + Tài nguyên media đồng bộ 131 file seed
+│       ├── index.html                      # Entrypoint React/Vite Web Portal + App Shell
+│       ├── assets/                         # Bundle JS/CSS đã biên dịch từ CMMS.Frontend/
+│       └── anh-may/, tai-lieu/             # Ảnh & PDF công khai (giữ nguyên toàn bộ file seed)
+│       └── anh-su-co/, bieu-mau/, uploads/ # Tài nguyên nội bộ (chặn truy cập ẩn danh trả HTTP 401)
+├── CMMS.Frontend/                          # React + TypeScript + Ant Design + Vite SPA
+├── scripts/
+│   └── clean-room-start.ps1                # Kịch bản kiểm chứng cài đặt sạch từ đầu + /health check
 ├── CMMS.Backend.Tests/                     # xUnit unit + WebApplicationFactory integration tests
 └── Database/
     ├── create-database.sql                 # DDL chuẩn MySQL 8.0+ (27 bảng 3NF, 6 phân hệ Web)
@@ -55,10 +53,14 @@ CMMS/
 
 ## 3. Khởi tạo CSDL & Chạy thử nghiệm
 
-### Bước 1: Chuẩn bị MySQL 8.0+
+### Bước 1: Chuẩn bị cấu hình & MySQL 8.0+
+- Sao chép `CMMS.Backend/appsettings.Example.json` thành `CMMS.Backend/appsettings.json` rồi điền mật khẩu MySQL và `JwtSettings:SecretKey` (tệp `appsettings.json` đã đưa vào `.gitignore`).
 - Tạo mới hoàn toàn: chạy `Database/create-database.sql` sau đó chạy `Database/seed_data.sql`.
 - Nâng cấp từ phiên bản CSDL cũ đã có dữ liệu: chạy bổ sung `Database/migrate-web-audit.sql` (an toàn khi chạy lại nhiều lần).
-- Kiểm tra chuỗi kết nối trong `CMMS.Backend/appsettings.json` (`ConnectionStrings:DefaultConnection`).
+- Kiểm chứng cài sạch một lệnh từ gốc repo:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/clean-room-start.ps1
+```
 
 ### Bước 2: Chạy Backend + Web SPA trên mạng LAN nhà máy
 ```powershell

@@ -42,6 +42,12 @@ public partial class BaoCaoService : IBaoCaoService
         TimeProvider? timeProvider = null)
         : this(db, exporters, new EfDashboardQueryRepository(db), timeProvider) { }
 
+    internal BaoCaoService(
+        IEnumerable<IReportExporter> exporters,
+        IDashboardQueryRepository queryRepo,
+        TimeProvider? timeProvider = null)
+        : this(null!, exporters, queryRepo, timeProvider) { }
+
     public async Task<ApiResponse<Bc1TongHopDto>> GetBc1TongHopAsync(ReportFilterReq filter)
     {
         if (!TryNormalizeRange(filter, out var start, out var end, out var rangeErr))
@@ -172,14 +178,14 @@ public partial class BaoCaoService : IBaoCaoService
                 var bc1 = r1.Data;
                 title = "BÁO CÁO TỔNG HỢP HOẠT ĐỘNG BẢO TRÌ (BC1)";
                 headers = ["Chỉ tiêu thống kê", "Giá trị"];
-                rows.Add(["Tỷ lệ PM hoàn thành đúng hạn (%)", $"{bc1.TyLePmDungHanPhanTram}% ({bc1.SoKeHoachPmDungHan}/{bc1.SoKeHoachPmDungHan + bc1.SoKeHoachPmTreHan})"]);
-                rows.Add(["Tổng giờ công kỹ thuật viên", $"{bc1.TongGioCongKtv:N2} giờ"]);
-                rows.Add(["Tổng thời gian dừng máy do sự cố", $"{bc1.TongGioDungMaySuCo:N2} giờ"]);
-                rows.Add(["Tổng số lượng phụ tùng đã xuất dùng", $"{bc1.TongSoLuongPhuTungXuat:N2}"]);
-                foreach (var x in bc1.ThietBiTheoTrangThai) rows.Add([$"Thiết bị [{FormatTrangThaiThietBi(x.TrangThai)}]", x.SoLuong.ToString()]);
-                foreach (var x in bc1.YeuCauTheoTrangThai) rows.Add([$"Yêu cầu báo hỏng [{FormatTrangThaiYeuCau(x.TrangThai)}]", x.SoLuong.ToString()]);
-                foreach (var x in bc1.LenhTheoLoai) rows.Add([$"Lệnh theo loại [{FormatLoaiLenh(x.TrangThai)}]", x.SoLuong.ToString()]);
-                foreach (var x in bc1.LenhTheoTrangThai) rows.Add([$"Lệnh theo trạng thái [{FormatTrangThaiLenh(x.TrangThai)}]", x.SoLuong.ToString()]);
+                rows.Add(["Tỷ lệ PM hoàn thành đúng hạn (%)", $"{bc1.TyLePmDungHanPhanTram:0.0}% ({ReportFormatHelper.FormatInt(bc1.SoKeHoachPmDungHan)}/{ReportFormatHelper.FormatInt(bc1.SoKeHoachPmDungHan + bc1.SoKeHoachPmTreHan)})"]);
+                rows.Add(["Tổng giờ công kỹ thuật viên", $"{ReportFormatHelper.FormatDecimal(bc1.TongGioCongKtv)} giờ"]);
+                rows.Add(["Tổng thời gian dừng máy do sự cố", $"{ReportFormatHelper.FormatDouble(bc1.TongGioDungMaySuCo)} giờ"]);
+                rows.Add(["Tổng số lượng phụ tùng đã xuất dùng", ReportFormatHelper.FormatDecimal(bc1.TongSoLuongPhuTungXuat)]);
+                foreach (var x in bc1.ThietBiTheoTrangThai) rows.Add([$"Thiết bị [{FormatTrangThaiThietBi(x.TrangThai)}]", ReportFormatHelper.FormatInt(x.SoLuong)]);
+                foreach (var x in bc1.YeuCauTheoTrangThai) rows.Add([$"Yêu cầu báo hỏng [{FormatTrangThaiYeuCau(x.TrangThai)}]", ReportFormatHelper.FormatInt(x.SoLuong)]);
+                foreach (var x in bc1.LenhTheoLoai) rows.Add([$"Lệnh theo loại [{FormatLoaiLenh(x.TrangThai)}]", ReportFormatHelper.FormatInt(x.SoLuong)]);
+                foreach (var x in bc1.LenhTheoTrangThai) rows.Add([$"Lệnh theo trạng thái [{FormatTrangThaiLenh(x.TrangThai)}]", ReportFormatHelper.FormatInt(x.SoLuong)]);
                 break;
 
             case "BC2":
@@ -188,7 +194,7 @@ public partial class BaoCaoService : IBaoCaoService
                 var bc2 = r2.Data;
                 title = "BÁO CÁO DANH SÁCH VÀ TÌNH TRẠNG THIẾT BỊ (BC2)";
                 headers = ["Mã TB", "Tên thiết bị", "Nhóm", "Vị trí", "Bộ phận QL", "Tuổi (ngày)", "Trạng thái"];
-                rows = bc2.Select(x => new List<string> { x.ThietBiId, x.TenThietBi, x.TenNhomThietBi, x.TenViTriLapDat, x.TenBoPhanQuanLy, x.TuoiThoNgay.ToString(), FormatTrangThaiThietBi(x.TrangThaiVanHanh) }).ToList();
+                rows = bc2.Select(x => new List<string> { x.ThietBiId, x.TenThietBi, x.TenNhomThietBi, x.TenViTriLapDat, x.TenBoPhanQuanLy, ReportFormatHelper.FormatInt(x.TuoiThoNgay), FormatTrangThaiThietBi(x.TrangThaiVanHanh) }).ToList();
                 break;
 
             case "BC3":
@@ -206,7 +212,7 @@ public partial class BaoCaoService : IBaoCaoService
                 var bc4 = r4.Data;
                 title = "BÁO CÁO TẦN SUẤT SỰ CỐ THEO MÃ LỖI (BC4)";
                 headers = ["Mã lỗi", "Loại sự cố", "Số lần", "Tổng giờ dừng máy", "Nguyên nhân gốc tiêu biểu"];
-                rows = bc4.Select(x => new List<string> { x.MaLoiId, x.TenLoaiSuCo, x.SoLanXayRa.ToString(), $"{x.TongGioDungMay:N2}", string.Join(" | ", x.DanhSachNguyenNhanGoc.Take(2)) }).ToList();
+                rows = bc4.Select(x => new List<string> { x.MaLoiId, x.TenLoaiSuCo, ReportFormatHelper.FormatInt(x.SoLanXayRa), ReportFormatHelper.FormatDouble(x.TongGioDungMay), string.Join(" | ", x.DanhSachNguyenNhanGoc.Take(2)) }).ToList();
                 break;
 
             case "BC5":
@@ -215,9 +221,9 @@ public partial class BaoCaoService : IBaoCaoService
                 var bc5 = r5.Data;
                 title = "BÁO CÁO KHỐI LƯỢNG CÔNG VIỆC VÀ GIỜ CÔNG KTV (BC5)";
                 headers = ["Mã NV", "Họ tên KTV", "Đơn vị", "Số lệnh / lượt tham gia", "Tổng giờ công"];
-                rows = bc5.TheoKyThuatVien.Select(x => new List<string> { x.NhanVienId, x.HoTen, x.TenDonVi, x.SoLenhThamGia.ToString(), $"{x.TongGioCong:N2}" }).ToList();
+                rows = bc5.TheoKyThuatVien.Select(x => new List<string> { x.NhanVienId, x.HoTen, x.TenDonVi, ReportFormatHelper.FormatInt(x.SoLenhThamGia), ReportFormatHelper.FormatDecimal(x.TongGioCong) }).ToList();
                 foreach (var bp in bc5.TheoBoPhan)
-                    rows.Add(["[TỔNG BỘ PHẬN]", bp.DonViId, bp.TenDonVi, bp.SoLuotThamGia.ToString(), $"{bp.TongGioCong:N2}"]);
+                    rows.Add(["[TỔNG BỘ PHẬN]", bp.DonViId, bp.TenDonVi, ReportFormatHelper.FormatInt(bp.SoLuotThamGia), ReportFormatHelper.FormatDecimal(bp.TongGioCong)]);
                 break;
 
             case "BC6":
@@ -226,7 +232,7 @@ public partial class BaoCaoService : IBaoCaoService
                 var bc6 = r6.Data;
                 title = "BÁO CÁO TỒN KHO VÀ PHỤ TÙNG DƯỚI MỨC TỐI THIỂU (BC6)";
                 headers = ["Mã PT", "Tên phụ tùng", "ĐVT", "Tồn hiện có", "Đang dự trù", "Khả dụng", "Tối thiểu", "Cảnh báo"];
-                rows = bc6.Select(x => new List<string> { x.PhuTungId, x.TenPhuTung, x.DonViTinh, $"{x.SoLuongTonHienCo:N2}", $"{x.SoLuongDangDuTru:N2}", $"{x.TonKhoKhaDung:N2}", $"{x.MucTonToiThieu:N2}", x.IsDuoiMucToiThieu ? "DƯỚI TỐI THIỂU" : "Đủ" }).ToList();
+                rows = bc6.Select(x => new List<string> { x.PhuTungId, x.TenPhuTung, x.DonViTinh, ReportFormatHelper.FormatDecimal(x.SoLuongTonHienCo), ReportFormatHelper.FormatDecimal(x.SoLuongDangDuTru), ReportFormatHelper.FormatDecimal(x.TonKhoKhaDung), ReportFormatHelper.FormatDecimal(x.MucTonToiThieu), x.IsDuoiMucToiThieu ? "DƯỚI TỐI THIỂU" : "Đủ" }).ToList();
                 break;
 
             case "BC7":
@@ -237,12 +243,12 @@ public partial class BaoCaoService : IBaoCaoService
                 if (bc7.DoiChieuDuTruThucDung.Count > 0)
                 {
                     headers = ["Phiếu xuất", "Lệnh BT", "Mã PT", "Tên phụ tùng", "KTV khai báo", "Dự trù", "Thực dùng", "Chênh lệch", "Giải trình"];
-                    rows = bc7.DoiChieuDuTruThucDung.Select(x => new List<string> { x.PhieuXuatId, x.LenhBaoTriId, x.PhuTungId, x.TenPhuTung, x.TenNguoiKhaiBao ?? "-", $"{x.SoLuongDuTru:N2}", $"{x.SoLuongThucDung:N2}", $"{x.ChenhLech:+0.##;-0.##;0}", x.GhiChuGiaiTrinh ?? "" }).ToList();
+                    rows = bc7.DoiChieuDuTruThucDung.Select(x => new List<string> { x.PhieuXuatId, x.LenhBaoTriId, x.PhuTungId, x.TenPhuTung, x.TenNguoiKhaiBao ?? "-", ReportFormatHelper.FormatDecimal(x.SoLuongDuTru), ReportFormatHelper.FormatDecimal(x.SoLuongThucDung), ReportFormatHelper.FormatSignedDelta(x.ChenhLech), x.GhiChuGiaiTrinh ?? "" }).ToList();
                 }
                 else
                 {
                     headers = ["Mã PT", "Tên phụ tùng", "ĐVT", "Tổng bổ sung", "Tổng xuất dùng", "Tồn cuối kỳ"];
-                    rows = bc7.BienDongTheoPhuTung.Select(x => new List<string> { x.PhuTungId, x.TenPhuTung, x.DonViTinh, $"{x.TongBoSung:N2}", $"{x.TongXuatDung:N2}", $"{x.TonCuoiKyHienCo:N2}" }).ToList();
+                    rows = bc7.BienDongTheoPhuTung.Select(x => new List<string> { x.PhuTungId, x.TenPhuTung, x.DonViTinh, ReportFormatHelper.FormatDecimal(x.TongBoSung), ReportFormatHelper.FormatDecimal(x.TongXuatDung), ReportFormatHelper.FormatDecimal(x.TonCuoiKyHienCo) }).ToList();
                 }
                 break;
 

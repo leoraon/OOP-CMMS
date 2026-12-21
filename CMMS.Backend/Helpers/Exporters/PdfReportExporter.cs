@@ -70,7 +70,11 @@ public class PdfReportExporter : IReportExporter
                             for (int i = 0; i < colCount; i++)
                             {
                                 var val = i < row.Count ? row[i] : string.Empty;
-                                table.Cell().Background(bg).Border(0.5f).BorderColor("#CBD5E1").Padding(4).Text(val);
+                                var cell = table.Cell().Background(bg).Border(0.5f).BorderColor("#CBD5E1").Padding(4);
+                                if (ReportFormatHelper.TryParseFormattedNumericCell(val, out _, out _))
+                                    cell.AlignRight().Text(val);
+                                else
+                                    cell.Text(val);
                             }
                         }
                     });

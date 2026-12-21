@@ -318,3 +318,28 @@ internal sealed class FakeKeHoachRepository : IKeHoachRepository
     public Task AddWorkOrdersAsync(IEnumerable<LENH_BAO_TRI> orders) { AddedWorkOrders.AddRange(orders); return Task.CompletedTask; }
     public void RemovePlan(KE_HOACH_BAO_TRI plan) => Plans.Remove(plan.KeHoachId);
 }
+
+internal sealed class FakeDashboardQueryRepository : IDashboardQueryRepository
+{
+    public List<THIET_BI> Equipments { get; set; } = [];
+    public List<LENH_BAO_TRI> WorkOrders { get; set; } = [];
+    public List<YEU_CAU_BAO_TRI> PendingRequests { get; set; } = [];
+    public List<KE_HOACH_BAO_TRI> ActivePlans { get; set; } = [];
+    public List<PHU_TUNG> Parts { get; set; } = [];
+    public List<BAO_CAO_SU_CO> DowntimeReports { get; set; } = [];
+    public decimal ConfirmedPartUsageTotal { get; set; }
+
+    public Task<List<THIET_BI>> GetAllEquipmentsWithRelationsAsync() => Task.FromResult(Equipments);
+    public Task<List<LENH_BAO_TRI>> GetAllWorkOrdersInRangeOrOpenAsync(DateTime monthStart) => Task.FromResult(WorkOrders);
+    public Task<List<YEU_CAU_BAO_TRI>> GetPendingRequestsWithDetailsAsync() => Task.FromResult(PendingRequests);
+    public Task<List<KE_HOACH_BAO_TRI>> GetActivePlansWithDetailsAsync() => Task.FromResult(ActivePlans);
+    public Task<List<PHU_TUNG>> GetAllPartsAsync() => Task.FromResult(Parts);
+    public Task<List<BAO_CAO_SU_CO>> GetStoppedDowntimeReportsAsync(DateTime start, DateTime end) => Task.FromResult(DowntimeReports);
+    public Task<List<string>> GetEquipmentStatusesAsync() => Task.FromResult(Equipments.Select(e => e.TrangThaiVanHanh).ToList());
+    public Task<List<string>> GetRequestStatusesInRangeAsync(DateTime start, DateTime end) => Task.FromResult(PendingRequests.Select(r => r.TrangThaiYeuCau).ToList());
+    public Task<List<LENH_BAO_TRI>> GetWorkOrdersInRangeAsync(DateTime start, DateTime end) => Task.FromResult(WorkOrders);
+    public Task<List<(string Id, decimal ActualHours, string? UnitId, string? UnitName, string? EmpName)>> GetCompletedAssignmentsInRangeAsync(DateTime start, DateTime end) => Task.FromResult(new List<(string, decimal, string?, string?, string?)>());
+    public Task<decimal> GetConfirmedPartUsageTotalInRangeAsync(DateTime start, DateTime end) => Task.FromResult(ConfirmedPartUsageTotal);
+    public Task<List<KE_HOACH_BAO_TRI>> GetAllPlansWithEquipmentAndOrdersAsync() => Task.FromResult(ActivePlans);
+    public Task<List<BAO_CAO_SU_CO>> GetIncidentReportsInRangeWithFaultAndWoAsync(DateTime start, DateTime end) => Task.FromResult(DowntimeReports);
+}

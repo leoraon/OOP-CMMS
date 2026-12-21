@@ -55,3 +55,15 @@ public sealed record FaultCodeProposedEvent(
 {
     public Guid EventId { get; } = Guid.NewGuid();
 }
+
+/// <summary>
+/// Sự kiện miền phát sinh khi TV1 chuyển thiết bị sang trạng thái NgungSuDung,
+/// để TV2 tự động ngừng áp dụng các kế hoạch bảo trì định kỳ đang hoạt động của thiết bị đó.
+/// </summary>
+public sealed record EquipmentDecommissionedEvent(
+    string ThietBiId,
+    string? ActorNhanVienId,
+    DateTime OccurredOn) : IDomainEvent
+{
+    public Guid EventId { get; } = Guid.NewGuid();
+}

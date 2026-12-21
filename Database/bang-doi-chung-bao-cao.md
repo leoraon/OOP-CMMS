@@ -64,5 +64,6 @@ Tài liệu phục vụ kiểm toán hộp trắng và đối chiếu tính chí
 ---
 
 ## 6. Đối chứng Cơ sở Học liệu Sự cố (`Knowledge Base` — QT-11)
-- **Tổng số bài học hợp lệ từ lệnh `DaDong` (`TrangThaiLenh == 'DaDong'`):** `88` hồ sơ (100% `BAO_CAO_SU_CO` trong seed đều thuộc các lệnh `CM` đã nghiệm thu đóng lệnh).
-- **Số ca được đánh dấu Bài học tiêu biểu (`LaBaiHocTieuBieu = 1`):** `8` ca (`BaoCaoSuCoId`: `1`, `2`, `4`, `5`, `11`, `12`, `14`, `18`).
+- **Tổng số hồ sơ báo cáo sự cố từ lệnh đã đóng (`TrangThaiLenh == 'DaDong'`):** `88` hồ sơ (100% `BAO_CAO_SU_CO` trong seed đều thuộc các lệnh `CM` đã nghiệm thu đóng lệnh).
+- **Số bài học kinh nghiệm đã được Quản lý phê duyệt vào Kho Tri thức (`LaBaiHocTieuBieu = 1`):** `8` ca (`BaoCaoSuCoId`: `1`, `2`, `4`, `5`, `11`, `12`, `14`, `18`).
+- **Số hồ sơ lệnh đã đóng đang chờ Quản lý rà soát / biên tập (`LaBaiHocTieuBieu = 0`):** `80` hồ sơ (`88 - 8 = 80`), áp dụng quy trình tuyển chọn thủ công theo QT-11 thay vì đưa tự động toàn bộ lệnh đóng vào kho tri thức.

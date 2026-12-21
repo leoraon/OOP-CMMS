@@ -1436,7 +1436,7 @@ export const ReportsView: React.FC = () => {
                   render: (days: number) => (
                     <Tooltip title={`${(days / 365).toFixed(1)} năm vận hành`}>
                       <Tag color="geekblue" style={{ fontWeight: 600 }}>
-                        {days.toLocaleString()} ngày
+                        {days.toLocaleString('vi-VN')} ngày
                       </Tag>
                     </Tooltip>
                   ),
