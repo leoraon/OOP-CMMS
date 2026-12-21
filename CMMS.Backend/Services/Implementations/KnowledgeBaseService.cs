@@ -77,19 +77,45 @@ public sealed class KnowledgeBaseService(
         return res.Data?.Take(5).ToList() ?? [];
     }
 
-    public async Task<ApiResponse<FaultCodeDetailDto>> ProposeFaultCodeAsync(
+    public Task<ApiResponse<FaultCodeDetailDto>> CreateApprovedFaultCodeAsync(
         FaultCodeProposeReq req,
         string actorNhanVienId,
         int actorTaiKhoanId)
+        => CreateFaultCodeInternalAsync(req, actorNhanVienId, actorTaiKhoanId, directApprove: true);
+
+    public Task<ApiResponse<FaultCodeDetailDto>> ProposeFaultCodeAsync(
+        FaultCodeProposeReq req,
+        string actorNhanVienId,
+        int actorTaiKhoanId)
+        => CreateFaultCodeInternalAsync(req, actorNhanVienId, actorTaiKhoanId, directApprove: false);
+
+    private async Task<ApiResponse<FaultCodeDetailDto>> CreateFaultCodeInternalAsync(
+        FaultCodeProposeReq req,
+        string actorNhanVienId,
+        int actorTaiKhoanId,
+        bool directApprove)
     {
         if (string.IsNullOrWhiteSpace(req.TenLoaiSuCo) || string.IsNullOrWhiteSpace(req.MoTaDauHieu))
             return ApiResponse<FaultCodeDetailDto>.Fail("Bắt buộc nhập tên loại sự cố và mô tả dấu hiệu nhận biết.");
 
-        var code = string.IsNullOrWhiteSpace(req.MaLoiId)
-            ? BuildStandardFaultCode(req.TenLoaiSuCo)
-            : req.MaLoiId.Trim().ToUpperInvariant();
+        var tenSuCo = req.TenLoaiSuCo.Trim();
+        var moTa = req.MoTaDauHieu.Trim();
+        if (tenSuCo.Length > 100)
+            return ApiResponse<FaultCodeDetailDto>.Fail("Tên loại sự cố tối đa 100 ký tự.");
+        if (moTa.Length > 255)
+            return ApiResponse<FaultCodeDetailDto>.Fail("Mô tả dấu hiệu tối đa 255 ký tự.");
 
-        if (code.Length > 20) code = code[..20].TrimEnd('-');
+        string code;
+        if (string.IsNullOrWhiteSpace(req.MaLoiId))
+        {
+            code = BuildStandardFaultCode(tenSuCo);
+        }
+        else
+        {
+            code = req.MaLoiId.Trim().ToUpperInvariant();
+            if (code.Length > 20)
+                return ApiResponse<FaultCodeDetailDto>.Fail("Mã lỗi chuẩn hóa tối đa 20 ký tự.");
+        }
 
         if (await repo.FaultCodeExistsAsync(code))
             return ApiResponse<FaultCodeDetailDto>.Fail($"Mã lỗi '{code}' đã tồn tại trong danh mục.");
@@ -101,25 +127,55 @@ public sealed class KnowledgeBaseService(
             return ApiResponse<FaultCodeDetailDto>.Fail($"Mức ưu tiên '{req.MucUuTienMacDinhId}' không tồn tại.");
 
         var phanHe = NormalizePhanHe(req.PhanHeKyThuat);
-        var nguonGoc = NormalizeNguonGoc(req.NguonGocMaLoi, CmmsConstants.NguonGocMaLoi.ThucTeXuong);
+        var defaultOrigin = directApprove
+            ? CmmsConstants.NguonGocMaLoi.ManualNsx
+            : CmmsConstants.NguonGocMaLoi.ThucTeXuong;
+        var nguonGoc = NormalizeNguonGoc(req.NguonGocMaLoi, defaultOrigin);
         var now = LocalNow;
 
-        var entity = DANH_MUC_MA_LOI.ProposeByTechnician(
-            code,
-            req.TenLoaiSuCo,
-            req.MoTaDauHieu,
-            req.NhomThietBiId,
-            phanHe,
-            nguonGoc,
-            req.MucUuTienMacDinhId,
-            req.HuongDanXuLyNhanh,
-            req.BienPhapPhongNguaChuan,
-            actorNhanVienId,
-            now);
+        var entity = directApprove
+            ? DANH_MUC_MA_LOI.CreateApproved(
+                code,
+                tenSuCo,
+                moTa,
+                req.NhomThietBiId,
+                phanHe,
+                nguonGoc,
+                req.MucUuTienMacDinhId,
+                req.HuongDanXuLyNhanh,
+                req.BienPhapPhongNguaChuan,
+                actorNhanVienId,
+                now)
+            : DANH_MUC_MA_LOI.ProposeByTechnician(
+                code,
+                tenSuCo,
+                moTa,
+                req.NhomThietBiId,
+                phanHe,
+                nguonGoc,
+                req.MucUuTienMacDinhId,
+                req.HuongDanXuLyNhanh,
+                req.BienPhapPhongNguaChuan,
+                actorNhanVienId,
+                now);
 
         var auditLabel = documentValidator.ValidateAndBuildAuditLabel(entity);
         await repo.AddFaultCodeAsync(entity);
         await uow.SaveChangesAsync();
+
+        if (directApprove)
+        {
+            await audit.WriteAsync(
+                actorTaiKhoanId > 0 ? actorTaiKhoanId : null,
+                CmmsConstants.LoaiThaoTacLog.PheDuyetMaLoi,
+                entity.MaLoiId,
+                $"Tạo & phê duyệt chuẩn hóa mã lỗi {auditLabel}.");
+
+            var savedApproved = await repo.GetFaultCodeDetailedAsync(entity.MaLoiId) ?? entity;
+            return ApiResponse<FaultCodeDetailDto>.Ok(
+                MapFaultDto(savedApproved, 0, []),
+                "Đã thêm và áp dụng chính thức mã lỗi chuẩn hóa mới.");
+        }
 
         await eventBus.PublishAsync(new FaultCodeProposedEvent(entity.MaLoiId, entity.TenLoaiSuCo, actorNhanVienId, now));
         await audit.WriteAsync(
@@ -144,12 +200,18 @@ public sealed class KnowledgeBaseService(
         if (entity is null)
             return ApiResponse<FaultCodeDetailDto>.Fail($"Không tìm thấy mã lỗi '{maLoiId}'.");
 
+        if (req.TenLoaiSuCo is not null && req.TenLoaiSuCo.Trim().Length > 100)
+            return ApiResponse<FaultCodeDetailDto>.Fail("Tên loại sự cố tối đa 100 ký tự.");
+        if (req.MoTaDauHieu is not null && req.MoTaDauHieu.Trim().Length > 255)
+            return ApiResponse<FaultCodeDetailDto>.Fail("Mô tả dấu hiệu tối đa 255 ký tự.");
+
         if (!string.IsNullOrWhiteSpace(req.NhomThietBiId) && !await repo.EquipmentGroupExistsAsync(req.NhomThietBiId.Trim()))
             return ApiResponse<FaultCodeDetailDto>.Fail($"Nhóm thiết bị '{req.NhomThietBiId}' không tồn tại.");
 
-        if (req.MucUuTienMacDinhId.HasValue && !await repo.PriorityExistsAsync(req.MucUuTienMacDinhId.Value))
+        if (req.MucUuTienMacDinhId is > 0 && !await repo.PriorityExistsAsync(req.MucUuTienMacDinhId.Value))
             return ApiResponse<FaultCodeDetailDto>.Fail($"Mức ưu tiên '{req.MucUuTienMacDinhId}' không tồn tại.");
 
+        var priorStatus = entity.TrangThaiDuyet;
         var now = LocalNow;
         if (req.PheDuyet)
         {
@@ -173,18 +235,27 @@ public sealed class KnowledgeBaseService(
         var auditLabel = documentValidator.ValidateAndBuildAuditLabel(entity);
         await uow.SaveChangesAsync();
 
+        var actionDesc = req.PheDuyet
+            ? (priorStatus == CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet
+                ? $"Cập nhật chuẩn hóa mã lỗi {auditLabel}."
+                : $"Phê duyệt chuẩn hóa mã lỗi {auditLabel}.")
+            : $"Ngừng áp dụng mã lỗi {auditLabel}. Ghi chú: {req.GhiChuDuyet}";
+        if (req.PheDuyet && !string.IsNullOrWhiteSpace(req.GhiChuDuyet))
+            actionDesc = $"{actionDesc} Ghi chú: {req.GhiChuDuyet.Trim()}";
+
         await audit.WriteAsync(
             actorTaiKhoanId > 0 ? actorTaiKhoanId : null,
             CmmsConstants.LoaiThaoTacLog.PheDuyetMaLoi,
             entity.MaLoiId,
-            req.PheDuyet
-                ? $"Phê duyệt chuẩn hóa mã lỗi {auditLabel}."
-                : $"Ngừng áp dụng mã lỗi {auditLabel}. Ghi chú: {req.GhiChuDuyet}");
+            actionDesc);
 
         var saved = await repo.GetFaultCodeDetailedAsync(entity.MaLoiId) ?? entity;
-        return ApiResponse<FaultCodeDetailDto>.Ok(
-            MapFaultDto(saved, 0, []),
-            req.PheDuyet ? "Đã phê duyệt áp dụng mã lỗi." : "Đã chuyển mã lỗi sang trạng thái NgungApDung.");
+        var msg = req.PheDuyet
+            ? (priorStatus == CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet
+                ? "Đã cập nhật chuẩn hóa mã lỗi."
+                : "Đã phê duyệt áp dụng mã lỗi.")
+            : "Đã chuyển mã lỗi sang trạng thái NgungApDung.";
+        return ApiResponse<FaultCodeDetailDto>.Ok(MapFaultDto(saved, 0, []), msg);
     }
 
     public async Task<ApiResponse<KnowledgeSearchResponseDto>> SearchKnowledgeBaseAsync(

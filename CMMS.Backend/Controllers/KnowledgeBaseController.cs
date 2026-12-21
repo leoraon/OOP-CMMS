@@ -12,6 +12,14 @@ namespace CMMS.Backend.Controllers;
 [Authorize]
 public class KnowledgeBaseController(IKnowledgeBaseService svc) : ApiControllerBase
 {
+    [HttpGet("maloi")]
+    public async Task<IActionResult> GetApprovedFaultCodes([FromQuery] string? keyword)
+        => FromResult(await svc.SearchFaultCodesAsync(
+            keyword,
+            nhomThietBiId: null,
+            phanHeKyThuat: null,
+            trangThaiDuyet: CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet));
+
     [HttpGet("maloi/nang-cao")]
     public async Task<IActionResult> SearchFaultCodes(
         [FromQuery] string? keyword,
@@ -19,6 +27,11 @@ public class KnowledgeBaseController(IKnowledgeBaseService svc) : ApiControllerB
         [FromQuery] string? phanHeKyThuat,
         [FromQuery] string? trangThaiDuyet)
         => FromResult(await svc.SearchFaultCodesAsync(keyword, nhomThietBiId, phanHeKyThuat, trangThaiDuyet));
+
+    [HttpPost("maloi")]
+    [RequirePermission(MaQuyen.DEVICE_MANAGE, MaQuyen.REQUEST_APPROVE)]
+    public async Task<IActionResult> CreateApprovedFaultCode([FromBody] FaultCodeProposeReq req)
+        => FromResult(await svc.CreateApprovedFaultCodeAsync(req, CurrentNhanVienId, CurrentTaiKhoanId));
 
     [HttpPost("maloi/de-xuat")]
     [RequirePermission(MaQuyen.INCIDENT_REPORT_CREATE, MaQuyen.WO_EXECUTE, MaQuyen.DEVICE_MANAGE, MaQuyen.REQUEST_APPROVE)]

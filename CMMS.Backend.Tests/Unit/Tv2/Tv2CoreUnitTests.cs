@@ -197,6 +197,39 @@ public sealed class Tv2CoreUnitTests
         Assert.Contains(audit.Entries, e => e.Action == CmmsConstants.LoaiThaoTacLog.DeXuatMaLoi);
     }
 
+    // 6b. Trưởng BP creates approved fault code directly -> DaDuyet 1 step, no proposal event, audits approval
+    [Fact]
+    public async Task KnowledgeBaseService_CreateApprovedFaultCodeAsync_CreatesDaDuyetDirectly_AndAudits()
+    {
+        var repo = new FakeKnowledgeBaseRepository();
+        var uow = new FakeUnitOfWork();
+        var eventBus = new FakeDomainEventBus();
+        var audit = new FakeAuditWriter();
+        var svc = new KnowledgeBaseService(
+            repo, uow, new WeightedNaturalSearchStrategy(), new DocumentSubmissionValidator(),
+            eventBus, audit, [new FakeReportExporter()],
+            new FixedTimeProvider(new DateTime(2026, 6, 1, 10, 30, 0)));
+
+        var res = await svc.CreateApprovedFaultCodeAsync(new FaultCodeProposeReq
+        {
+            MaLoiId = "loi-ap-suat-dau",
+            TenLoaiSuCo = "Tụt áp suất bơm thủy lực chính",
+            MoTaDauHieu = "Áp suất đo tụt dưới 90 bar khi chạy tải",
+            NhomThietBiId = "NHOM-TIEN-CNC",
+            PhanHeKyThuat = CmmsConstants.PhanHeKyThuat.ThuyLuc,
+            NguonGocMaLoi = CmmsConstants.NguonGocMaLoi.ManualNsx,
+            MucUuTienMacDinhId = 1,
+            HuongDanXuLyNhanh = "Kiểm tra van tràn và lọc hút dầu"
+        }, "NV002", 3);
+
+        Assert.True(res.Success);
+        Assert.Equal("LOI-AP-SUAT-DAU", res.Data!.MaLoiId);
+        Assert.Equal(CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet, res.Data.TrangThaiDuyet);
+        Assert.Equal("NV002", res.Data.NguoiDuyetId);
+        Assert.Empty(eventBus.PublishedEvents);
+        Assert.Contains(audit.Entries, e => e.Action == CmmsConstants.LoaiThaoTacLog.PheDuyetMaLoi);
+    }
+
     // 7. QT-10 Step 2: Lead approves and normalizes pending fault code -> DaDuyet -> NgungApDung
     [Fact]
     public async Task KnowledgeBaseService_ReviewFaultCodeAsync_ApprovesAndDeactivatesCleanly()

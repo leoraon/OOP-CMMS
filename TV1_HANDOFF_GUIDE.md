@@ -82,9 +82,7 @@ các tệp nghiệp vụ thuộc quyền TV1**.
 - Trong `ThietBiService`, khi chuyển máy sang `NgungSuDung`, bỏ hàm
   `StopActivePlansForDeviceAsync` sửa trực tiếp `KE_HOACH_BAO_TRI` và thay bằng
   `await _eventBus.PublishAsync(new EquipmentDecommissionedEvent(...))`.
-- Trong `DanhMucService.GetMaLoiAsync`, mặc định lọc
-  `TrangThaiDuyet == CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet` (chỉ trả bản
-  chính thức cho màn hình tác nghiệp).
+- `DanhMucService` không còn xử lý `DANH_MUC_MA_LOI` (toàn bộ API `/api/maloi`, `/api/maloi/de-xuat`, `/api/maloi/{id}/duyet`, `/api/maloi/nang-cao` đã gom về `KnowledgeBaseController` / `IKnowledgeBaseService` của TV2; `GET /api/maloi` chỉ trả bản `DaDuyet`). Khi refactor `YeuCauService.DuyetHoacTuChoiAsync` sang `IYeuCauRepository`, TV1 giữ nguyên điều kiện lọc `m.TrangThaiDuyet == CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet` khi kiểm tra `MaLoiId` sơ bộ.
 
 ### 2.4. Bộ Unit Test cô lập TV1 (`4.6`, `5.1` — `[Trait("Category", "Unit")]`)
 

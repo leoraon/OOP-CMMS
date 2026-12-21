@@ -122,6 +122,33 @@ public sealed class KnowledgeBaseConcurrencyAndSecurityTests
         });
         Assert.Equal(HttpStatusCode.Forbidden, selfApproveRes.StatusCode);
 
+        // Chặn KTV tạo thẳng mã lỗi chính thức (403) & xác nhận GET /api/maloi không lộ mã ChoDuyet
+        var ktvDirectCreateRes = await ktvClient.PostAsJsonAsync("/api/maloi", new FaultCodeProposeReq
+        {
+            MaLoiId = "LOI-KTV-DIRECT",
+            TenLoaiSuCo = "Lỗi KTV thử tạo trực tiếp",
+            MoTaDauHieu = "Dấu hiệu thử"
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, ktvDirectCreateRes.StatusCode);
+
+        var approvedListBefore = await ktvClient.GetFromJsonAsync<ApiResponse<List<FaultCodeDetailDto>>>("/api/maloi");
+        Assert.DoesNotContain(approvedListBefore!.Data!, f => f.MaLoiId == proposedFault.MaLoiId);
+
+        // Trưởng BP tạo trực tiếp mã lỗi chuẩn hóa 1 bước -> DaDuyet ngay
+        var leadDirectRes = await leadClient.PostAsJsonAsync("/api/maloi", new FaultCodeProposeReq
+        {
+            MaLoiId = "LOI-LEAD-DIRECT",
+            TenLoaiSuCo = "Lỗi cảm biến vị trí bàn máy",
+            MoTaDauHieu = "Tín hiệu công tắc hành trình X chập chờn",
+            NhomThietBiId = "NHOM-TIEN-CNC",
+            PhanHeKyThuat = CmmsConstants.PhanHeKyThuat.Dien,
+            NguonGocMaLoi = CmmsConstants.NguonGocMaLoi.ManualNsx
+        });
+        Assert.Equal(HttpStatusCode.OK, leadDirectRes.StatusCode);
+        var leadDirectFault = (await leadDirectRes.Content.ReadFromJsonAsync<ApiResponse<FaultCodeDetailDto>>())!.Data!;
+        Assert.Equal(CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet, leadDirectFault.TrangThaiDuyet);
+        Assert.Equal("NV002", leadDirectFault.NguoiDuyetId);
+
         var prematureIncidentReq = new BaoCaoSuCoUpsertReq
         {
             MaLoiChinhThucId = proposedFault.MaLoiId,

@@ -277,9 +277,10 @@ public class YeuCauService(
             if (!req.MucUuTienChinhThucId.HasValue || string.IsNullOrWhiteSpace(req.HuongXuLy))
                 return ApiResponse<YeuCauBaoTriDto>.Fail("Khi phê duyệt phải chọn Mức ưu tiên chính thức và Hướng xử lý.");
 
-            var normalizedMaLoiId = string.IsNullOrWhiteSpace(req.MaLoiId) ? null : req.MaLoiId.Trim();
-            if (normalizedMaLoiId != null && !await db.DANH_MUC_MA_LOI.AnyAsync(m => m.MaLoiId == normalizedMaLoiId))
-                return ApiResponse<YeuCauBaoTriDto>.Fail("Mã lỗi sơ bộ không tồn tại.");
+            var normalizedMaLoiId = string.IsNullOrWhiteSpace(req.MaLoiId) ? null : req.MaLoiId.Trim().ToUpperInvariant();
+            if (normalizedMaLoiId != null && !await db.DANH_MUC_MA_LOI.AnyAsync(
+                m => m.MaLoiId == normalizedMaLoiId && m.TrangThaiDuyet == CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet))
+                return ApiResponse<YeuCauBaoTriDto>.Fail("Mã lỗi sơ bộ không tồn tại hoặc chưa được phê duyệt áp dụng.");
 
             if (!await db.CAU_HINH_MUC_UU_TIEN.AnyAsync(u => u.MucUuTienId == req.MucUuTienChinhThucId.Value))
                 return ApiResponse<YeuCauBaoTriDto>.Fail("Mức ưu tiên chính thức không hợp lệ.");
