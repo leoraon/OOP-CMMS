@@ -266,7 +266,9 @@ public sealed class Tv2CoreUnitTests
             new KnowledgeReportRow(1, "WO-01", "TB-CNC-01", "Máy Tiện CNC 01", "NHOM-TIEN-CNC", "Tiện CNC", "LOI-QUA-NHIET", "Quá nhiệt trục chính", "CoKhi", true, now.AddHours(-3), now.AddHours(-1), "Trục nóng ran", "Tắc ống dầu", "Thông rửa ống dầu", "Kiểm tra bơm dầu", "Vệ sinh bộ giải nhiệt", "NV003", "Lê Văn Ba", now, false),
             new KnowledgeReportRow(2, "WO-02", "TB-CNC-02", "Máy Tiện CNC 02", "NHOM-TIEN-CNC", "Tiện CNC", "LOI-QUA-NHIET", "Quá nhiệt trục chính", "CoKhi", true, now.AddHours(-5), now.AddHours(-2), "Trục nóng và kẹt phôi", "Tắc lọc dầu", "Thay lõi lọc dầu", "Kiểm tra áp dầu", "Thay lọc 3 tháng/lần", "NV003", "Lê Văn Ba", now, true)
         ]);
-        var pendingReport = new BAO_CAO_SU_CO { BaoCaoSuCoId = 99, LenhBaoTriId = "WO-OPEN" };
+        var pendingReport = BAO_CAO_SU_CO.Create(
+            "WO-OPEN", "LOI-QUA-NHIET", false, null, null,
+            "Quá nhiệt", "Tắc dầu", 50, "Thông dầu", "NV003", baoCaoSuCoId: 99);
         repo.IncidentReports[99] = (pendingReport, CmmsConstants.TrangThaiLenh.DaNghiemThu, false);
 
         var exporter = new FakeReportExporter("excel");

@@ -825,11 +825,7 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
                     : null);
 
             if (lenh.BaoCaoSuCo is { CoDungMay: true })
-            {
-                lenh.BaoCaoSuCo.ThoiDiemXayRa ??= actualStart;
-                if (!lenh.BaoCaoSuCo.ThoiDiemKhoiPhuc.HasValue || lenh.BaoCaoSuCo.ThoiDiemKhoiPhuc.Value <= lenh.BaoCaoSuCo.ThoiDiemXayRa.Value)
-                    lenh.BaoCaoSuCo.ThoiDiemKhoiPhuc = actualEnd;
-            }
+                lenh.BaoCaoSuCo.EnsureStoppageWindow(actualStart, actualEnd);
 
             await _uow.SaveChangesAsync();
             await _repo.RefreshTechnicianReadinessAsync(activeAssignments.Select(p => p.KyThuatVienId));
@@ -1001,19 +997,32 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
         var report = lenh.BaoCaoSuCo;
         if (report == null)
         {
-            report = new BAO_CAO_SU_CO { LenhBaoTriId = lenhBaoTriId };
+            report = BAO_CAO_SU_CO.Create(
+                lenhBaoTriId,
+                req.MaLoiChinhThucId,
+                req.CoDungMay,
+                resolvedStart,
+                resolvedEnd,
+                req.MoTaHuHong,
+                req.NguyenNhanGocRe,
+                req.MucDoAnhHuongPhanTram,
+                req.BienPhapKhacPhuc,
+                ktvId);
             _repo.AttachIncidentReport(lenh, report);
         }
-
-        report.MaLoiChinhThucId = req.MaLoiChinhThucId;
-        report.CoDungMay = req.CoDungMay;
-        report.ThoiDiemXayRa = req.CoDungMay ? resolvedStart : null;
-        report.ThoiDiemKhoiPhuc = req.CoDungMay ? resolvedEnd : null;
-        report.MoTaHuHong = req.MoTaHuHong.Trim();
-        report.NguyenNhanGocRe = req.NguyenNhanGocRe.Trim();
-        report.MucDoAnhHuongPhanTram = req.MucDoAnhHuongPhanTram;
-        report.BienPhapKhacPhuc = req.BienPhapKhacPhuc.Trim();
-        report.NguoiLapBaoCaoId = ktvId;
+        else
+        {
+            report.UpdateReport(
+                req.MaLoiChinhThucId,
+                req.CoDungMay,
+                resolvedStart,
+                resolvedEnd,
+                req.MoTaHuHong,
+                req.NguyenNhanGocRe,
+                req.MucDoAnhHuongPhanTram,
+                req.BienPhapKhacPhuc,
+                ktvId);
+        }
 
         await _uow.SaveChangesAsync();
         var detail = await GetDetailAsync(lenhBaoTriId);

@@ -154,10 +154,8 @@ public sealed class TestDbContextHandle : IDisposable
             PHU_TUNG.Create("PT-DAU-VG68", "Dầu rãnh trượt VG68", "TieuHao", "Can 20L", "Lít", 50, 10)
         );
 
-        db.DINH_MUC_LINH_KIEN.Add(new DINH_MUC_LINH_KIEN
-        {
-            ThietBiId = "TB-CNC-01", PhuTungId = "PT-VB-6205", SoLuongDinhMuc = 2, ThayTheDinhKy = true, ViTriLapDat = "Đầu trục"
-        });
+        db.DINH_MUC_LINH_KIEN.Add(DINH_MUC_LINH_KIEN.Create(
+            "TB-CNC-01", "PT-VB-6205", 2, true, "Đầu trục"));
 
         db.SaveChanges();
     }

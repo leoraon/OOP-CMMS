@@ -144,17 +144,18 @@ public class KhoService(
 
         if (entity == null)
         {
-            entity = new DINH_MUC_LINH_KIEN
-            {
-                ThietBiId = req.ThietBiId,
-                PhuTungId = req.PhuTungId
-            };
+            entity = DINH_MUC_LINH_KIEN.Create(
+                req.ThietBiId,
+                req.PhuTungId,
+                req.SoLuongDinhMuc,
+                req.ThayTheDinhKy,
+                req.ViTriLapDat);
             db.DINH_MUC_LINH_KIEN.Add(entity);
         }
-
-        entity.SoLuongDinhMuc = req.SoLuongDinhMuc;
-        entity.ThayTheDinhKy = req.ThayTheDinhKy;
-        entity.ViTriLapDat = req.ViTriLapDat?.Trim();
+        else
+        {
+            entity.Update(req.SoLuongDinhMuc, req.ThayTheDinhKy, req.ViTriLapDat);
+        }
 
         await db.SaveChangesAsync();
         return ApiResponse<DinhMucLinhKienDto>.Ok(new DinhMucLinhKienDto
