@@ -6,11 +6,11 @@ namespace CMMS.Backend.Entities;
 
 public class DANH_MUC_MA_LOI : CmmsDocumentBase
 {
-    public DANH_MUC_MA_LOI() { }
+    private DANH_MUC_MA_LOI() { }
 
-    public string MaLoiId { get; internal set; } = string.Empty;
-    public string TenLoaiSuCo { get; internal set; } = string.Empty;
-    public string MoTaDauHieu { get; internal set; } = string.Empty;
+    public string MaLoiId { get; private set; } = string.Empty;
+    public string TenLoaiSuCo { get; private set; } = string.Empty;
+    public string MoTaDauHieu { get; private set; } = string.Empty;
 
     public string? NhomThietBiId { get; private set; }
     public string PhanHeKyThuat { get; private set; } = CmmsConstants.PhanHeKyThuat.CoKhi;
@@ -119,7 +119,15 @@ public class DANH_MUC_MA_LOI : CmmsDocumentBase
         if (nhomThietBiId != null) NhomThietBiId = string.IsNullOrWhiteSpace(nhomThietBiId) ? null : nhomThietBiId.Trim();
         if (!string.IsNullOrWhiteSpace(phanHeKyThuat)) PhanHeKyThuat = phanHeKyThuat.Trim();
         if (!string.IsNullOrWhiteSpace(nguonGocMaLoi)) NguonGocMaLoi = nguonGocMaLoi.Trim();
-        if (mucUuTienMacDinhId.HasValue) MucUuTienMacDinhId = mucUuTienMacDinhId;
+        if (mucUuTienMacDinhId == 0)
+        {
+            MucUuTienMacDinhId = null;
+            MucUuTienMacDinh = null;
+        }
+        else if (mucUuTienMacDinhId.HasValue)
+        {
+            MucUuTienMacDinhId = mucUuTienMacDinhId;
+        }
         if (huongDanXuLyNhanh != null) HuongDanXuLyNhanh = string.IsNullOrWhiteSpace(huongDanXuLyNhanh) ? null : huongDanXuLyNhanh.Trim();
         if (bienPhapPhongNguaChuan != null) BienPhapPhongNguaChuan = string.IsNullOrWhiteSpace(bienPhapPhongNguaChuan) ? null : bienPhapPhongNguaChuan.Trim();
 

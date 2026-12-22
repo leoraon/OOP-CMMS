@@ -63,6 +63,7 @@ import { maintenanceApi } from '../../api/maintenanceApi';
 import { equipmentApi } from '../../api/equipmentApi';
 import { catalogApi } from '../../api/catalogApi';
 import { knowledgeApi } from '../../api/knowledgeApi';
+import { FaultCodeFormModal } from '../../components/FaultCodeModals';
 import { useAuthStore } from '../../store/authStore';
 import {
   DonViChuKyLabelMap,
@@ -85,7 +86,6 @@ import {
 import {
   ChuyenMonKtvDto,
   HangMucChecklistDto,
-  MaLoiDto,
   MauChecklistDto,
   MucUuTienDto,
   NhanVienCatalogDto,
@@ -94,9 +94,7 @@ import {
 } from '../../types/catalog';
 import {
   FaultCodeDetailDto,
-  FaultCodeProposeReq,
   KnowledgeArticleDto,
-  NguonGocMaLoiLabelMap,
   PhanHeKyThuatLabelMap,
 } from '../../types/knowledge';
 import {
@@ -212,7 +210,6 @@ export const MaintenanceView: React.FC = () => {
   // Danh mục dùng chung
   const [devices, setDevices] = useState<ThietBiListDto[]>([]);
   const [slas, setSlas] = useState<MucUuTienDto[]>([]);
-  const [maLois, setMaLois] = useState<MaLoiDto[]>([]);
   const [approvedFaultCodes, setApprovedFaultCodes] = useState<FaultCodeDetailDto[]>([]);
   const [nhomThietBis, setNhomThietBis] = useState<NhomThietBiDto[]>([]);
   const [checklistTemplates, setChecklistTemplates] = useState<MauChecklistDto[]>([]);
@@ -433,8 +430,6 @@ export const MaintenanceView: React.FC = () => {
   const [kbSuggestItems, setKbSuggestItems] = useState<KnowledgeArticleDto[]>([]);
   const [kbSuggestLoading, setKbSuggestLoading] = useState<boolean>(false);
   const [proposeFaultOpen, setProposeFaultOpen] = useState<boolean>(false);
-  const [proposeFaultSubmitting, setProposeFaultSubmitting] = useState<boolean>(false);
-  const [proposeFaultForm] = Form.useForm<FaultCodeProposeReq>();
   const [typicalToggling, setTypicalToggling] = useState<boolean>(false);
 
   // Lập phiếu dự trù phụ tùng theo lệnh (4.3.4) & Khai báo thực dùng (4.4.4)
@@ -474,10 +469,9 @@ export const MaintenanceView: React.FC = () => {
       }
 
       if (isTechnicianOnly) {
-        const [tbRes, slaRes, mlRes, ckRes, ptRes, approvedRes, nhomRes] = await Promise.all([
+        const [tbRes, slaRes, ckRes, ptRes, approvedRes, nhomRes] = await Promise.all([
           equipmentApi.search(),
           catalogApi.getMucUuTiens(),
-          catalogApi.getMaLois(),
           catalogApi.getMauChecklists(),
           catalogApi.getPhuTungs(),
           knowledgeApi.searchFaultCodes({ trangThaiDuyet: 'DaDuyet' }),
@@ -485,7 +479,6 @@ export const MaintenanceView: React.FC = () => {
         ]);
         if (tbRes.success && tbRes.data) setDevices(tbRes.data);
         if (slaRes.success && slaRes.data) setSlas(slaRes.data);
-        if (mlRes.success && mlRes.data) setMaLois(mlRes.data);
         if (ckRes.success && ckRes.data) setChecklistTemplates(ckRes.data);
         if (ptRes.success && ptRes.data) setSpareParts(ptRes.data);
         if (approvedRes.success && approvedRes.data) setApprovedFaultCodes(approvedRes.data);
@@ -493,11 +486,10 @@ export const MaintenanceView: React.FC = () => {
         return;
       }
 
-      const [tbRes, slaRes, mlRes, ckRes, ktvRes, nvRes, ptRes, approvedRes, nhomRes] =
+      const [tbRes, slaRes, ckRes, ktvRes, nvRes, ptRes, approvedRes, nhomRes] =
         await Promise.all([
           equipmentApi.search(),
           catalogApi.getMucUuTiens(),
-          catalogApi.getMaLois(),
           catalogApi.getMauChecklists(),
           catalogApi.getHoSoKtv(),
           catalogApi.getNhanViens(),
@@ -507,7 +499,6 @@ export const MaintenanceView: React.FC = () => {
         ]);
       if (tbRes.success && tbRes.data) setDevices(tbRes.data);
       if (slaRes.success && slaRes.data) setSlas(slaRes.data);
-      if (mlRes.success && mlRes.data) setMaLois(mlRes.data);
       if (ckRes.success && ckRes.data) setChecklistTemplates(ckRes.data);
       if (ktvRes.success && ktvRes.data) setKtvList(ktvRes.data);
       if (nvRes.success && nvRes.data) setStaffList(nvRes.data);
@@ -1850,33 +1841,6 @@ export const MaintenanceView: React.FC = () => {
       message.error(err.response?.data?.message || 'Lỗi khi cập nhật bài học tiêu biểu.');
     } finally {
       setTypicalToggling(false);
-    }
-  };
-
-  const handleSubmitProposeFaultFromWo = async (values: FaultCodeProposeReq) => {
-    setProposeFaultSubmitting(true);
-    try {
-      const res = await knowledgeApi.proposeFaultCode({
-        ...values,
-        maLoiId: values.maLoiId?.trim() || undefined,
-        tenLoaiSuCo: values.tenLoaiSuCo.trim(),
-        moTaDauHieu: values.moTaDauHieu.trim(),
-        huongDanXuLyNhanh: values.huongDanXuLyNhanh?.trim() || undefined,
-        bienPhapPhongNguaChuan: values.bienPhapPhongNguaChuan?.trim() || undefined,
-      });
-      if (res.success && res.data) {
-        message.info(
-          `Đã gửi đề xuất mã lỗi ${res.data.maLoiId} (Chờ Trưởng bộ phận duyệt tại Kho tri thức & Mã lỗi trước khi chọn chính thức).`,
-          6
-        );
-        setProposeFaultOpen(false);
-      } else {
-        message.error(res.message || 'Không thể gửi đề xuất mã lỗi mới.');
-      }
-    } catch (err: any) {
-      message.error(err.response?.data?.message || 'Lỗi khi đề xuất mã lỗi mới.');
-    } finally {
-      setProposeFaultSubmitting(false);
     }
   };
 
@@ -3832,15 +3796,10 @@ export const MaintenanceView: React.FC = () => {
                             value: '',
                             label: '-- Chưa xác định (Chờ KTV kiểm tra thực tế) --',
                           },
-                          ...(approvedFaultCodes.length > 0
-                            ? approvedFaultCodes.map((m) => ({
-                                value: m.maLoiId,
-                                label: `${m.maLoiId} — ${m.tenLoaiSuCo}`,
-                              }))
-                            : maLois.map((m) => ({
-                                value: m.maLoiId,
-                                label: `${m.maLoiId} — ${m.tenLoaiSuCo}`,
-                              }))),
+                          ...(approvedFaultCodes.map((m) => ({
+                            value: m.maLoiId,
+                            label: `${m.maLoiId} — ${m.tenLoaiSuCo}`,
+                          }))),
                         ]}
                       />
                     </Form.Item>
@@ -5112,14 +5071,7 @@ export const MaintenanceView: React.FC = () => {
                               <Button
                                 size="small"
                                 icon={<PlusOutlined />}
-                                onClick={() => {
-                                  proposeFaultForm.resetFields();
-                                  proposeFaultForm.setFieldsValue({
-                                    phanHeKyThuat: 'CoKhi',
-                                    nguonGocMaLoi: 'ThucTeXuong',
-                                  });
-                                  setProposeFaultOpen(true);
-                                }}
+                                onClick={() => setProposeFaultOpen(true)}
                               >
                                 Đề xuất mã lỗi mới (ChoDuyet)
                               </Button>
@@ -5240,20 +5192,13 @@ export const MaintenanceView: React.FC = () => {
                                 showSearch
                                 optionFilterProp="label"
                                 placeholder="-- Chọn mã lỗi thực tế sau khi kiểm tra hiện trường --"
-                                options={
-                                  approvedFaultCodes.length > 0
-                                    ? approvedFaultCodes.map((m) => ({
-                                        value: m.maLoiId,
-                                        label: `${m.maLoiId} — ${m.tenLoaiSuCo} (${
-                                          PhanHeKyThuatLabelMap[m.phanHeKyThuat]?.label ||
-                                          m.phanHeKyThuat
-                                        })`,
-                                      }))
-                                    : maLois.map((m) => ({
-                                        value: m.maLoiId,
-                                        label: `${m.maLoiId} — ${m.tenLoaiSuCo}`,
-                                      }))
-                                }
+                                options={approvedFaultCodes.map((m) => ({
+                                  value: m.maLoiId,
+                                  label: `${m.maLoiId} — ${m.tenLoaiSuCo} (${
+                                    PhanHeKyThuatLabelMap[m.phanHeKyThuat]?.label ||
+                                    m.phanHeKyThuat
+                                  })`,
+                                }))}
                               />
                             </Form.Item>
                           </Col>
@@ -6338,107 +6283,15 @@ export const MaintenanceView: React.FC = () => {
         </Form>
       </Modal>
 
-      {/* MODAL PHỤ 3G: ĐỀ XUẤT BỔ SUNG MÃ LỖI MỚI (TRẠNG THÁI ChoDuyet) */}
-      <Modal
-        title="Đề xuất Mã lỗi Mới từ Hiện trường"
+      {/* MODAL PHỤ 3G: ĐỀ XUẤT BỔ SUNG MÃ LỖI MỚI (DÙNG CHUNG FORM 3NF) */}
+      <FaultCodeFormModal
         open={proposeFaultOpen}
+        mode="propose"
+        nhomThietBis={nhomThietBis}
+        slas={slas}
         onCancel={() => setProposeFaultOpen(false)}
-        footer={null}
-        width={640}
-        destroyOnClose
-      >
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 12 }}
-          message="Mã lỗi mới đề xuất sẽ ở trạng thái 'Chờ phê duyệt' (ChoDuyet)"
-          description="Trưởng bộ phận bảo trì sẽ rà soát và phê duyệt chuẩn hóa tại mục 'Kho tri thức & Mã lỗi' trước khi chọn chính thức vào báo cáo."
-        />
-        <Form form={proposeFaultForm} layout="vertical" onFinish={handleSubmitProposeFaultFromWo}>
-          <Row gutter={12}>
-            <Col xs={24} sm={10}>
-              <Form.Item name="maLoiId" label="Mã lỗi gợi ý (Tùy chọn)">
-                <Input maxLength={20} placeholder="Để trống để tự sinh" />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={14}>
-              <Form.Item
-                name="tenLoaiSuCo"
-                label="Tên loại sự cố"
-                rules={[{ required: true, message: 'Vui lòng nhập tên loại sự cố!' }]}
-              >
-                <Input maxLength={150} placeholder="VD: Rung lắc trục chính vượt ngưỡng" />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={12}>
-            <Col xs={24} sm={8}>
-              <Form.Item name="nhomThietBiId" label="Nhóm thiết bị">
-                <Select
-                  allowClear
-                  placeholder="Áp dụng chung"
-                  options={nhomThietBis.map((n) => ({
-                    value: n.nhomThietBiId,
-                    label: n.tenNhom,
-                  }))}
-                />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={8}>
-              <Form.Item name="phanHeKyThuat" label="Phân hệ kỹ thuật" rules={[{ required: true }]}>
-                <Select
-                  options={Object.entries(PhanHeKyThuatLabelMap).map(([k, v]) => ({
-                    value: k,
-                    label: v.label,
-                  }))}
-                />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={8}>
-              <Form.Item name="nguonGocMaLoi" label="Nguồn gốc" rules={[{ required: true }]}>
-                <Select
-                  options={Object.entries(NguonGocMaLoiLabelMap).map(([k, v]) => ({
-                    value: k,
-                    label: v.label,
-                  }))}
-                />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Form.Item
-            name="moTaDauHieu"
-            label="Dấu hiệu nhận biết tại hiện trường"
-            rules={[{ required: true, message: 'Vui lòng nhập dấu hiệu nhận biết!' }]}
-          >
-            <Input.TextArea rows={2} placeholder="Mô tả tiếng ồn, độ rung, cảnh báo PLC..." />
-          </Form.Item>
-          <Row gutter={12}>
-            <Col xs={24} sm={12}>
-              <Form.Item name="huongDanXuLyNhanh" label="Hướng dẫn xử lý nhanh">
-                <Input.TextArea rows={2} />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={12}>
-              <Form.Item name="bienPhapPhongNguaChuan" label="Biện pháp phòng ngừa">
-                <Input.TextArea rows={2} />
-              </Form.Item>
-            </Col>
-          </Row>
-          <div style={{ textAlign: 'right' }}>
-            <Space>
-              <Button onClick={() => setProposeFaultOpen(false)}>Đóng</Button>
-              <Button
-                type="primary"
-                htmlType="submit"
-                loading={proposeFaultSubmitting}
-                style={{ backgroundColor: '#008080', borderColor: '#008080' }}
-              >
-                Gửi đề xuất mã lỗi
-              </Button>
-            </Space>
-          </div>
-        </Form>
-      </Modal>
+        onSaved={() => {}}
+      />
     </div>
   );
 };

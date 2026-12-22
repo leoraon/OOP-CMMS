@@ -21,6 +21,11 @@ export const knowledgeApi = {
     return res.data;
   },
 
+  async createApprovedFaultCode(req: FaultCodeProposeReq): Promise<ApiResponse<FaultCodeDetailDto>> {
+    const res = await client.post<ApiResponse<FaultCodeDetailDto>>('/api/maloi', req);
+    return res.data;
+  },
+
   async proposeFaultCode(req: FaultCodeProposeReq): Promise<ApiResponse<FaultCodeDetailDto>> {
     const res = await client.post<ApiResponse<FaultCodeDetailDto>>('/api/maloi/de-xuat', req);
     return res.data;

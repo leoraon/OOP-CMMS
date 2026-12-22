@@ -81,18 +81,12 @@ export interface CapNhatChuyenMonKtvReq {
   danhSachNhom: NhomKtvItemReq[];
 }
 
-// 3. Nhóm Thiết bị, Mã lỗi Sự cố & Cấu hình Mức ưu tiên SLA
+// 3. Nhóm Thiết bị & Cấu hình Mức ưu tiên SLA
 export interface NhomThietBiDto {
   nhomThietBiId: string;
   tenNhom: string;
   laCumChiTiet: boolean;
   moTa?: string | null;
-}
-
-export interface MaLoiDto {
-  maLoiId: string;
-  tenLoaiSuCo: string;
-  moTaDauHieu: string;
 }
 
 export interface MucUuTienDto {

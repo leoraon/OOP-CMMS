@@ -7,9 +7,7 @@ import {
   Col,
   DatePicker,
   Descriptions,
-  Divider,
   Empty,
-  Form,
   Input,
   Modal,
   Popconfirm,
@@ -45,13 +43,16 @@ import {
 import dayjs, { type Dayjs } from 'dayjs';
 import { knowledgeApi } from '../../api/knowledgeApi';
 import { catalogApi } from '../../api/catalogApi';
+import {
+  FaultCodeDetailModal,
+  FaultCodeFormModal,
+  FaultCodeModalMode,
+} from '../../components/FaultCodeModals';
 import { useAuthStore } from '../../store/authStore';
 import { MaQuyen } from '../../types/common';
 import { MucUuTienDto, NhomThietBiDto } from '../../types/catalog';
 import {
-  FaultCodeApproveReq,
   FaultCodeDetailDto,
-  FaultCodeProposeReq,
   KnowledgeArticleDto,
   KnowledgeSearchResponseDto,
   NguonGocMaLoiLabelMap,
@@ -144,16 +145,12 @@ export const KnowledgeBaseView: React.FC = () => {
   const [faultList, setFaultList] = useState<FaultCodeDetailDto[]>([]);
   const [allFaultCodesForSelect, setAllFaultCodesForSelect] = useState<FaultCodeDetailDto[]>([]);
 
-  // Modal đề xuất mã lỗi mới (ChoDuyet)
-  const [proposeModalOpen, setProposeModalOpen] = useState<boolean>(false);
-  const [proposeSubmitting, setProposeSubmitting] = useState<boolean>(false);
-  const [proposeForm] = Form.useForm<FaultCodeProposeReq>();
-
-  // Modal phê duyệt / chuẩn hóa mã lỗi (DaDuyet)
-  const [reviewModalOpen, setReviewModalOpen] = useState<boolean>(false);
-  const [reviewTarget, setReviewTarget] = useState<FaultCodeDetailDto | null>(null);
-  const [reviewSubmitting, setReviewSubmitting] = useState<boolean>(false);
-  const [reviewForm] = Form.useForm<FaultCodeApproveReq>();
+  // Modal thêm chuẩn hóa / đề xuất / phê duyệt mã lỗi dùng chung
+  const [faultModalState, setFaultModalState] = useState<{
+    open: boolean;
+    mode: FaultCodeModalMode;
+    target: FaultCodeDetailDto | null;
+  }>({ open: false, mode: 'propose', target: null });
 
   // Modal xem hướng dẫn xử lý nhanh mã lỗi
   const [faultDetailTarget, setFaultDetailTarget] = useState<FaultCodeDetailDto | null>(null);
@@ -335,86 +332,20 @@ export const KnowledgeBaseView: React.FC = () => {
     }
   };
 
-  const handleOpenProposeModal = () => {
-    proposeForm.resetFields();
-    proposeForm.setFieldsValue({
-      phanHeKyThuat: 'CoKhi',
-      nguonGocMaLoi: 'ThucTeXuong',
+  const handleOpenCreateFaultModal = () => {
+    setFaultModalState({
+      open: true,
+      mode: canReviewFault ? 'create_approved' : 'propose',
+      target: null,
     });
-    setProposeModalOpen(true);
-  };
-
-  const handleSubmitPropose = async (values: FaultCodeProposeReq) => {
-    setProposeSubmitting(true);
-    try {
-      const res = await knowledgeApi.proposeFaultCode({
-        ...values,
-        maLoiId: values.maLoiId?.trim() || undefined,
-        tenLoaiSuCo: values.tenLoaiSuCo.trim(),
-        moTaDauHieu: values.moTaDauHieu.trim(),
-        huongDanXuLyNhanh: values.huongDanXuLyNhanh?.trim() || undefined,
-        bienPhapPhongNguaChuan: values.bienPhapPhongNguaChuan?.trim() || undefined,
-      });
-      if (res.success && res.data) {
-        message.success(
-          res.message ||
-            `Đã gửi đề xuất mã lỗi ${res.data.maLoiId} (Chờ Trưởng bộ phận phê duyệt).`
-        );
-        setProposeModalOpen(false);
-        await Promise.all([loadFaultCodes(), loadLookups()]);
-      } else {
-        message.error(res.message || 'Không thể gửi đề xuất mã lỗi mới.');
-      }
-    } catch (err: any) {
-      message.error(err.response?.data?.message || 'Lỗi khi đề xuất mã lỗi mới.');
-    } finally {
-      setProposeSubmitting(false);
-    }
   };
 
   const handleOpenReviewModal = (fault: FaultCodeDetailDto) => {
-    setReviewTarget(fault);
-    reviewForm.setFieldsValue({
-      pheDuyet: true,
-      tenLoaiSuCo: fault.tenLoaiSuCo,
-      moTaDauHieu: fault.moTaDauHieu,
-      nhomThietBiId: fault.nhomThietBiId || undefined,
-      phanHeKyThuat: fault.phanHeKyThuat,
-      nguonGocMaLoi: fault.nguonGocMaLoi,
-      mucUuTienMacDinhId: fault.mucUuTienMacDinhId || undefined,
-      huongDanXuLyNhanh: fault.huongDanXuLyNhanh || '',
-      bienPhapPhongNguaChuan: fault.bienPhapPhongNguaChuan || '',
-      ghiChuDuyet: '',
+    setFaultModalState({
+      open: true,
+      mode: 'edit_approve',
+      target: fault,
     });
-    setReviewModalOpen(true);
-  };
-
-  const handleSubmitApprove = async (values: FaultCodeApproveReq) => {
-    if (!reviewTarget) return;
-    setReviewSubmitting(true);
-    try {
-      const res = await knowledgeApi.reviewFaultCode(reviewTarget.maLoiId, {
-        ...values,
-        pheDuyet: true,
-        tenLoaiSuCo: values.tenLoaiSuCo?.trim() || undefined,
-        moTaDauHieu: values.moTaDauHieu?.trim() || undefined,
-        nhomThietBiId: values.nhomThietBiId || null,
-        huongDanXuLyNhanh: values.huongDanXuLyNhanh?.trim() || undefined,
-        bienPhapPhongNguaChuan: values.bienPhapPhongNguaChuan?.trim() || undefined,
-        ghiChuDuyet: values.ghiChuDuyet?.trim() || undefined,
-      });
-      if (res.success) {
-        message.success(res.message || `Đã phê duyệt mã lỗi ${reviewTarget.maLoiId}.`);
-        setReviewModalOpen(false);
-        await Promise.all([loadFaultCodes(), loadLookups()]);
-      } else {
-        message.error(res.message || 'Không thể phê duyệt mã lỗi.');
-      }
-    } catch (err: any) {
-      message.error(err.response?.data?.message || 'Lỗi khi phê duyệt mã lỗi.');
-    } finally {
-      setReviewSubmitting(false);
-    }
   };
 
   const handleDeactivateFaultCode = async (fault: FaultCodeDetailDto) => {
@@ -745,7 +676,11 @@ export const KnowledgeBaseView: React.FC = () => {
               aria-label={`Phê duyệt hoặc chuẩn hóa mã lỗi ${r.maLoiId}`}
               onClick={() => handleOpenReviewModal(r)}
             >
-              {r.trangThaiDuyet === 'ChoDuyet' ? 'Phê duyệt ngay' : 'Chuẩn hóa lại'}
+              {r.trangThaiDuyet === 'ChoDuyet'
+                ? 'Phê duyệt ngay'
+                : r.trangThaiDuyet === 'NgungApDung'
+                  ? 'Áp dụng lại'
+                  : 'Chuẩn hóa lại'}
             </Button>
           )}
           {canReviewFault && r.trangThaiDuyet !== 'NgungApDung' && (
@@ -799,14 +734,14 @@ export const KnowledgeBaseView: React.FC = () => {
             </Col>
             <Col xs={24} md={8} style={{ textAlign: 'right' }}>
               <Space wrap>
-                {canProposeFault && (
+                {(canReviewFault || canProposeFault) && (
                   <Button
                     type="primary"
                     icon={<PlusOutlined />}
                     style={{ backgroundColor: '#008080', borderColor: '#008080' }}
-                    onClick={handleOpenProposeModal}
+                    onClick={handleOpenCreateFaultModal}
                   >
-                    Đề xuất mã lỗi mới
+                    {canReviewFault ? 'Thêm mã lỗi chuẩn hóa' : 'Đề xuất mã lỗi mới'}
                   </Button>
                 )}
               </Space>
@@ -1334,301 +1269,25 @@ export const KnowledgeBaseView: React.FC = () => {
         )}
       </Modal>
 
-      {/* MODAL CHI TIẾT HỒ SƠ MÃ LỖI */}
-      <Modal
-        title={`Thông tin Chi tiết Mã lỗi — ${faultDetailTarget?.maLoiId || ''}`}
-        open={Boolean(faultDetailTarget)}
-        onCancel={() => setFaultDetailTarget(null)}
-        width={680}
-        footer={[
-          <Button key="close" onClick={() => setFaultDetailTarget(null)}>
-            Đóng
-          </Button>,
-        ]}
-      >
-        {faultDetailTarget && (
-          <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
-            <Descriptions.Item label="Mã lỗi">{faultDetailTarget.maLoiId}</Descriptions.Item>
-            <Descriptions.Item label="Trạng thái duyệt">
-              <Tag color={TrangThaiDuyetMaLoiMetaMap[faultDetailTarget.trangThaiDuyet]?.color}>
-                {TrangThaiDuyetMaLoiMetaMap[faultDetailTarget.trangThaiDuyet]?.text ||
-                  faultDetailTarget.trangThaiDuyet}
-              </Tag>
-            </Descriptions.Item>
-            <Descriptions.Item label="Tên loại sự cố" span={2}>
-              <Text strong>{faultDetailTarget.tenLoaiSuCo}</Text>
-            </Descriptions.Item>
-            <Descriptions.Item label="Nhóm thiết bị">
-              {faultDetailTarget.tenNhomThietBi || 'Áp dụng chung'}
-            </Descriptions.Item>
-            <Descriptions.Item label="Phân hệ kỹ thuật">
-              {PhanHeKyThuatLabelMap[faultDetailTarget.phanHeKyThuat]?.label ||
-                faultDetailTarget.phanHeKyThuat}
-            </Descriptions.Item>
-            <Descriptions.Item label="Nguồn gốc mã lỗi">
-              {NguonGocMaLoiLabelMap[faultDetailTarget.nguonGocMaLoi]?.label ||
-                faultDetailTarget.nguonGocMaLoi}
-            </Descriptions.Item>
-            <Descriptions.Item label="Mức ưu tiên gợi ý">
-              {faultDetailTarget.tenMucUuTienMacDinh || 'Không mặc định'}
-            </Descriptions.Item>
-            <Descriptions.Item label="Mô tả dấu hiệu nhận biết" span={2}>
-              {faultDetailTarget.moTaDauHieu}
-            </Descriptions.Item>
-            <Descriptions.Item label="Hướng dẫn xử lý nhanh (SOP)" span={2}>
-              {faultDetailTarget.huongDanXuLyNhanh || 'Chưa cập nhật'}
-            </Descriptions.Item>
-            <Descriptions.Item label="Biện pháp phòng ngừa chuẩn" span={2}>
-              {faultDetailTarget.bienPhapPhongNguaChuan || 'Chưa cập nhật'}
-            </Descriptions.Item>
-          </Descriptions>
-        )}
-      </Modal>
+      {/* MODAL CHI TIẾT & QUẢN TRỊ MÃ LỖI DÙNG CHUNG */}
+      <FaultCodeDetailModal
+        fault={faultDetailTarget}
+        onClose={() => setFaultDetailTarget(null)}
+      />
 
-      {/* MODAL ĐỀ XUẤT MÃ LỖI MỚI (BƯỚC 1: ChoDuyet) */}
-      <Modal
-        title="Đề xuất Bổ sung Mã lỗi Mới từ Hiện trường"
-        open={proposeModalOpen}
-        onCancel={() => setProposeModalOpen(false)}
-        footer={null}
-        width={680}
-        destroyOnClose
-      >
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 14 }}
-          message="Mã lỗi mới đề xuất sẽ ở trạng thái 'Chờ phê duyệt' (ChoDuyet)"
-          description="Sau khi Trưởng bộ phận bảo trì kiểm tra và phê duyệt chuẩn hóa (DaDuyet), mã lỗi mới được chọn chính thức vào Báo cáo sự cố."
-        />
-        <Form form={proposeForm} layout="vertical" onFinish={handleSubmitPropose}>
-          <Row gutter={12}>
-            <Col xs={24} sm={10}>
-              <Form.Item
-                name="maLoiId"
-                label="Mã lỗi gợi ý (Tùy chọn)"
-                extra="Để trống để hệ thống tự sinh mã theo tên sự cố (tối đa 20 ký tự)."
-              >
-                <Input maxLength={20} placeholder="VD: LOI-LECH-CHUM-TIA" />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={14}>
-              <Form.Item
-                name="tenLoaiSuCo"
-                label="Tên loại sự cố"
-                rules={[{ required: true, message: 'Vui lòng nhập tên loại sự cố!' }]}
-              >
-                <Input maxLength={150} placeholder="VD: Lệch trục quang học đầu cắt Laser" />
-              </Form.Item>
-            </Col>
-          </Row>
-
-          <Row gutter={12}>
-            <Col xs={24} sm={8}>
-              <Form.Item
-                name="nhomThietBiId"
-                label="Nhóm thiết bị áp dụng"
-              >
-                <Select
-                  allowClear
-                  placeholder="Áp dụng chung"
-                  options={nhomThietBis.map((n) => ({
-                    value: n.nhomThietBiId,
-                    label: n.tenNhom,
-                  }))}
-                />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={8}>
-              <Form.Item
-                name="phanHeKyThuat"
-                label="Phân hệ kỹ thuật"
-                rules={[{ required: true }]}
-              >
-                <Select
-                  options={Object.entries(PhanHeKyThuatLabelMap).map(([k, v]) => ({
-                    value: k,
-                    label: v.label,
-                  }))}
-                />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={8}>
-              <Form.Item
-                name="nguonGocMaLoi"
-                label="Nguồn tham chiếu"
-                rules={[{ required: true }]}
-              >
-                <Select
-                  options={Object.entries(NguonGocMaLoiLabelMap).map(([k, v]) => ({
-                    value: k,
-                    label: v.label,
-                  }))}
-                />
-              </Form.Item>
-            </Col>
-          </Row>
-
-          <Form.Item
-            name="mucUuTienMacDinhId"
-            label="Mức độ ưu tiên SLA gợi ý"
-          >
-            <Select
-              allowClear
-              placeholder="Không gắn mức ưu tiên mặc định"
-              options={slas.map((s) => ({
-                value: s.mucUuTienId,
-                label: `${s.tenMucUuTien} (SLA: ${s.thoiHanPhanHoiPhut} phút)`,
-              }))}
-            />
-          </Form.Item>
-
-          <Form.Item
-            name="moTaDauHieu"
-            label="Mô tả dấu hiệu nhận biết tại hiện trường"
-            rules={[{ required: true, message: 'Vui lòng mô tả dấu hiệu nhận biết!' }]}
-          >
-            <Input.TextArea
-              rows={2}
-              placeholder="Mô tả âm thanh, rung động, mã cảnh báo PLC hoặc triệu chứng quan sát được..."
-            />
-          </Form.Item>
-
-          <Row gutter={12}>
-            <Col xs={24} sm={12}>
-              <Form.Item name="huongDanXuLyNhanh" label="Hướng dẫn kiểm tra & xử lý nhanh">
-                <Input.TextArea rows={2} placeholder="Các bước xử lý ban đầu an toàn..." />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={12}>
-              <Form.Item name="bienPhapPhongNguaChuan" label="Biện pháp phòng ngừa đề xuất">
-                <Input.TextArea rows={2} placeholder="Chu kỳ vệ sinh, căn chỉnh định kỳ..." />
-              </Form.Item>
-            </Col>
-          </Row>
-
-          <Divider style={{ margin: '12px 0' }} />
-          <div style={{ textAlign: 'right' }}>
-            <Space>
-              <Button onClick={() => setProposeModalOpen(false)}>Hủy</Button>
-              <Button
-                type="primary"
-                htmlType="submit"
-                loading={proposeSubmitting}
-                style={{ backgroundColor: '#008080', borderColor: '#008080' }}
-              >
-                Gửi đề xuất mã lỗi
-              </Button>
-            </Space>
-          </div>
-        </Form>
-      </Modal>
-
-      {/* MODAL PHÊ DUYỆT / CHUẨN HÓA MÃ LỖI (BƯỚC 2: DaDuyet) */}
-      <Modal
-        title={`Phê duyệt & Chuẩn hóa Mã lỗi — ${reviewTarget?.maLoiId || ''}`}
-        open={reviewModalOpen}
-        onCancel={() => setReviewModalOpen(false)}
-        footer={null}
-        width={680}
-        destroyOnClose
-      >
-        <Form form={reviewForm} layout="vertical" onFinish={handleSubmitApprove}>
-          <Form.Item
-            name="tenLoaiSuCo"
-            label="Tên chuẩn loại sự cố"
-            rules={[{ required: true, message: 'Vui lòng nhập tên loại sự cố!' }]}
-          >
-            <Input maxLength={150} />
-          </Form.Item>
-
-          <Row gutter={12}>
-            <Col xs={24} sm={8}>
-              <Form.Item name="nhomThietBiId" label="Nhóm thiết bị áp dụng">
-                <Select
-                  allowClear
-                  placeholder="Áp dụng chung"
-                  options={nhomThietBis.map((n) => ({
-                    value: n.nhomThietBiId,
-                    label: n.tenNhom,
-                  }))}
-                />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={8}>
-              <Form.Item name="phanHeKyThuat" label="Phân hệ kỹ thuật" rules={[{ required: true }]}>
-                <Select
-                  options={Object.entries(PhanHeKyThuatLabelMap).map(([k, v]) => ({
-                    value: k,
-                    label: v.label,
-                  }))}
-                />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={8}>
-              <Form.Item name="nguonGocMaLoi" label="Nguồn chuẩn hóa" rules={[{ required: true }]}>
-                <Select
-                  options={Object.entries(NguonGocMaLoiLabelMap).map(([k, v]) => ({
-                    value: k,
-                    label: v.label,
-                  }))}
-                />
-              </Form.Item>
-            </Col>
-          </Row>
-
-          <Form.Item name="mucUuTienMacDinhId" label="Mức ưu tiên SLA mặc định">
-            <Select
-              allowClear
-              placeholder="Không gắn mức ưu tiên mặc định"
-              options={slas.map((s) => ({
-                value: s.mucUuTienId,
-                label: `${s.tenMucUuTien} (SLA: ${s.thoiHanPhanHoiPhut} phút)`,
-              }))}
-            />
-          </Form.Item>
-
-          <Form.Item
-            name="moTaDauHieu"
-            label="Dấu hiệu nhận biết chuẩn"
-            rules={[{ required: true }]}
-          >
-            <Input.TextArea rows={2} />
-          </Form.Item>
-
-          <Row gutter={12}>
-            <Col xs={24} sm={12}>
-              <Form.Item name="huongDanXuLyNhanh" label="Hướng dẫn xử lý nhanh (SOP)">
-                <Input.TextArea rows={2} />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={12}>
-              <Form.Item name="bienPhapPhongNguaChuan" label="Biện pháp phòng ngừa chuẩn">
-                <Input.TextArea rows={2} />
-              </Form.Item>
-            </Col>
-          </Row>
-
-          <Form.Item name="ghiChuDuyet" label="Ghi chú phê duyệt (ghi vào Nhật ký hệ thống)">
-            <Input placeholder="VD: Đã đối chiếu tài liệu OEM và chuẩn hóa tên lỗi..." />
-          </Form.Item>
-
-          <div style={{ textAlign: 'right' }}>
-            <Space>
-              <Button onClick={() => setReviewModalOpen(false)}>Đóng</Button>
-              <Button
-                type="primary"
-                htmlType="submit"
-                icon={<CheckCircleOutlined />}
-                loading={reviewSubmitting}
-                style={{ backgroundColor: '#16a34a', borderColor: '#16a34a' }}
-              >
-                Phê duyệt &amp; Áp dụng chính thức
-              </Button>
-            </Space>
-          </div>
-        </Form>
-      </Modal>
+      <FaultCodeFormModal
+        open={faultModalState.open}
+        mode={faultModalState.mode}
+        initialFault={faultModalState.target}
+        nhomThietBis={nhomThietBis}
+        slas={slas}
+        onCancel={() =>
+          setFaultModalState({ open: false, mode: 'propose', target: null })
+        }
+        onSaved={async () => {
+          await Promise.all([loadFaultCodes(), loadLookups()]);
+        }}
+      />
     </Space>
   );
 };
