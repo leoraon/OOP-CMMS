@@ -22,7 +22,6 @@ public interface IThietBiRepository
     Task<bool> HasActivePlanOrOpenWorkOrderAsync(string thietBiId);
     Task<bool> HasRunningOrPausedWorkOrdersAsync(string thietBiId);
     Task<bool> HasRunningWorkOrdersAsync(string thietBiId);
-    Task<List<KE_HOACH_BAO_TRI>> GetActivePlansForDeviceAsync(string thietBiId);
     Task<List<DinhMucLinhKienDto>> GetBomDtosAsync(string thietBiId);
     Task<List<LichSuBaoTriThietBiDto>> GetClosedWorkOrderHistoryAsync(string thietBiId);
     Task<Dictionary<string, List<string>>> GetUsedPartsLabelsByWorkOrdersAsync(List<string> workOrderIds);
@@ -109,13 +108,6 @@ public interface IDanhMucRepository
     Task<bool> IsEquipmentGroupInUseAsync(string id);
     Task AddEquipmentGroupAsync(NHOM_THIET_BI entity);
     void RemoveEquipmentGroup(NHOM_THIET_BI entity);
-
-    Task<List<MaLoiDto>> QueryFaultCodesAsync(string? keyword);
-    Task<DANH_MUC_MA_LOI?> FindFaultCodeAsync(string id);
-    Task<bool> FaultCodeExistsAsync(string id);
-    Task<bool> IsFaultCodeInUseAsync(string id);
-    Task AddFaultCodeAsync(DANH_MUC_MA_LOI entity);
-    void RemoveFaultCode(DANH_MUC_MA_LOI entity);
 }
 
 /// <summary>

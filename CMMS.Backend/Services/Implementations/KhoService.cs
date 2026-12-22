@@ -281,7 +281,9 @@ public class KhoService : IKhoService
                 if (pt.SoLuongTonHienCo + ct.SoLuongThayDoi < 0)
                     return ApiResponse<bool>.Fail($"Phụ tùng '{pt.TenPhuTung}' không thể điều chỉnh làm tồn kho bị âm.");
 
-                pt.AdjustStock(ct.SoLuongThayDoi);
+                pt.AdjustStock(
+                    ct.SoLuongThayDoi,
+                    allowBelowReserved: phieu.LoaiCapNhat == CmmsConstants.LoaiCapNhatKho.DieuChinhKiemKe);
                 if (pt.SoLuongTonHienCo <= pt.MucTonToiThieu)
                     warnings.Add($"Tồn kho thấp: {pt.TenPhuTung} (Hiện có: {pt.SoLuongTonHienCo} / Tối thiểu: {pt.MucTonToiThieu})");
                 if (pt.SoLuongTonHienCo < pt.SoLuongDangDuTru)

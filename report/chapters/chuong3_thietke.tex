@@ -79,7 +79,7 @@ Hình~\ref{fig:uml-total} trình bày sơ đồ lớp UML tổng quát đồng b
 
 \node[umlclass] (wo) at (-2.2, 2.7) {\textbf{LENH\_BAO\_TRI}\\ -TrangThaiLenh\\ -\_phanCongKtvs, -\_ketQuas\\ +StartOrResume(), Pause()\\ +Complete(), AcceptHandover()\\ +Close(), Cancel()};
 \node[umlclass] (plan) at (2.8, 2.7) {\textbf{KE\_HOACH\_BAO\_TRI}\\ +DonViChuKy, GiaTriChuKy\\ +UpdateSchedule(), Deactivate()\\ +RecordWorkOrderClosed()};
-\node[umlclass] (fault) at (-6.9, 2.7) {\textbf{DANH\_MUC\_MA\_LOI}\\ +TrangThaiDuyet\\ +CreateProposed(), Approve()\\ +Deactivate()};
+\node[umlclass] (fault) at (-6.9, 2.7) {\textbf{DANH\_MUC\_MA\_LOI}\\ -TrangThaiDuyet\\ +ProposeByTechnician(), CreateApproved()\\ +Approve(), Deactivate()};
 \node[umlclass] (acc) at (-6.9, 5.8) {\textbf{TAI\_KHOAN}\\ -SoLanDangNhapSai\\ +RecordFailedLogin()\\ +ResetLockout(), Approve()};
 
 \node[umlclass] (pc) at (-2.2, -0.6) {\textbf{PHAN\_CONG\_KTV}\\ +KhungGioBatDau/KetThuc\\ +Complete(), CancelTransfer()};
@@ -201,7 +201,7 @@ Hình~\ref{fig:uml-total} trình bày sơ đồ lớp UML tổng quát đồng b
 \end{figure}
 
 \subsection{Sơ đồ tuần tự 2: Đề xuất Mã lỗi (QT-10) \& Ngừng Thiết bị (Observer)}
-Trong luồng \texttt{QT-10} (\texttt{KnowledgeBaseService}), khi KTV đề xuất mã lỗi mới (\texttt{ProposeFaultCodeAsync}), thực thể \texttt{DANH\_MUC\_MA\_LOI.CreateProposed(...)} ép trạng thái \texttt{ChoDuyet}, kiểm định đa hình qua \texttt{DocumentSubmissionValidator}, lưu DB qua \texttt{IKnowledgeBaseRepository}, phát \texttt{FaultCodeProposedEvent} và ghi nhật ký \texttt{IAuditWriter}. Tương tự, khi ngừng sử dụng thiết bị, sự kiện \texttt{EquipmentDecommissionedEvent} được đẩy qua \texttt{IDomainEventBus} để \texttt{WorkOrderLifecycleCrossModuleHandler} gọi \texttt{plan.Deactivate()} trên tất cả kế hoạch PM đang chạy của thiết bị đó.
+Trong luồng \texttt{QT-10} (\texttt{KnowledgeBaseService}), khi KTV đề xuất mã lỗi mới (\texttt{ProposeFaultCodeAsync}), thực thể \texttt{DANH\_MUC\_MA\_LOI.ProposeByTechnician(...)} ép trạng thái \texttt{ChoDuyet} (còn Trưởng BP tạo chuẩn hóa trực tiếp qua \texttt{CreateApprovedFaultCodeAsync} / \texttt{CreateApproved(...)} ở trạng thái \texttt{DaDuyet}), kiểm định đa hình qua \texttt{DocumentSubmissionValidator}, lưu DB qua \texttt{IKnowledgeBaseRepository}, phát \texttt{FaultCodeProposedEvent} (khi là đề xuất KTV) và ghi nhật ký \texttt{IAuditWriter}. Tương tự, khi ngừng sử dụng thiết bị, sự kiện \texttt{EquipmentDecommissionedEvent} được đẩy qua \texttt{IDomainEventBus} để \texttt{WorkOrderLifecycleCrossModuleHandler} gọi \texttt{plan.Deactivate()} trên tất cả kế hoạch PM đang chạy của thiết bị đó.
 
 \subsection{Sơ đồ máy trạng thái Lệnh Bảo trì (8 trạng thái \& State Guards)}
 \begin{figure}[H]

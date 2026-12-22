@@ -14,8 +14,9 @@ public sealed class CriticalMachineStopSlaPolicy : IIncidentSlaPolicy
 
     public DateTime CalculateResponseDeadline(IncidentSlaContext context)
     {
-        int reducedMinutes = (int)Math.Ceiling(Math.Max(1, context.BaseThoiHanPhanHoiPhut) * 0.5);
-        int effectiveMinutes = Math.Max(MinimumResponseMinutes, reducedMinutes);
+        int baseMinutes = Math.Max(1, context.BaseThoiHanPhanHoiPhut);
+        int reducedMinutes = (int)Math.Ceiling(baseMinutes * 0.5);
+        int effectiveMinutes = Math.Min(baseMinutes, Math.Max(MinimumResponseMinutes, reducedMinutes));
         return context.ThoiDiemGui.AddMinutes(effectiveMinutes);
     }
 }

@@ -57,7 +57,9 @@ public class YeuCauService : IYeuCauService
             mayDangDung,
             nhomThietBiId,
             thoiDiemGui);
-        var policy = _slaPolicies.FirstOrDefault(p => p.CanHandle(context)) ?? new StandardSlaPolicy();
+        var policy = _slaPolicies.FirstOrDefault(p => p is not StandardSlaPolicy && p.CanHandle(context))
+            ?? _slaPolicies.FirstOrDefault(p => p is StandardSlaPolicy)
+            ?? new StandardSlaPolicy();
         return policy.CalculateResponseDeadline(context);
     }
 
@@ -215,7 +217,9 @@ public class YeuCauService : IYeuCauService
         await _uow.BeginTransactionAsync();
         try
         {
-            var hanPhanHoi = yc.MucUuTienDeXuatId != req.MucUuTienDeXuatId || yc.MayDangDung != req.MayDangDung
+            var hanPhanHoi = oldThietBiId != newThietBiId
+                || yc.MucUuTienDeXuatId != req.MucUuTienDeXuatId
+                || yc.MayDangDung != req.MayDangDung
                 ? CalculateSlaDeadline(mucUuTien, req.MayDangDung, newTb.NhomThietBiId, yc.ThoiDiemGui)
                 : yc.HanPhanHoi;
             yc.UpdateDetails(
@@ -302,9 +306,9 @@ public class YeuCauService : IYeuCauService
             if (!req.MucUuTienChinhThucId.HasValue || string.IsNullOrWhiteSpace(req.HuongXuLy))
                 return ApiResponse<YeuCauBaoTriDto>.Fail("Khi phê duyệt phải chọn Mức ưu tiên chính thức và Hướng xử lý.");
 
-            var normalizedMaLoiId = string.IsNullOrWhiteSpace(req.MaLoiId) ? null : req.MaLoiId.Trim();
+            var normalizedMaLoiId = string.IsNullOrWhiteSpace(req.MaLoiId) ? null : req.MaLoiId.Trim().ToUpperInvariant();
             if (normalizedMaLoiId != null && !await _repo.FaultCodeExistsAsync(normalizedMaLoiId))
-                return ApiResponse<YeuCauBaoTriDto>.Fail("Mã lỗi sơ bộ không tồn tại.");
+                return ApiResponse<YeuCauBaoTriDto>.Fail("Mã lỗi sơ bộ không tồn tại hoặc chưa được phê duyệt áp dụng.");
 
             if (!await _repo.PriorityExistsAsync(req.MucUuTienChinhThucId.Value))
                 return ApiResponse<YeuCauBaoTriDto>.Fail("Mức ưu tiên chính thức không hợp lệ.");

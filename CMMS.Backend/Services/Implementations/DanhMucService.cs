@@ -187,56 +187,6 @@ public class DanhMucService : IDanhMucService
         return ApiResponse<bool>.Ok(true, "Đã xóa nhóm thiết bị.");
     }
 
-    public async Task<ApiResponse<List<MaLoiDto>>> GetMaLoiAsync(string? keyword)
-    {
-        var list = await _repo.QueryFaultCodesAsync(keyword);
-        return ApiResponse<List<MaLoiDto>>.Ok(list);
-    }
-
-    public async Task<ApiResponse<MaLoiDto>> CreateMaLoiAsync(MaLoiDto req)
-    {
-        if (string.IsNullOrWhiteSpace(req.MaLoiId) || string.IsNullOrWhiteSpace(req.TenLoaiSuCo) || string.IsNullOrWhiteSpace(req.MoTaDauHieu))
-            return ApiResponse<MaLoiDto>.Fail("Vui lòng nhập đầy đủ mã lỗi, tên loại sự cố và dấu hiệu nhận biết.");
-        if (await _repo.FaultCodeExistsAsync(req.MaLoiId.Trim()))
-            return ApiResponse<MaLoiDto>.Fail("Mã lỗi đã tồn tại.");
-
-        await _repo.AddFaultCodeAsync(new DANH_MUC_MA_LOI
-        {
-            MaLoiId = req.MaLoiId.Trim(),
-            TenLoaiSuCo = req.TenLoaiSuCo.Trim(),
-            MoTaDauHieu = req.MoTaDauHieu.Trim()
-        });
-        await _uow.SaveChangesAsync();
-        return ApiResponse<MaLoiDto>.Ok(req, "Thêm mã lỗi chuẩn hóa thành công.");
-    }
-
-    public async Task<ApiResponse<MaLoiDto>> UpdateMaLoiAsync(string id, MaLoiDto req)
-    {
-        var entity = await _repo.FindFaultCodeAsync(id);
-        if (entity == null) return ApiResponse<MaLoiDto>.Fail("Không tìm thấy mã lỗi.");
-        if (string.IsNullOrWhiteSpace(req.TenLoaiSuCo) || string.IsNullOrWhiteSpace(req.MoTaDauHieu))
-            return ApiResponse<MaLoiDto>.Fail("Tên loại sự cố và mô tả dấu hiệu không được trống.");
-
-        entity.TenLoaiSuCo = req.TenLoaiSuCo.Trim();
-        entity.MoTaDauHieu = req.MoTaDauHieu.Trim();
-        await _uow.SaveChangesAsync();
-        req.MaLoiId = id;
-        return ApiResponse<MaLoiDto>.Ok(req, "Cập nhật mã lỗi thành công.");
-    }
-
-    public async Task<ApiResponse<bool>> DeleteMaLoiAsync(string id)
-    {
-        var entity = await _repo.FindFaultCodeAsync(id);
-        if (entity == null) return ApiResponse<bool>.Fail("Không tìm thấy mã lỗi.");
-
-        if (await _repo.IsFaultCodeInUseAsync(id))
-            return ApiResponse<bool>.Fail("Không thể xóa mã lỗi đã được sử dụng trong yêu cầu hoặc báo cáo sự cố.");
-
-        _repo.RemoveFaultCode(entity);
-        await _uow.SaveChangesAsync();
-        return ApiResponse<bool>.Ok(true, "Đã xóa mã lỗi.");
-    }
-
     private async Task<string?> ValidateDonViAsync(DonViUpsertReq req, bool isCreate)
     {
         if (string.IsNullOrWhiteSpace(req.DonViId) || string.IsNullOrWhiteSpace(req.TenDonVi))

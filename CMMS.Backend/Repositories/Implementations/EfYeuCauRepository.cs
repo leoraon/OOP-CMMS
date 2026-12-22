@@ -77,7 +77,8 @@ public sealed class EfYeuCauRepository(CmmsDbContext db) : IYeuCauRepository
         => await db.THIET_BI.FindAsync(thietBiId);
 
     public Task<bool> FaultCodeExistsAsync(string maLoiId)
-        => db.DANH_MUC_MA_LOI.AnyAsync(m => m.MaLoiId == maLoiId);
+        => db.DANH_MUC_MA_LOI.AnyAsync(
+            m => m.MaLoiId == maLoiId && m.TrangThaiDuyet == CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet);
 
     public Task<bool> HasOtherStoppingRequestAsync(string thietBiId, string excludeYeuCauId)
         => db.YEU_CAU_BAO_TRI.AnyAsync(y =>

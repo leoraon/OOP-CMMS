@@ -1,6 +1,6 @@
 namespace CMMS.Shared.DTOs;
 
-// 2.0 Danh mục dùng chung (2.1 Cơ cấu, 2.2 Nhóm thiết bị & Mã lỗi)
+// 2.0 Danh mục dùng chung (2.1 Cơ cấu đơn vị, 2.2.1 Nhóm thiết bị)
 public class DonViDto
 {
     public string DonViId { get; set; } = string.Empty;
@@ -30,13 +30,6 @@ public class NhomThietBiDto
     public string TenNhom { get; set; } = string.Empty;
     public bool LaCumChiTiet { get; set; }
     public string? MoTa { get; set; }
-}
-
-public class MaLoiDto
-{
-    public string MaLoiId { get; set; } = string.Empty;
-    public string TenLoaiSuCo { get; set; } = string.Empty;
-    public string MoTaDauHieu { get; set; } = string.Empty;
 }
 
 // 3.1 - 3.2 Hồ sơ Thiết bị & Thông số kỹ thuật

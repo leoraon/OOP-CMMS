@@ -1,8 +1,10 @@
 using CMMS.Backend.Entities;
 using CMMS.Backend.Helpers;
 using CMMS.Backend.Helpers.Exporters;
+using CMMS.Backend.Repositories.Adapters;
 using CMMS.Backend.Repositories.Implementations;
 using CMMS.Backend.Repositories.Interfaces;
+using CMMS.Backend.Services.Events;
 using CMMS.Backend.Services.Interfaces;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
@@ -15,6 +17,7 @@ public class ThietBiService : IThietBiService
 {
     private readonly IThietBiRepository _repo;
     private readonly IUnitOfWork _uow;
+    private readonly IDomainEventBus _eventBus;
     private readonly FileStorageHelper _files;
     private readonly IEnumerable<IReportExporter> _exporters;
     private readonly TimeProvider _timeProvider;
@@ -25,12 +28,14 @@ public class ThietBiService : IThietBiService
     public ThietBiService(
         IThietBiRepository repo,
         IUnitOfWork uow,
+        IDomainEventBus eventBus,
         FileStorageHelper files,
         IEnumerable<IReportExporter> exporters,
         TimeProvider? timeProvider = null)
     {
         _repo = repo;
         _uow = uow;
+        _eventBus = eventBus;
         _files = files;
         _exporters = exporters;
         _timeProvider = timeProvider ?? TimeProvider.System;
@@ -41,7 +46,14 @@ public class ThietBiService : IThietBiService
         FileStorageHelper files,
         IEnumerable<IReportExporter> exporters,
         TimeProvider? timeProvider = null)
-        : this(new EfThietBiRepository(db), new EfUnitOfWork(db), files, exporters, timeProvider) { }
+        : this(
+            new EfThietBiRepository(db),
+            new EfUnitOfWork(db),
+            new DirectDomainEventBus(new WorkOrderLifecycleCrossModuleHandler(
+                db, new EfEquipmentPort(db), new EfKhoInventoryPort(db))),
+            files,
+            exporters,
+            timeProvider) { }
 
     public async Task<ApiResponse<List<ThietBiListDto>>> SearchAsync(
         string? keyword, string? viTriId, string? boPhanId, string? nhomId, string? trangThai)
@@ -169,7 +181,7 @@ public class ThietBiService : IThietBiService
             req.TrangThaiVanHanh);
 
         if (req.TrangThaiVanHanh == CmmsConstants.TrangThaiThietBi.NgungSuDung)
-            await StopActivePlansForDeviceAsync(thietBiId);
+            await _eventBus.PublishAsync(new EquipmentDecommissionedEvent(thietBiId, null, LocalNow));
 
         await _uow.SaveChangesAsync();
         return await LoadSingleDtoAsync(entity.ThietBiId, "Cập nhật hồ sơ thiết bị thành công.");
@@ -212,7 +224,7 @@ public class ThietBiService : IThietBiService
         // 3.2.1: Quản lý độc lập trạng thái giữa máy cha với các cụm con
         tb.UpdateStatus(trangThaiMoi);
         if (trangThaiMoi == CmmsConstants.TrangThaiThietBi.NgungSuDung)
-            await StopActivePlansForDeviceAsync(thietBiId);
+            await _eventBus.PublishAsync(new EquipmentDecommissionedEvent(thietBiId, null, LocalNow));
 
         await _uow.SaveChangesAsync();
         return ApiResponse<bool>.Ok(true, $"Đã cập nhật trạng thái thiết bị sang {trangThaiMoi}.");
@@ -417,13 +429,6 @@ public class ThietBiService : IThietBiService
                 return $"Không thể chuyển thiết bị sang {trangThaiMoi} khi đang có lệnh bảo trì đang thực hiện.";
         }
         return null;
-    }
-
-    private async Task StopActivePlansForDeviceAsync(string thietBiId)
-    {
-        var activePlans = await _repo.GetActivePlansForDeviceAsync(thietBiId);
-        foreach (var plan in activePlans)
-            plan.TrangThaiKeHoach = CmmsConstants.TrangThaiKeHoach.NgungApDung;
     }
 
     private async Task<string?> ValidateThietBiAsync(ThietBiUpsertReq req, bool isCreate)

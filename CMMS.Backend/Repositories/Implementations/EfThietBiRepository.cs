@@ -94,13 +94,6 @@ public sealed class EfThietBiRepository(CmmsDbContext db) : IThietBiRepository
             l.ThietBiId == thietBiId
             && l.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DangThucHien);
 
-    public Task<List<KE_HOACH_BAO_TRI>> GetActivePlansForDeviceAsync(string thietBiId)
-        => db.KE_HOACH_BAO_TRI
-            .Where(k => k.ThietBiId == thietBiId
-                     && (k.TrangThaiKeHoach == CmmsConstants.TrangThaiKeHoach.DangApDung
-                         || k.TrangThaiKeHoach == CmmsConstants.TrangThaiKeHoach.TamDung))
-            .ToListAsync();
-
     public Task<List<DinhMucLinhKienDto>> GetBomDtosAsync(string thietBiId)
         => db.DINH_MUC_LINH_KIEN.AsNoTracking()
             .Include(d => d.PhuTung)

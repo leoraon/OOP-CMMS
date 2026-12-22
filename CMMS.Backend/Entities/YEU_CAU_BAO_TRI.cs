@@ -123,6 +123,8 @@ public class YEU_CAU_BAO_TRI : CmmsDocumentBase
             throw new ValidationException("Mức ưu tiên chính thức không hợp lệ.");
         if (huongXuLy is not (CmmsConstants.HuongXuLy.SuaChuaKhanCap or CmmsConstants.HuongXuLy.SuaChuaTheoKeHoach))
             throw new ValidationException("Hướng xử lý không hợp lệ.");
+        if (thoiDiemDuyet < ThoiDiemGui)
+            throw new ValidationException("Thời điểm duyệt yêu cầu không được nhỏ hơn thời điểm gửi yêu cầu.");
 
         NguoiDuyetId = nguoiDuyetId.Trim();
         ThoiDiemDuyet = thoiDiemDuyet;
@@ -142,6 +144,8 @@ public class YEU_CAU_BAO_TRI : CmmsDocumentBase
             throw new ValidationException("Thiếu mã người từ chối yêu cầu.");
         if (string.IsNullOrWhiteSpace(lyDoTuChoi))
             throw new ValidationException("Bắt buộc nhập lý do khi từ chối yêu cầu báo hỏng.");
+        if (thoiDiemDuyet < ThoiDiemGui)
+            throw new ValidationException("Thời điểm từ chối yêu cầu không được nhỏ hơn thời điểm gửi yêu cầu.");
 
         NguoiDuyetId = nguoiDuyetId.Trim();
         ThoiDiemDuyet = thoiDiemDuyet;
@@ -163,13 +167,13 @@ public class YEU_CAU_BAO_TRI : CmmsDocumentBase
 
     public void MarkCompleted()
     {
-        if (TrangThaiYeuCau is CmmsConstants.TrangThaiYeuCau.DaHuy or CmmsConstants.TrangThaiYeuCau.TuChoi)
+        if (TrangThaiYeuCau is not (CmmsConstants.TrangThaiYeuCau.DaPheDuyet or CmmsConstants.TrangThaiYeuCau.DangXuLy))
             throw new InvalidStateTransitionException($"Không thể hoàn thành yêu cầu đang ở trạng thái '{TrangThaiYeuCau}'.");
 
         TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.HoanThanh;
     }
 
-    public void ForceStateForAuditSeed(
+    internal void ForceStateForAuditSeed(
         string trangThai,
         int? mucUuTienChinhThucId = null,
         string? maLoiId = null,

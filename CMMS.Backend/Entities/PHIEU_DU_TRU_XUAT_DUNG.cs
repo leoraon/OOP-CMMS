@@ -134,7 +134,7 @@ public class PHIEU_DU_TRU_XUAT_DUNG : CmmsDocumentBase
             AppendNote(lyDo.Trim());
     }
 
-    public void ForceStateForAuditSeed(
+    internal void ForceStateForAuditSeed(
         string trangThai,
         string? nguoiKhaiBaoId = null,
         DateTime? thoiDiemKhaiBao = null,

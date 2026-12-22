@@ -48,9 +48,18 @@ import {
   UserDeleteOutlined,
   BranchesOutlined,
   UnorderedListOutlined,
+  SafetyCertificateOutlined,
 } from '@ant-design/icons';
 import { catalogApi } from '../../api/catalogApi';
+import { knowledgeApi } from '../../api/knowledgeApi';
+import { FaultCodeDetailModal, FaultCodeFormModal } from '../../components/FaultCodeModals';
 import { useAuthStore } from '../../store/authStore';
+import {
+  FaultCodeDetailDto,
+  NguonGocMaLoiLabelMap,
+  PhanHeKyThuatLabelMap,
+  TrangThaiDuyetMaLoiMetaMap,
+} from '../../types/knowledge';
 import {
   CaLamViecLabelMap,
   KieuKetQuaLabelMap,
@@ -70,7 +79,6 @@ import {
   ChuyenMonKtvDto,
   DonViDto,
   HangMucChecklistReq,
-  MaLoiDto,
   MauChecklistDto,
   MucUuTienDto,
   NhanVienCatalogDto,
@@ -226,12 +234,13 @@ export const CatalogView: React.FC = () => {
   // 3. STATE NHÓM THIẾT BỊ, MÃ LỖI SỰ CỐ & CẤU HÌNH MỨC ƯU TIÊN SLA
   // ============================================================================
   const [nhomThietBis, setNhomThietBis] = useState<NhomThietBiDto[]>([]);
-  const [maLois, setMaLois] = useState<MaLoiDto[]>([]);
+  const [maLois, setMaLois] = useState<FaultCodeDetailDto[]>([]);
   const [mucUuTiens, setMucUuTiens] = useState<MucUuTienDto[]>([]);
   const [techCatalogLoading, setTechCatalogLoading] = useState<boolean>(false);
   const [nhomKeyword, setNhomKeyword] = useState<string>('');
   const [nhomTypeFilter, setNhomTypeFilter] = useState<string>('all');
   const [maLoiKeyword, setMaLoiKeyword] = useState<string>('');
+  const [maLoiStatusFilter, setMaLoiStatusFilter] = useState<string | undefined>(undefined);
 
   // Modal Nhóm thiết bị
   const [nhomModalOpen, setNhomModalOpen] = useState<boolean>(false);
@@ -239,11 +248,13 @@ export const CatalogView: React.FC = () => {
   const [nhomSubmitting, setNhomSubmitting] = useState<boolean>(false);
   const [nhomForm] = Form.useForm();
 
-  // Modal Mã lỗi sự cố
-  const [maLoiModalOpen, setMaLoiModalOpen] = useState<boolean>(false);
-  const [editingMaLoi, setEditingMaLoi] = useState<MaLoiDto | null>(null);
-  const [maLoiSubmitting, setMaLoiSubmitting] = useState<boolean>(false);
-  const [maLoiForm] = Form.useForm();
+  // Modal Mã lỗi sự cố chuẩn 3NF (dùng chung backend KnowledgeBaseService)
+  const [faultModalState, setFaultModalState] = useState<{
+    open: boolean;
+    mode: 'create_approved' | 'edit_approve';
+    target: FaultCodeDetailDto | null;
+  }>({ open: false, mode: 'create_approved', target: null });
+  const [faultDetailTarget, setFaultDetailTarget] = useState<FaultCodeDetailDto | null>(null);
 
   // Modal Cấu hình mức ưu tiên & SLA
   const [slaModalOpen, setSlaModalOpen] = useState<boolean>(false);
@@ -335,7 +346,7 @@ export const CatalogView: React.FC = () => {
     try {
       const [nhomRes, mlRes, slaRes] = await Promise.all([
         catalogApi.getNhomThietBis(),
-        catalogApi.getMaLois(),
+        knowledgeApi.searchFaultCodes({}),
         catalogApi.getMucUuTiens(),
       ]);
       if (nhomRes.success && nhomRes.data) setNhomThietBis(nhomRes.data);
@@ -726,14 +737,16 @@ export const CatalogView: React.FC = () => {
   const filteredMaLois = useMemo(() => {
     const kw = maLoiKeyword.trim().toLowerCase();
     return maLois.filter((m) => {
+      if (maLoiStatusFilter && m.trangThaiDuyet !== maLoiStatusFilter) return false;
       if (!kw) return true;
       return (
         m.maLoiId.toLowerCase().includes(kw) ||
         m.tenLoaiSuCo.toLowerCase().includes(kw) ||
-        m.moTaDauHieu.toLowerCase().includes(kw)
+        m.moTaDauHieu.toLowerCase().includes(kw) ||
+        (m.huongDanXuLyNhanh && m.huongDanXuLyNhanh.toLowerCase().includes(kw))
       );
     });
-  }, [maLois, maLoiKeyword]);
+  }, [maLois, maLoiKeyword, maLoiStatusFilter]);
 
   const handleOpenNhomModal = (item?: NhomThietBiDto | null) => {
     setEditingNhom(item || null);
@@ -803,58 +816,27 @@ export const CatalogView: React.FC = () => {
     }
   };
 
-  const handleOpenMaLoiModal = (item?: MaLoiDto | null) => {
-    setEditingMaLoi(item || null);
-    maLoiForm.resetFields();
-    if (item) {
-      maLoiForm.setFieldsValue({
-        maLoiId: item.maLoiId,
-        tenLoaiSuCo: item.tenLoaiSuCo,
-        moTaDauHieu: item.moTaDauHieu,
-      });
-    }
-    setMaLoiModalOpen(true);
-  };
-
-  const handleSaveMaLoi = async (values: MaLoiDto) => {
-    setMaLoiSubmitting(true);
+  const handleToggleMaLoiStatus = async (item: FaultCodeDetailDto, activate: boolean) => {
     try {
-      const payload: MaLoiDto = {
-        maLoiId: values.maLoiId.trim(),
-        tenLoaiSuCo: values.tenLoaiSuCo.trim(),
-        moTaDauHieu: values.moTaDauHieu.trim(),
-      };
-      const res = editingMaLoi
-        ? await catalogApi.updateMaLoi(editingMaLoi.maLoiId, payload)
-        : await catalogApi.createMaLoi(payload);
+      const res = await knowledgeApi.reviewFaultCode(item.maLoiId, {
+        pheDuyet: activate,
+        ghiChuDuyet: activate
+          ? 'Áp dụng lại từ màn hình Quản lý danh mục.'
+          : 'Ngừng áp dụng từ màn hình Quản lý danh mục.',
+      });
       if (res.success) {
         message.success(
           res.message ||
-            (editingMaLoi ? 'Cập nhật mã lỗi thành công.' : 'Thêm mã lỗi mới thành công.')
+            (activate
+              ? `Đã áp dụng lại mã lỗi ${item.maLoiId}.`
+              : `Đã chuyển mã lỗi ${item.maLoiId} sang Ngừng áp dụng.`)
         );
-        setMaLoiModalOpen(false);
         loadTechCatalogData();
       } else {
-        message.error(res.message || 'Không thể lưu mã lỗi.');
+        message.error(res.message || 'Không thể cập nhật trạng thái mã lỗi.');
       }
     } catch (err: any) {
-      message.error(err.response?.data?.message || 'Lỗi khi lưu mã lỗi sự cố.');
-    } finally {
-      setMaLoiSubmitting(false);
-    }
-  };
-
-  const handleDeleteMaLoi = async (id: string) => {
-    try {
-      const res = await catalogApi.deleteMaLoi(id);
-      if (res.success) {
-        message.success(res.message || 'Đã xóa mã lỗi sự cố.');
-        loadTechCatalogData();
-      } else {
-        message.error(res.message || 'Không thể xóa mã lỗi.');
-      }
-    } catch (err: any) {
-      message.error(err.response?.data?.message || 'Không thể xóa mã lỗi đã sử dụng.');
+      message.error(err.response?.data?.message || 'Lỗi khi cập nhật trạng thái mã lỗi.');
     }
   };
 
@@ -1970,72 +1952,158 @@ export const CatalogView: React.FC = () => {
 
     const maLoiColumns = [
       {
-        title: 'Mã lỗi',
-        dataIndex: 'maLoiId',
+        title: 'Mã lỗi & Loại sự cố',
         key: 'maLoiId',
-        width: 145,
-        onCell: () => ({
-          style: { whiteSpace: 'nowrap' as const },
-        }),
-        render: (id: string) => (
-          <Text strong code style={{ color: '#d97706', whiteSpace: 'nowrap' }}>
-            {id}
-          </Text>
+        width: 210,
+        render: (_: any, record: FaultCodeDetailDto) => (
+          <Space direction="vertical" size={2}>
+            <Text strong code style={{ color: '#d97706', whiteSpace: 'nowrap' }}>
+              {record.maLoiId}
+            </Text>
+            <Text strong>{record.tenLoaiSuCo}</Text>
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              {record.tenNhomThietBi ? `Nhóm: ${record.tenNhomThietBi}` : 'Áp dụng chung'}
+            </Text>
+          </Space>
         ),
       },
       {
-        title: 'Tên loại sự cố chuẩn hóa',
-        dataIndex: 'tenLoaiSuCo',
-        key: 'tenLoaiSuCo',
-        width: 190,
-        render: (name: string) => <Text strong>{name}</Text>,
+        title: 'Phân hệ & Nguồn',
+        key: 'origin',
+        width: 155,
+        render: (_: any, record: FaultCodeDetailDto) => {
+          const phanHe = PhanHeKyThuatLabelMap[record.phanHeKyThuat] || {
+            label: record.phanHeKyThuat,
+            color: 'default',
+          };
+          const nguon = NguonGocMaLoiLabelMap[record.nguonGocMaLoi] || {
+            label: record.nguonGocMaLoi,
+            color: 'default',
+          };
+          return (
+            <Space direction="vertical" size={4}>
+              <Tag color={phanHe.color}>{phanHe.label}</Tag>
+              <Tag color={nguon.color}>{nguon.label}</Tag>
+              {record.tenMucUuTienMacDinh && (
+                <Text type="secondary" style={{ fontSize: 11 }}>
+                  SLA: {record.tenMucUuTienMacDinh}
+                </Text>
+              )}
+            </Space>
+          );
+        },
       },
       {
-        title: 'Dấu hiệu nhận biết tại hiện trường',
+        title: 'Dấu hiệu nhận biết & SOP',
         dataIndex: 'moTaDauHieu',
         key: 'moTaDauHieu',
-        width: 260,
+        width: 250,
+        render: (_: any, record: FaultCodeDetailDto) => (
+          <Space direction="vertical" size={3}>
+            <Text>{record.moTaDauHieu}</Text>
+            {record.huongDanXuLyNhanh && (
+              <Text style={{ fontSize: 12, color: '#0f766e' }}>
+                Xử lý nhanh: {record.huongDanXuLyNhanh}
+              </Text>
+            )}
+          </Space>
+        ),
+      },
+      {
+        title: 'Trạng thái',
+        dataIndex: 'trangThaiDuyet',
+        key: 'trangThaiDuyet',
+        width: 130,
+        render: (status: string) => {
+          const meta = TrangThaiDuyetMaLoiMetaMap[status] || {
+            text: status,
+            color: 'default',
+          };
+          return <Tag color={meta.color}>{meta.text}</Tag>;
+        },
+      },
+      {
+        title: 'Thao tác',
+        key: 'actions',
+        width: canEditMaLoi ? 150 : 75,
         onCell: () => ({
-          style: { minWidth: 220 },
+          style: { whiteSpace: 'nowrap' as const },
         }),
         onHeaderCell: () => ({
-          style: { minWidth: 220 },
+          style: { whiteSpace: 'nowrap' as const },
         }),
-      },
-      ...(canEditMaLoi
-        ? [
-            {
-              title: 'Thao tác',
-              key: 'actions',
-              width: 110,
-              onCell: () => ({
-                style: { whiteSpace: 'nowrap' as const },
-              }),
-              onHeaderCell: () => ({
-                style: { whiteSpace: 'nowrap' as const },
-              }),
-              render: (_: any, record: MaLoiDto) => (
-                <Space size={6} style={{ whiteSpace: 'nowrap' }}>
+        render: (_: any, record: FaultCodeDetailDto) => (
+          <Space size={6} style={{ whiteSpace: 'nowrap' }}>
+            <Tooltip title="Xem chi tiết hồ sơ mã lỗi">
+              <Button
+                size="small"
+                icon={<EyeOutlined />}
+                onClick={() => setFaultDetailTarget(record)}
+              />
+            </Tooltip>
+            {canEditMaLoi && (
+              <>
+                <Tooltip
+                  title={
+                    record.trangThaiDuyet === 'ChoDuyet'
+                      ? 'Phê duyệt & Chuẩn hóa'
+                      : 'Cập nhật chuẩn hóa'
+                  }
+                >
                   <Button
                     size="small"
-                    icon={<EditOutlined />}
-                    onClick={() => handleOpenMaLoiModal(record)}
+                    type={record.trangThaiDuyet === 'ChoDuyet' ? 'primary' : 'default'}
+                    style={
+                      record.trangThaiDuyet === 'ChoDuyet'
+                        ? { backgroundColor: '#008080', borderColor: '#008080' }
+                        : undefined
+                    }
+                    icon={
+                      record.trangThaiDuyet === 'ChoDuyet' ? (
+                        <SafetyCertificateOutlined />
+                      ) : (
+                        <EditOutlined />
+                      )
+                    }
+                    onClick={() =>
+                      setFaultModalState({
+                        open: true,
+                        mode: 'edit_approve',
+                        target: record,
+                      })
+                    }
                   />
+                </Tooltip>
+                {record.trangThaiDuyet !== 'NgungApDung' ? (
                   <Popconfirm
-                    title="Xóa mã lỗi sự cố này?"
-                    description="Chỉ xóa được khi chưa phát sinh phiếu báo hỏng hoặc báo cáo sự cố sử dụng mã lỗi này."
-                    onConfirm={() => handleDeleteMaLoi(record.maLoiId)}
-                    okText="Xóa"
+                    title={`Ngừng áp dụng mã lỗi ${record.maLoiId}?`}
+                    description="Mã lỗi ngừng áp dụng sẽ không chọn được cho báo cáo mới nhưng vẫn giữ nguyên lịch sử."
+                    onConfirm={() => handleToggleMaLoiStatus(record, false)}
+                    okText="Ngừng áp dụng"
                     cancelText="Hủy"
                     okButtonProps={{ danger: true }}
                   >
-                    <Button size="small" danger icon={<DeleteOutlined />} />
+                    <Tooltip title="Ngừng áp dụng">
+                      <Button size="small" danger icon={<StopOutlined />} />
+                    </Tooltip>
                   </Popconfirm>
-                </Space>
-              ),
-            },
-          ]
-        : []),
+                ) : (
+                  <Popconfirm
+                    title={`Áp dụng lại mã lỗi ${record.maLoiId}?`}
+                    onConfirm={() => handleToggleMaLoiStatus(record, true)}
+                    okText="Áp dụng lại"
+                    cancelText="Hủy"
+                  >
+                    <Tooltip title="Khôi phục áp dụng">
+                      <Button size="small" icon={<CheckCircleOutlined />} />
+                    </Tooltip>
+                  </Popconfirm>
+                )}
+              </>
+            )}
+          </Space>
+        ),
+      },
     ];
 
     const slaColumns = [
@@ -2242,7 +2310,13 @@ export const CatalogView: React.FC = () => {
                       size="small"
                       icon={<PlusOutlined />}
                       style={{ backgroundColor: '#008080', borderColor: '#008080' }}
-                      onClick={() => handleOpenMaLoiModal(null)}
+                      onClick={() =>
+                        setFaultModalState({
+                          open: true,
+                          mode: 'create_approved',
+                          target: null,
+                        })
+                      }
                     >
                       Thêm mã lỗi
                     </Button>
@@ -2260,12 +2334,24 @@ export const CatalogView: React.FC = () => {
                 >
                   <Input
                     size="small"
-                    placeholder="Tìm mã lỗi, tên sự cố, dấu hiệu..."
+                    placeholder="Tìm mã lỗi, tên sự cố, dấu hiệu, SOP..."
                     prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
                     value={maLoiKeyword}
                     onChange={(e) => setMaLoiKeyword(e.target.value)}
                     allowClear
-                    style={{ width: 240 }}
+                    style={{ width: 220 }}
+                  />
+                  <Select
+                    size="small"
+                    allowClear
+                    placeholder="Trạng thái duyệt"
+                    value={maLoiStatusFilter}
+                    onChange={(val) => setMaLoiStatusFilter(val)}
+                    style={{ width: 155 }}
+                    options={Object.entries(TrangThaiDuyetMaLoiMetaMap).map(([k, v]) => ({
+                      value: k,
+                      label: v.text,
+                    }))}
                   />
                   <Button
                     size="small"
@@ -3391,63 +3477,25 @@ export const CatalogView: React.FC = () => {
       </Modal>
 
       {/* ========================================================================
-          MODAL 3B: THÊM / SỬA MÃ LỖI SỰ CỐ CHUẨN HÓA
+          MODAL 3B: THÊM / CHUẨN HÓA MÃ LỖI SỰ CỐ 3NF (DÙNG CHUNG BACKEND KB)
          ======================================================================== */}
-      <Modal
-        title={
-          editingMaLoi
-            ? `Cập nhật Mã lỗi Sự cố — ${editingMaLoi.maLoiId}`
-            : 'Thêm Mã lỗi Sự cố Chuẩn hóa'
+      <FaultCodeFormModal
+        open={faultModalState.open}
+        mode={faultModalState.mode}
+        initialFault={faultModalState.target}
+        nhomThietBis={nhomThietBis}
+        slas={mucUuTiens}
+        onCancel={() =>
+          setFaultModalState({ open: false, mode: 'create_approved', target: null })
         }
-        open={maLoiModalOpen}
-        onCancel={() => setMaLoiModalOpen(false)}
-        footer={null}
-        destroyOnClose
-      >
-        <Form form={maLoiForm} layout="vertical" onFinish={handleSaveMaLoi}>
-          <Form.Item
-            name="maLoiId"
-            label="Mã lỗi sự cố"
-            rules={[{ required: true, message: 'Vui lòng nhập mã lỗi!' }]}
-          >
-            <Input
-              placeholder="VD: LOI-QUA-NHIET"
-              disabled={Boolean(editingMaLoi)}
-            />
-          </Form.Item>
-
-          <Form.Item
-            name="tenLoaiSuCo"
-            label="Tên loại sự cố"
-            rules={[{ required: true, message: 'Vui lòng nhập tên loại sự cố!' }]}
-          >
-            <Input placeholder="VD: Quá nhiệt động cơ & trục chính" />
-          </Form.Item>
-
-          <Form.Item
-            name="moTaDauHieu"
-            label="Mô tả dấu hiệu nhận biết"
-            rules={[{ required: true, message: 'Vui lòng nhập dấu hiệu nhận biết!' }]}
-          >
-            <Input.TextArea
-              rows={3}
-              placeholder="Mô tả triệu chứng, âm thanh, nhiệt độ hoặc mã cảnh báo trên màn hình máy..."
-            />
-          </Form.Item>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <Button onClick={() => setMaLoiModalOpen(false)}>Hủy</Button>
-            <Button
-              type="primary"
-              htmlType="submit"
-              loading={maLoiSubmitting}
-              style={{ backgroundColor: '#008080', borderColor: '#008080' }}
-            >
-              {editingMaLoi ? 'Lưu thay đổi' : 'Thêm mã lỗi'}
-            </Button>
-          </div>
-        </Form>
-      </Modal>
+        onSaved={() => {
+          loadTechCatalogData();
+        }}
+      />
+      <FaultCodeDetailModal
+        fault={faultDetailTarget}
+        onClose={() => setFaultDetailTarget(null)}
+      />
 
       {/* ========================================================================
           MODAL 3C: CẤU HÌNH MỨC ĐỘ ƯU TIÊN & THỜI HẠN PHẢN HỒI SLA (PHÚT)

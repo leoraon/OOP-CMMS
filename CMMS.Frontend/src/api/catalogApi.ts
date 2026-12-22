@@ -5,7 +5,6 @@ import {
   ChuyenMonKtvDto,
   DonViDto,
   DonViUpsertReq,
-  MaLoiDto,
   MauChecklistDto,
   MauChecklistUpsertReq,
   MucUuTienDto,
@@ -135,33 +134,6 @@ export const catalogApi = {
   async deleteNhomThietBi(id: string): Promise<ApiResponse<boolean>> {
     const res = await client.delete<ApiResponse<boolean>>(
       `/api/nhomthietbi/${encodeURIComponent(id)}`
-    );
-    return res.data;
-  },
-
-  async getMaLois(keyword?: string): Promise<ApiResponse<MaLoiDto[]>> {
-    const res = await client.get<ApiResponse<MaLoiDto[]>>('/api/maloi', {
-      params: keyword ? { keyword } : undefined,
-    });
-    return res.data;
-  },
-
-  async createMaLoi(req: MaLoiDto): Promise<ApiResponse<MaLoiDto>> {
-    const res = await client.post<ApiResponse<MaLoiDto>>('/api/maloi', req);
-    return res.data;
-  },
-
-  async updateMaLoi(id: string, req: MaLoiDto): Promise<ApiResponse<MaLoiDto>> {
-    const res = await client.put<ApiResponse<MaLoiDto>>(
-      `/api/maloi/${encodeURIComponent(id)}`,
-      req
-    );
-    return res.data;
-  },
-
-  async deleteMaLoi(id: string): Promise<ApiResponse<boolean>> {
-    const res = await client.delete<ApiResponse<boolean>>(
-      `/api/maloi/${encodeURIComponent(id)}`
     );
     return res.data;
   },
