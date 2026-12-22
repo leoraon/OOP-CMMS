@@ -142,7 +142,7 @@ public class YeuCauService(
 
             db.YEU_CAU_BAO_TRI.Add(entity);
             if (req.MayDangDung && tb.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.DangBaoTri)
-                tb.TrangThaiVanHanh = CmmsConstants.TrangThaiThietBi.DungDoSuCo;
+                tb.UpdateStatus(CmmsConstants.TrangThaiThietBi.DungDoSuCo);
 
             await db.SaveChangesAsync();
             await tx.CommitAsync();
@@ -207,7 +207,7 @@ public class YeuCauService(
             if (req.MayDangDung)
             {
                 if (newTb.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.DangBaoTri)
-                    newTb.TrangThaiVanHanh = CmmsConstants.TrangThaiThietBi.DungDoSuCo;
+                    newTb.UpdateStatus(CmmsConstants.TrangThaiThietBi.DungDoSuCo);
             }
             else if (newTb.TrangThaiVanHanh == CmmsConstants.TrangThaiThietBi.DungDoSuCo)
                 await RestoreMachineIfNoOtherStoppageAsync(newTb, yeuCauId);
@@ -365,9 +365,9 @@ public class YeuCauService(
 
         if (!otherStoppingYc)
         {
-            tb.TrangThaiVanHanh = activeWo
+            tb.UpdateStatus(activeWo
                 ? CmmsConstants.TrangThaiThietBi.DangBaoTri
-                : CmmsConstants.TrangThaiThietBi.DangHoatDong;
+                : CmmsConstants.TrangThaiThietBi.DangHoatDong);
         }
     }
 

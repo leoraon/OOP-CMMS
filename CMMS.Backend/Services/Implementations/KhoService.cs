@@ -48,18 +48,15 @@ public class KhoService(
         if (await db.PHU_TUNG.AnyAsync(p => p.PhuTungId == req.PhuTungId.Trim()))
             return ApiResponse<PhuTungDto>.Fail($"Mã phụ tùng '{req.PhuTungId}' đã tồn tại.");
 
-        var entity = new PHU_TUNG
-        {
-            PhuTungId = req.PhuTungId.Trim(),
-            TenPhuTung = req.TenPhuTung.Trim(),
-            LoaiPhuTung = req.LoaiPhuTung,
-            QuyCach = req.QuyCach.Trim(),
-            DonViTinh = req.DonViTinh.Trim(),
-            SoLuongTonHienCo = req.SoLuongTonHienCo,
-            SoLuongDangDuTru = 0,
-            MucTonToiThieu = req.MucTonToiThieu,
-            MoTa = req.MoTa?.Trim()
-        };
+        var entity = PHU_TUNG.Create(
+            req.PhuTungId,
+            req.TenPhuTung,
+            req.LoaiPhuTung,
+            req.QuyCach,
+            req.DonViTinh,
+            req.SoLuongTonHienCo,
+            req.MucTonToiThieu,
+            req.MoTa);
         db.PHU_TUNG.Add(entity);
         await db.SaveChangesAsync();
         return ApiResponse<PhuTungDto>.Ok(MapPhuTungDto(entity), "Thêm danh mục phụ tùng thành công.");
@@ -81,12 +78,13 @@ public class KhoService(
             warnings.Add("Lưu ý: Số lượng tồn kho hiện có không thể sửa trực tiếp trên danh mục; hãy lập Phiếu cập nhật tồn kho / kiểm kê.");
 
         // Không cho phép tự ý sửa trực tiếp SoLuongTonHienCo khi cập nhật danh mục nếu đã có phiếu kho
-        entity.TenPhuTung = req.TenPhuTung.Trim();
-        entity.LoaiPhuTung = req.LoaiPhuTung;
-        entity.QuyCach = req.QuyCach.Trim();
-        entity.DonViTinh = req.DonViTinh.Trim();
-        entity.MucTonToiThieu = req.MucTonToiThieu;
-        entity.MoTa = req.MoTa?.Trim();
+        entity.UpdateInfo(
+            req.TenPhuTung,
+            req.LoaiPhuTung,
+            req.QuyCach,
+            req.DonViTinh,
+            req.MucTonToiThieu,
+            req.MoTa);
 
         await db.SaveChangesAsync();
         return ApiResponse<PhuTungDto>.Ok(MapPhuTungDto(entity), "Cập nhật thông tin phụ tùng thành công.", warnings);
@@ -309,7 +307,7 @@ public class KhoService(
                 if (pt.SoLuongTonHienCo + ct.SoLuongThayDoi < 0)
                     return ApiResponse<bool>.Fail($"Phụ tùng '{pt.TenPhuTung}' không thể điều chỉnh làm tồn kho bị âm.");
 
-                pt.SoLuongTonHienCo += ct.SoLuongThayDoi;
+                pt.AdjustStock(ct.SoLuongThayDoi);
                 if (pt.SoLuongTonHienCo <= pt.MucTonToiThieu)
                     warnings.Add($"Tồn kho thấp: {pt.TenPhuTung} (Hiện có: {pt.SoLuongTonHienCo} / Tối thiểu: {pt.MucTonToiThieu})");
                 if (pt.SoLuongTonHienCo < pt.SoLuongDangDuTru)
@@ -404,7 +402,7 @@ public class KhoService(
                 if (item.SoLuongDuTru > khaDung)
                     warnings.Add($"Thiếu tồn khả dụng: {pt.TenPhuTung} (Cần: {item.SoLuongDuTru}, Khả dụng: {khaDung}).");
 
-                pt.SoLuongDangDuTru += item.SoLuongDuTru;
+                pt.Reserve(item.SoLuongDuTru, allowBackorder: true);
                 chiTiets.Add(new CHI_TIET_PHIEU_XUAT
                 {
                     PhieuXuatId = maPhieu,
@@ -462,7 +460,7 @@ public class KhoService(
             {
                 var pt = await db.PHU_TUNG.FindAsync(ct.PhuTungId);
                 if (pt != null)
-                    pt.SoLuongDangDuTru = Math.Max(0, pt.SoLuongDangDuTru - ct.SoLuongDuTru);
+                    pt.ReleaseReservation(ct.SoLuongDuTru, clampToZero: true);
             }
 
             phieu.Cancel();
@@ -603,8 +601,7 @@ public class KhoService(
                 if (pt.SoLuongTonHienCo < thucDung)
                     return ApiResponse<PhieuDuTruXuatDto>.Fail($"Không đủ tồn kho thực tế cho '{pt.TenPhuTung}' (Hiện có: {pt.SoLuongTonHienCo}, Cần xuất: {thucDung}).");
 
-                pt.SoLuongTonHienCo -= thucDung;
-                pt.SoLuongDangDuTru = Math.Max(0, pt.SoLuongDangDuTru - ct.SoLuongDuTru);
+                pt.Consume(thucDung, ct.SoLuongDuTru);
 
                 if (pt.SoLuongTonHienCo <= pt.MucTonToiThieu)
                     warnings.Add($"Cảnh báo tồn kho tối thiểu: {pt.TenPhuTung} (Còn: {pt.SoLuongTonHienCo} / Tối thiểu: {pt.MucTonToiThieu})");

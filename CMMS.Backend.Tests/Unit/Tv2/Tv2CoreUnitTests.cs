@@ -441,13 +441,10 @@ public sealed class Tv2CoreUnitTests
             "KH-SYNC-ROLL", "Kế hoạch sync lỗi", "TB-01", "CK-01",
             CmmsConstants.DonViChuKy.Ngay, 30, 3, 60,
             new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 1), null);
-        var tb = new THIET_BI
-        {
-            ThietBiId = "TB-01",
-            TenThietBi = "CNC 01",
-            NhomThietBiId = "NHOM-TIEN-CNC",
-            TrangThaiVanHanh = CmmsConstants.TrangThaiThietBi.DangHoatDong
-        };
+        var tb = THIET_BI.Create(
+            "TB-01", "CNC 01", null, "NHOM-TIEN-CNC",
+            "DC-CNC-01", "DC-CNC-01", "M1", "SN-01", "Doosan",
+            new DateOnly(2024, 1, 1), 30, "Tiện");
         UnitTestEntityWiring.WirePlanEquipment(plan, tb);
         repo.Plans[plan.KeHoachId] = plan;
 
@@ -475,11 +472,7 @@ public sealed class Tv2CoreUnitTests
         {
             Parts =
             [
-                new PHU_TUNG
-                {
-                    PhuTungId = "PT-01", TenPhuTung = "Vòng bi", LoaiPhuTung = "CoKhi",
-                    QuyCach = "6205", DonViTinh = "Cái", SoLuongTonHienCo = 3, SoLuongDangDuTru = 0, MucTonToiThieu = 5
-                }
+                PHU_TUNG.Create("PT-01", "Vòng bi", "CoKhi", "6205", "Cái", 3, 5)
             ]
         };
 

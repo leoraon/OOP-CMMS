@@ -121,23 +121,21 @@ public class ThietBiService(
         var err = await ValidateThietBiAsync(req, isCreate: true);
         if (err != null) return ApiResponse<ThietBiListDto>.Fail(err);
 
-        var entity = new THIET_BI
-        {
-            ThietBiId = req.ThietBiId.Trim(),
-            TenThietBi = req.TenThietBi.Trim(),
-            ThietBiChaId = string.IsNullOrWhiteSpace(req.ThietBiChaId) ? null : req.ThietBiChaId.Trim(),
-            NhomThietBiId = req.NhomThietBiId.Trim(),
-            ViTriLapDatId = req.ViTriLapDatId.Trim(),
-            BoPhanQuanLyId = req.BoPhanQuanLyId.Trim(),
-            Model = req.Model.Trim(),
-            Serial = req.Serial.Trim(),
-            NhaSanXuat = req.NhaSanXuat.Trim(),
-            NgayDuaVaoSuDung = req.NgayDuaVaoSuDung,
-            ChuKyBaoTriKhuyenNghiNgay = req.ChuKyBaoTriKhuyenNghiNgay,
-            CongDungMoTa = req.CongDungMoTa.Trim(),
-            LuuYAnToan = req.LuuYAnToan?.Trim(),
-            TrangThaiVanHanh = req.TrangThaiVanHanh
-        };
+        var entity = THIET_BI.Create(
+            req.ThietBiId,
+            req.TenThietBi,
+            req.ThietBiChaId,
+            req.NhomThietBiId,
+            req.ViTriLapDatId,
+            req.BoPhanQuanLyId,
+            req.Model,
+            req.Serial,
+            req.NhaSanXuat,
+            req.NgayDuaVaoSuDung,
+            req.ChuKyBaoTriKhuyenNghiNgay,
+            req.CongDungMoTa,
+            req.LuuYAnToan,
+            req.TrangThaiVanHanh);
         db.THIET_BI.Add(entity);
         await db.SaveChangesAsync();
         return await LoadSingleDtoAsync(entity.ThietBiId, "Thêm hồ sơ thiết bị thành công.");
@@ -173,19 +171,20 @@ public class ThietBiService(
             if (transitionErr != null) return ApiResponse<ThietBiListDto>.Fail(transitionErr);
         }
 
-        entity.TenThietBi = req.TenThietBi.Trim();
-        entity.ThietBiChaId = string.IsNullOrWhiteSpace(req.ThietBiChaId) ? null : req.ThietBiChaId.Trim();
-        entity.NhomThietBiId = newNhomId;
-        entity.ViTriLapDatId = req.ViTriLapDatId.Trim();
-        entity.BoPhanQuanLyId = req.BoPhanQuanLyId.Trim();
-        entity.Model = req.Model.Trim();
-        entity.Serial = req.Serial.Trim();
-        entity.NhaSanXuat = req.NhaSanXuat.Trim();
-        entity.NgayDuaVaoSuDung = req.NgayDuaVaoSuDung;
-        entity.ChuKyBaoTriKhuyenNghiNgay = req.ChuKyBaoTriKhuyenNghiNgay;
-        entity.CongDungMoTa = req.CongDungMoTa.Trim();
-        entity.LuuYAnToan = req.LuuYAnToan?.Trim();
-        entity.TrangThaiVanHanh = req.TrangThaiVanHanh;
+        entity.UpdateInfo(
+            req.TenThietBi,
+            req.ThietBiChaId,
+            newNhomId,
+            req.ViTriLapDatId,
+            req.BoPhanQuanLyId,
+            req.Model,
+            req.Serial,
+            req.NhaSanXuat,
+            req.NgayDuaVaoSuDung,
+            req.ChuKyBaoTriKhuyenNghiNgay,
+            req.CongDungMoTa,
+            req.LuuYAnToan,
+            req.TrangThaiVanHanh);
 
         if (req.TrangThaiVanHanh == CmmsConstants.TrangThaiThietBi.NgungSuDung)
             await StopActivePlansForDeviceAsync(thietBiId);
@@ -231,7 +230,7 @@ public class ThietBiService(
         }
 
         // 3.2.1: Quản lý độc lập trạng thái giữa máy cha với các cụm con
-        tb.TrangThaiVanHanh = trangThaiMoi;
+        tb.UpdateStatus(trangThaiMoi);
         if (trangThaiMoi == CmmsConstants.TrangThaiThietBi.NgungSuDung)
             await StopActivePlansForDeviceAsync(thietBiId);
 
@@ -382,9 +381,9 @@ public class ThietBiService(
         if (!saved.Ok) return ApiResponse<string>.Fail(saved.MessageOrRelativePath);
 
         files.DeleteRelativeFile(tb.DuongDanAnh);
-        tb.DuongDanAnh = saved.MessageOrRelativePath;
+        tb.SetImagePath(saved.MessageOrRelativePath);
         await db.SaveChangesAsync();
-        return ApiResponse<string>.Ok(tb.DuongDanAnh, "Tải ảnh đại diện thiết bị thành công.");
+        return ApiResponse<string>.Ok(tb.DuongDanAnh!, "Tải ảnh đại diện thiết bị thành công.");
     }
 
     public async Task<ApiResponse<string>> UploadTaiLieuPdfAsync(string thietBiId, IFormFile file)
@@ -396,9 +395,9 @@ public class ThietBiService(
         if (!saved.Ok) return ApiResponse<string>.Fail(saved.MessageOrRelativePath);
 
         files.DeleteRelativeFile(tb.DuongDanTaiLieu);
-        tb.DuongDanTaiLieu = saved.MessageOrRelativePath;
+        tb.SetDocumentPath(saved.MessageOrRelativePath);
         await db.SaveChangesAsync();
-        return ApiResponse<string>.Ok(tb.DuongDanTaiLieu, "Tải tài liệu hướng dẫn PDF thành công.");
+        return ApiResponse<string>.Ok(tb.DuongDanTaiLieu!, "Tải tài liệu hướng dẫn PDF thành công.");
     }
 
     public async Task<(bool Found, byte[] Bytes, string ContentType, string FileName)> DownloadTaiLieuAsync(string thietBiId, bool isImage)

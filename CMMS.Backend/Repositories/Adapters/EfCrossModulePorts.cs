@@ -45,7 +45,7 @@ public sealed class EfKhoInventoryPort(CmmsDbContext db) : IKhoInventoryPort
             {
                 if (parts.TryGetValue(ctLine.PhuTungId, out var part))
                 {
-                    part.SoLuongDangDuTru = Math.Max(0, part.SoLuongDangDuTru - ctLine.SoLuongDuTru);
+                    part.ReleaseReservation(ctLine.SoLuongDuTru, clampToZero: true);
                 }
             }
             slip.Cancel("Tự động hủy giữ chỗ do lệnh bảo trì bị hủy.");
@@ -121,7 +121,7 @@ public sealed class EfEquipmentPort(CmmsDbContext db) : IEquipmentPort
         var tb = await db.THIET_BI.FirstOrDefaultAsync(t => t.ThietBiId == thietBiId, ct);
         if (tb is null) return;
         if (tb.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.NgungSuDung)
-            tb.TrangThaiVanHanh = newStatus;
+            tb.UpdateStatus(newStatus);
     }
 }
 

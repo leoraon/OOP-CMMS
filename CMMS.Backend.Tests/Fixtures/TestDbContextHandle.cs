@@ -123,23 +123,19 @@ public sealed class TestDbContextHandle : IDisposable
                 "NV002", seedNow)
         );
 
-        db.THIET_BI.AddRange(
-            new THIET_BI
-            {
-                ThietBiId = "TB-CNC-01", TenThietBi = "Máy Tiện CNC Doosan", NhomThietBiId = "NHOM-TIEN-CNC",
-                ViTriLapDatId = "DC-CNC-01", BoPhanQuanLyId = "DC-CNC-01", Model = "Lynx 220", Serial = "SN-001",
-                NhaSanXuat = "Doosan", NgayDuaVaoSuDung = new DateOnly(2023, 1, 15), ChuKyBaoTriKhuyenNghiNgay = 30,
-                CongDungMoTa = "Tiện trục chính xác", TrangThaiVanHanh = "DangHoatDong",
-                DuongDanAnh = "/anh-may/tb-cnc-01.jpg", DuongDanTaiLieu = "/tai-lieu/Lynx220_Manual.pdf"
-            },
-            new THIET_BI
-            {
-                ThietBiId = "CUM-SP-01", TenThietBi = "Cụm Spindle Doosan", ThietBiChaId = "TB-CNC-01", NhomThietBiId = "CUM-SPINDLE",
-                ViTriLapDatId = "DC-CNC-01", BoPhanQuanLyId = "DC-CNC-01", Model = "SP-6K", Serial = "SN-SP-001",
-                NhaSanXuat = "Doosan", NgayDuaVaoSuDung = new DateOnly(2023, 1, 15), ChuKyBaoTriKhuyenNghiNgay = 30,
-                CongDungMoTa = "Trục chính tốc độ cao", TrangThaiVanHanh = "DangHoatDong"
-            }
-        );
+        var tbCnc01 = THIET_BI.Create(
+            "TB-CNC-01", "Máy Tiện CNC Doosan", null, "NHOM-TIEN-CNC",
+            "DC-CNC-01", "DC-CNC-01", "Lynx 220", "SN-001", "Doosan",
+            new DateOnly(2023, 1, 15), 30, "Tiện trục chính xác");
+        tbCnc01.SetImagePath("/anh-may/tb-cnc-01.jpg");
+        tbCnc01.SetDocumentPath("/tai-lieu/Lynx220_Manual.pdf");
+
+        var cumSp01 = THIET_BI.Create(
+            "CUM-SP-01", "Cụm Spindle Doosan", "TB-CNC-01", "CUM-SPINDLE",
+            "DC-CNC-01", "DC-CNC-01", "SP-6K", "SN-SP-001", "Doosan",
+            new DateOnly(2023, 1, 15), 30, "Trục chính tốc độ cao");
+
+        db.THIET_BI.AddRange(tbCnc01, cumSp01);
 
         db.CHUYEN_MON_KTV.Add(CHUYEN_MON_KTV.Create("NV003", "NHOM-TIEN-CNC", "Chính"));
 
@@ -154,8 +150,8 @@ public sealed class TestDbContextHandle : IDisposable
             ]));
 
         db.PHU_TUNG.AddRange(
-            new PHU_TUNG { PhuTungId = "PT-VB-6205", TenPhuTung = "Vòng bi NSK 6205", LoaiPhuTung = "CoKhi", QuyCach = "25x52x15", DonViTinh = "Cái", SoLuongTonHienCo = 10, SoLuongDangDuTru = 0, MucTonToiThieu = 7 },
-            new PHU_TUNG { PhuTungId = "PT-DAU-VG68", TenPhuTung = "Dầu rãnh trượt VG68", LoaiPhuTung = "TieuHao", QuyCach = "Can 20L", DonViTinh = "Lít", SoLuongTonHienCo = 50, SoLuongDangDuTru = 0, MucTonToiThieu = 10 }
+            PHU_TUNG.Create("PT-VB-6205", "Vòng bi NSK 6205", "CoKhi", "25x52x15", "Cái", 10, 7),
+            PHU_TUNG.Create("PT-DAU-VG68", "Dầu rãnh trượt VG68", "TieuHao", "Can 20L", "Lít", 50, 10)
         );
 
         db.DINH_MUC_LINH_KIEN.Add(new DINH_MUC_LINH_KIEN

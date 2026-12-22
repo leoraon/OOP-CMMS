@@ -87,13 +87,10 @@ public class EquipmentAndIncidentTests
     public async Task IncidentRequest_AutoStopsMachine_EditDeviceRevertsOldMachine_SLA_AndPriority()
     {
         using var h = new TestDbContextHandle();
-        h.Db.THIET_BI.Add(new THIET_BI
-        {
-            ThietBiId = "TB-CNC-02", TenThietBi = "Máy Phay CNC Mazak", NhomThietBiId = "NHOM-PHAY-CNC",
-            ViTriLapDatId = "DC-CNC-01", BoPhanQuanLyId = "DC-CNC-01", Model = "VCN-530", Serial = "SN-002",
-            NhaSanXuat = "Mazak", NgayDuaVaoSuDung = new DateOnly(2023, 5, 1), ChuKyBaoTriKhuyenNghiNgay = 30,
-            CongDungMoTa = "Phay", TrangThaiVanHanh = "DangHoatDong"
-        });
+        h.Db.THIET_BI.Add(THIET_BI.Create(
+            "TB-CNC-02", "Máy Phay CNC Mazak", null, "NHOM-PHAY-CNC",
+            "DC-CNC-01", "DC-CNC-01", "VCN-530", "SN-002", "Mazak",
+            new DateOnly(2023, 5, 1), 30, "Phay"));
         await h.Db.SaveChangesAsync();
 
         var wwwroot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "CMMS.Backend", "wwwroot"));

@@ -187,7 +187,7 @@ public class WebPortalAndAuditTests
         factory.WithDb(db =>
         {
             var tb = db.THIET_BI.Single(x => x.ThietBiId == "TB-CNC-01");
-            tb.DuongDanAnh = "/bieu-mau/BM-01_So_Ly_Lich_Thiet_Bi.docx";
+            tb.SetImagePath("/bieu-mau/BM-01_So_Ly_Lich_Thiet_Bi.docx");
             db.SaveChanges();
         });
 

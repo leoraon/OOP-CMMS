@@ -32,7 +32,7 @@ public sealed class CrossModuleRollbackAndParityTests
         var now = new DateTime(2026, 6, 15, 10, 0, 0);
 
         var tb = h.Db.THIET_BI.Single(t => t.ThietBiId == "TB-CNC-01");
-        tb.TrangThaiVanHanh = CmmsConstants.TrangThaiThietBi.DangBaoTri;
+        tb.UpdateStatus(CmmsConstants.TrangThaiThietBi.DangBaoTri);
 
         var yc = YEU_CAU_BAO_TRI.Create(
             "YC-ROLL-01", "TB-CNC-01", "NV013", now.AddHours(-3),
@@ -95,7 +95,7 @@ public sealed class CrossModuleRollbackAndParityTests
         var now = new DateTime(2026, 6, 15, 11, 0, 0);
 
         var part = h.Db.PHU_TUNG.Single(p => p.PhuTungId == "PT-VB-6205");
-        part.SoLuongDangDuTru = 4;
+        part.Reserve(4);
 
         var plan = KE_HOACH_BAO_TRI.Create(
             "KH-ROLL-02", "PM vòng bi", "TB-CNC-01", "CK-CNC-01",
