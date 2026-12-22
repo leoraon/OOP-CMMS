@@ -268,6 +268,46 @@ public sealed class Tv2CoreUnitTests
         Assert.Equal(2, audit.Entries.Count(e => e.Action == CmmsConstants.LoaiThaoTacLog.PheDuyetMaLoi));
     }
 
+    // 7b. System fallback fault code LOI-CHUA-PHAN-LOAI cannot be deactivated at Domain or Service layer
+    [Fact]
+    public async Task KnowledgeBaseService_And_DomainEntity_BlockDeactivatingSystemFallbackFaultCode()
+    {
+        var now = new DateTime(2026, 6, 1, 10, 0, 0);
+        var fallback = DANH_MUC_MA_LOI.CreateApproved(
+            CmmsConstants.MaLoiHeThong.ChuaPhanLoai,
+            "Sự cố phát sinh mới (Chưa phân loại)",
+            "Lỗi mới phát sinh tại hiện trường chưa có trong danh mục chuẩn",
+            null,
+            CmmsConstants.PhanHeKyThuat.Chung,
+            CmmsConstants.NguonGocMaLoi.ThucTeXuong,
+            3,
+            "Ghi nhận triệu chứng đầy đủ",
+            "Đề xuất mã lỗi mới sau khi hoàn thành",
+            "NV002",
+            now);
+
+        Assert.True(fallback.IsSystemFallback);
+        Assert.Throws<BusinessRuleException>(() => fallback.Deactivate("NV002", now));
+
+        var repo = new FakeKnowledgeBaseRepository();
+        repo.FaultCodes[CmmsConstants.MaLoiHeThong.ChuaPhanLoai] = fallback;
+        var audit = new FakeAuditWriter();
+        var svc = new KnowledgeBaseService(
+            repo, new FakeUnitOfWork(), new WeightedNaturalSearchStrategy(), new DocumentSubmissionValidator(),
+            new FakeDomainEventBus(), audit, [new FakeReportExporter()], new FixedTimeProvider(now));
+
+        var disableRes = await svc.ReviewFaultCodeAsync(CmmsConstants.MaLoiHeThong.ChuaPhanLoai, new FaultCodeApproveReq
+        {
+            PheDuyet = false,
+            GhiChuDuyet = "Thử ngừng áp dụng mã dự phòng hệ thống"
+        }, "NV002", 3);
+
+        Assert.False(disableRes.Success);
+        Assert.Contains(CmmsConstants.MaLoiHeThong.ChuaPhanLoai, disableRes.Message);
+        Assert.Equal(CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet, fallback.TrangThaiDuyet);
+        Assert.Empty(audit.Entries);
+    }
+
     // 8. GoF Strategy Pattern: WeightedNaturalSearchStrategy vs ExactPrefixSearchStrategy
     [Fact]
     public void SearchStrategies_CompareNaturalRankedOrMatching_VsStrictAndMatching()

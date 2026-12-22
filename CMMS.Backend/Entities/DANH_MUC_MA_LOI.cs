@@ -137,10 +137,16 @@ public class DANH_MUC_MA_LOI : CmmsDocumentBase
         ValidateBeforeSubmit();
     }
 
+    public bool IsSystemFallback
+        => string.Equals(MaLoiId, CmmsConstants.MaLoiHeThong.ChuaPhanLoai, StringComparison.OrdinalIgnoreCase);
+
     public void Deactivate(string nguoiDuyetId, DateTime now)
     {
         if (string.IsNullOrWhiteSpace(nguoiDuyetId))
             throw new ValidationException("Thiếu thông tin người ngừng áp dụng mã lỗi.");
+        if (IsSystemFallback)
+            throw new BusinessRuleException(
+                $"Không thể ngừng áp dụng mã lỗi dự phòng hệ thống '{CmmsConstants.MaLoiHeThong.ChuaPhanLoai}'.");
 
         TrangThaiDuyet = CmmsConstants.TrangThaiDuyetMaLoi.NgungApDung;
         NguoiDuyetId = nguoiDuyetId;

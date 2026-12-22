@@ -52,7 +52,9 @@ import { useAuthStore } from '../../store/authStore';
 import { MaQuyen } from '../../types/common';
 import { MucUuTienDto, NhomThietBiDto } from '../../types/catalog';
 import {
+  FALLBACK_FAULT_CODE_ID,
   FaultCodeDetailDto,
+  isSystemFallbackFaultCode,
   KnowledgeArticleDto,
   KnowledgeSearchResponseDto,
   NguonGocMaLoiLabelMap,
@@ -684,23 +686,31 @@ export const KnowledgeBaseView: React.FC = () => {
             </Button>
           )}
           {canReviewFault && r.trangThaiDuyet !== 'NgungApDung' && (
-            <Popconfirm
-              title={`Ngừng áp dụng mã lỗi ${r.maLoiId}?`}
-              description="KTV sẽ không chọn được mã lỗi này trong các báo cáo sự cố mới."
-              okText="Ngừng áp dụng"
-              cancelText="Hủy"
-              okButtonProps={{ danger: true }}
-              onConfirm={() => handleDeactivateFaultCode(r)}
-            >
-              <Button
-                size="small"
-                danger
-                icon={<StopOutlined />}
-                aria-label={`Ngừng áp dụng mã lỗi ${r.maLoiId}`}
+            isSystemFallbackFaultCode(r.maLoiId) ? (
+              <Tooltip title="Mã lỗi dự phòng hệ thống — không thể ngừng áp dụng">
+                <Tag color="geekblue" style={{ marginRight: 0, textAlign: 'center' }}>
+                  Mã dự phòng hệ thống
+                </Tag>
+              </Tooltip>
+            ) : (
+              <Popconfirm
+                title={`Ngừng áp dụng mã lỗi ${r.maLoiId}?`}
+                description="KTV sẽ không chọn được mã lỗi này trong các báo cáo sự cố mới."
+                okText="Ngừng áp dụng"
+                cancelText="Hủy"
+                okButtonProps={{ danger: true }}
+                onConfirm={() => handleDeactivateFaultCode(r)}
               >
-                Ngừng áp dụng
-              </Button>
-            </Popconfirm>
+                <Button
+                  size="small"
+                  danger
+                  icon={<StopOutlined />}
+                  aria-label={`Ngừng áp dụng mã lỗi ${r.maLoiId}`}
+                >
+                  Ngừng áp dụng
+                </Button>
+              </Popconfirm>
+            )
           )}
         </Space>
       ),
@@ -982,7 +992,26 @@ export const KnowledgeBaseView: React.FC = () => {
                           type="warning"
                           showIcon
                           message="Khu vực Quản lý / Trưởng bộ phận rà soát định kỳ Báo cáo sự cố đã đóng"
-                          description="Các lệnh bảo trì sự cố sau khi hoàn thành (DaDong) chỉ nằm ở lịch sử sửa chữa tại đây. Quản lý / Trưởng bộ phận định kỳ rà soát theo chu kỳ ngày hoặc nhóm thiết bị, rồi bấm 'Đưa vào tri thức' cho các ca điển hình để phổ biến trong Cơ sở tri thức."
+                          description="Các lệnh bảo trì sự cố sau khi hoàn thành (DaDong) chỉ nằm ở lịch sử sửa chữa tại đây. Quản lý / Trưởng bộ phận định kỳ rà soát theo chu kỳ ngày, nhóm thiết bị hoặc lọc các ca gắn tạm LOI-CHUA-PHAN-LOAI, rồi bấm 'Đưa vào tri thức' cho các ca điển hình."
+                          action={
+                            <Button
+                              size="small"
+                              type={
+                                reviewMaLoiFilter === FALLBACK_FAULT_CODE_ID ? 'primary' : 'default'
+                              }
+                              onClick={() =>
+                                setReviewMaLoiFilter(
+                                  reviewMaLoiFilter === FALLBACK_FAULT_CODE_ID
+                                    ? undefined
+                                    : FALLBACK_FAULT_CODE_ID
+                                )
+                              }
+                            >
+                              {reviewMaLoiFilter === FALLBACK_FAULT_CODE_ID
+                                ? 'Đang lọc: Chưa phân loại'
+                                : 'Lọc ca Chưa phân loại'}
+                            </Button>
+                          }
                         />
 
                         <Row gutter={[12, 12]} align="middle">

@@ -970,7 +970,8 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
         if (fault == null)
             return ApiResponse<BaoCaoSuCoDto>.Fail("Mã lỗi chính thức không tồn tại.");
         if (fault.TrangThaiDuyet != CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet)
-            return ApiResponse<BaoCaoSuCoDto>.Fail($"Mã lỗi '{req.MaLoiChinhThucId}' đang ở trạng thái '{fault.TrangThaiDuyet}', cần Trưởng BP phê duyệt trước khi dùng chính thức.");
+            return ApiResponse<BaoCaoSuCoDto>.Fail(
+                $"Mã lỗi '{req.MaLoiChinhThucId}' đang ở trạng thái '{fault.TrangThaiDuyet}', cần Trưởng BP phê duyệt trước khi dùng chính thức. Có thể chọn tạm mã dự phòng '{CmmsConstants.MaLoiHeThong.ChuaPhanLoai}' để hoàn thành báo cáo sự cố.");
 
         if (req.MucDoAnhHuongPhanTram is < 0 or > 100)
             return ApiResponse<BaoCaoSuCoDto>.Fail("Mức độ ảnh hưởng phải từ 0% đến 100%.");
