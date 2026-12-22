@@ -269,8 +269,8 @@ public sealed class CrossModuleRollbackAndParityTests
         Assert.Equal(8, curatedRes.Data!.TotalMatched);
         Assert.Equal(80, pendingReviewRes.Data!.TotalMatched);
         Assert.Equal(88, allClosedRes.Data!.TotalMatched);
-        Assert.Equal(14, faultsRes.Data!.Count);
-        Assert.Equal(12, faultsRes.Data.Count(f => f.TrangThaiDuyet == CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet));
+        Assert.Equal(15, faultsRes.Data!.Count);
+        Assert.Equal(13, faultsRes.Data.Count(f => f.TrangThaiDuyet == CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet));
         Assert.Equal(2, faultsRes.Data.Count(f => f.TrangThaiDuyet == CmmsConstants.TrangThaiDuyetMaLoi.ChoDuyet));
     }
 
