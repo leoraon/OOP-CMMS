@@ -245,4 +245,9 @@ public static class CmmsConstants
         public const string DaDuyet = "DaDuyet";
         public const string NgungApDung = "NgungApDung";
     }
+
+    public static class MaLoiHeThong
+    {
+        public const string ChuaPhanLoai = "LOI-CHUA-PHAN-LOAI";
+    }
 }

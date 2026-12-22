@@ -1,3 +1,8 @@
+export const FALLBACK_FAULT_CODE_ID = 'LOI-CHUA-PHAN-LOAI';
+
+export const isSystemFallbackFaultCode = (maLoiId?: string | null): boolean =>
+  (maLoiId ?? '').trim().toUpperCase() === FALLBACK_FAULT_CODE_ID;
+
 export const PhanHeKyThuatLabelMap: Record<string, { label: string; color: string }> = {
   CoKhi: { label: 'Cơ khí', color: 'blue' },
   Dien: { label: 'Điện - Điện tử', color: 'gold' },

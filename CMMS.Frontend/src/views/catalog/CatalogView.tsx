@@ -56,6 +56,7 @@ import { FaultCodeDetailModal, FaultCodeFormModal } from '../../components/Fault
 import { useAuthStore } from '../../store/authStore';
 import {
   FaultCodeDetailDto,
+  isSystemFallbackFaultCode,
   NguonGocMaLoiLabelMap,
   PhanHeKyThuatLabelMap,
   TrangThaiDuyetMaLoiMetaMap,
@@ -2074,7 +2075,11 @@ export const CatalogView: React.FC = () => {
                     }
                   />
                 </Tooltip>
-                {record.trangThaiDuyet !== 'NgungApDung' ? (
+                {isSystemFallbackFaultCode(record.maLoiId) ? (
+                  <Tooltip title="Mã lỗi dự phòng hệ thống — không thể ngừng áp dụng">
+                    <Button size="small" disabled icon={<StopOutlined />} />
+                  </Tooltip>
+                ) : record.trangThaiDuyet !== 'NgungApDung' ? (
                   <Popconfirm
                     title={`Ngừng áp dụng mã lỗi ${record.maLoiId}?`}
                     description="Mã lỗi ngừng áp dụng sẽ không chọn được cho báo cáo mới nhưng vẫn giữ nguyên lịch sử."

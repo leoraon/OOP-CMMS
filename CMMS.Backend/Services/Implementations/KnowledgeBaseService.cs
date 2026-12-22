@@ -229,6 +229,10 @@ public sealed class KnowledgeBaseService(
         }
         else
         {
+            if (entity.IsSystemFallback)
+                return ApiResponse<FaultCodeDetailDto>.Fail(
+                    $"Không thể ngừng áp dụng mã lỗi dự phòng hệ thống '{CmmsConstants.MaLoiHeThong.ChuaPhanLoai}'.");
+
             entity.Deactivate(actorNhanVienId, now);
         }
 

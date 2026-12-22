@@ -93,7 +93,9 @@ import {
   PhuTungDto,
 } from '../../types/catalog';
 import {
+  FALLBACK_FAULT_CODE_ID,
   FaultCodeDetailDto,
+  isSystemFallbackFaultCode,
   KnowledgeArticleDto,
   PhanHeKyThuatLabelMap,
 } from '../../types/knowledge';
@@ -5217,6 +5219,15 @@ export const MaintenanceView: React.FC = () => {
                             </Form.Item>
                           </Col>
                         </Row>
+                        {isSystemFallbackFaultCode(incSelectedFaultWatch) && (
+                          <Alert
+                            type="info"
+                            showIcon
+                            style={{ marginBottom: 14 }}
+                            message={`Đang dùng mã dự phòng hệ thống (${FALLBACK_FAULT_CODE_ID})`}
+                            description="Vui lòng mô tả đầy đủ triệu chứng, nguyên nhân gốc rễ, biện pháp khắc phục và bấm 'Đề xuất mã lỗi mới' để Trưởng bộ phận phê duyệt chuẩn hóa khi rà soát định kỳ."
+                          />
+                        )}
 
                         {(() => {
                           const selectedFault = approvedFaultCodes.find(
@@ -6290,7 +6301,17 @@ export const MaintenanceView: React.FC = () => {
         nhomThietBis={nhomThietBis}
         slas={slas}
         onCancel={() => setProposeFaultOpen(false)}
-        onSaved={() => {}}
+        onSaved={(saved) => {
+          const hasFallback = approvedFaultCodes.some((m) =>
+            isSystemFallbackFaultCode(m.maLoiId)
+          );
+          if (hasFallback && !incForm.getFieldValue('maLoiChinhThucId')) {
+            incForm.setFieldValue('maLoiChinhThucId', FALLBACK_FAULT_CODE_ID);
+            message.info(
+              `Mã đề xuất ${saved.maLoiId} đang chờ Trưởng BP duyệt. Hệ thống đã chọn tạm ${FALLBACK_FAULT_CODE_ID} để bạn hoàn thành báo cáo sự cố.`
+            );
+          }
+        }}
       />
     </div>
   );
