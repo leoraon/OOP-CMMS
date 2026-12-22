@@ -52,23 +52,4 @@ public class DanhMucController(IDanhMucService svc) : ApiControllerBase
     [RequirePermission(MaQuyen.DEVICE_MANAGE, MaQuyen.SYSTEM_CONFIG)]
     public async Task<IActionResult> DeleteNhomThietBi(string id)
         => FromResult(await svc.DeleteNhomThietBiAsync(id));
-
-    [HttpGet("maloi")]
-    public async Task<IActionResult> GetMaLoi([FromQuery] string? keyword)
-        => FromResult(await svc.GetMaLoiAsync(keyword));
-
-    [HttpPost("maloi")]
-    [RequirePermission(MaQuyen.DEVICE_MANAGE, MaQuyen.REQUEST_APPROVE)]
-    public async Task<IActionResult> CreateMaLoi([FromBody] MaLoiDto req)
-        => FromResult(await svc.CreateMaLoiAsync(req));
-
-    [HttpPut("maloi/{id}")]
-    [RequirePermission(MaQuyen.DEVICE_MANAGE, MaQuyen.REQUEST_APPROVE)]
-    public async Task<IActionResult> UpdateMaLoi(string id, [FromBody] MaLoiDto req)
-        => FromResult(await svc.UpdateMaLoiAsync(id, req));
-
-    [HttpDelete("maloi/{id}")]
-    [RequirePermission(MaQuyen.DEVICE_MANAGE, MaQuyen.REQUEST_APPROVE)]
-    public async Task<IActionResult> DeleteMaLoi(string id)
-        => FromResult(await svc.DeleteMaLoiAsync(id));
 }

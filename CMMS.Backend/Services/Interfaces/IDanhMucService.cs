@@ -15,9 +15,4 @@ public interface IDanhMucService
     Task<ApiResponse<NhomThietBiDto>> CreateNhomThietBiAsync(NhomThietBiDto req);
     Task<ApiResponse<NhomThietBiDto>> UpdateNhomThietBiAsync(string id, NhomThietBiDto req);
     Task<ApiResponse<bool>> DeleteNhomThietBiAsync(string id);
-
-    Task<ApiResponse<List<MaLoiDto>>> GetMaLoiAsync(string? keyword);
-    Task<ApiResponse<MaLoiDto>> CreateMaLoiAsync(MaLoiDto req);
-    Task<ApiResponse<MaLoiDto>> UpdateMaLoiAsync(string id, MaLoiDto req);
-    Task<ApiResponse<bool>> DeleteMaLoiAsync(string id);
 }

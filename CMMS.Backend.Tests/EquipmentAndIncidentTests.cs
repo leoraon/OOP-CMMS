@@ -2,8 +2,12 @@ using System.Text;
 using CMMS.Backend.Entities;
 using CMMS.Backend.Helpers;
 using CMMS.Backend.Helpers.Exporters;
+using CMMS.Backend.Helpers.Search;
+using CMMS.Backend.Repositories.Implementations;
 using CMMS.Backend.Services.Implementations;
 using CMMS.Backend.Tests.Fixtures;
+using CMMS.Backend.Tests.Unit.Tv2;
+using CMMS.Shared.Domain.Abstractions;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.Enums;
 using Microsoft.AspNetCore.Hosting;
@@ -14,6 +18,33 @@ namespace CMMS.Backend.Tests;
 
 public class EquipmentAndIncidentTests
 {
+    [Fact]
+    public async Task CreateMaLoi_RejectsOversizedCodeBeforeSave()
+    {
+        using var h = new TestDbContextHandle();
+        var kbSvc = new KnowledgeBaseService(
+            new EfKnowledgeBaseRepository(h.Db),
+            new EfUnitOfWork(h.Db),
+            new WeightedNaturalSearchStrategy(),
+            new DocumentSubmissionValidator(),
+            new FakeDomainEventBus(),
+            new FakeAuditWriter(),
+            [new PdfReportExporter(), new ExcelReportExporter()]);
+
+        var result = await kbSvc.CreateApprovedFaultCodeAsync(new FaultCodeProposeReq
+        {
+            MaLoiId = new string('X', 21),
+            TenLoaiSuCo = "Lỗi kiểm thử",
+            MoTaDauHieu = "Dấu hiệu kiểm thử",
+            PhanHeKyThuat = CmmsConstants.PhanHeKyThuat.CoKhi,
+            NguonGocMaLoi = CmmsConstants.NguonGocMaLoi.ManualNsx
+        }, "NV002", 3);
+
+        Assert.False(result.Success);
+        Assert.Equal("Mã lỗi chuẩn hóa tối đa 20 ký tự.", result.Message);
+        Assert.False(h.Db.DANH_MUC_MA_LOI.Any(m => m.MaLoiId.Length == 21));
+    }
+
     [Fact]
     public async Task DeviceTree_MaxTwoLevels_LaCumChiTiet_CycleValidation_AndExport()
     {

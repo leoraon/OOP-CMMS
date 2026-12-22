@@ -12,6 +12,11 @@ public interface IKnowledgeBaseService : IKnowledgeBaseQueryPort
         string? phanHeKyThuat = null,
         string? trangThaiDuyet = null);
 
+    Task<ApiResponse<FaultCodeDetailDto>> CreateApprovedFaultCodeAsync(
+        FaultCodeProposeReq req,
+        string actorNhanVienId,
+        int actorTaiKhoanId);
+
     Task<ApiResponse<FaultCodeDetailDto>> ProposeFaultCodeAsync(
         FaultCodeProposeReq req,
         string actorNhanVienId,
