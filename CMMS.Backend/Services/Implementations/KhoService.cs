@@ -1,39 +1,53 @@
 using CMMS.Backend.Entities;
 using CMMS.Backend.Helpers;
+using CMMS.Backend.Repositories.Adapters;
+using CMMS.Backend.Repositories.Implementations;
+using CMMS.Backend.Repositories.Interfaces;
 using CMMS.Backend.Services.Interfaces;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace CMMS.Backend.Services.Implementations;
 
-public class KhoService(
-    CmmsDbContext db,
-    AuditLogHelper audit,
-    TimeProvider? timeProvider = null,
-    IOptions<InventorySettings>? invOptions = null) : IKhoService
+public class KhoService : IKhoService
 {
-    private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
-    private readonly InventorySettings _settings = invOptions?.Value ?? new InventorySettings();
+    private readonly IKhoRepository _repo;
+    private readonly IUnitOfWork _uow;
+    private readonly IAuditWriter _audit;
+    private readonly TimeProvider _timeProvider;
+    private readonly InventorySettings _settings;
+
     private DateTime LocalNow => _timeProvider.GetLocalNow().DateTime;
+
+    [ActivatorUtilitiesConstructor]
+    public KhoService(
+        IKhoRepository repo,
+        IUnitOfWork uow,
+        IAuditWriter audit,
+        TimeProvider? timeProvider = null,
+        IOptions<InventorySettings>? invOptions = null)
+    {
+        _repo = repo;
+        _uow = uow;
+        _audit = audit;
+        _timeProvider = timeProvider ?? TimeProvider.System;
+        _settings = invOptions?.Value ?? new InventorySettings();
+    }
+
+    internal KhoService(
+        CmmsDbContext db,
+        AuditLogHelper audit,
+        TimeProvider? timeProvider = null,
+        IOptions<InventorySettings>? invOptions = null)
+        : this(new EfKhoRepository(db), new EfUnitOfWork(db), new AuditHelperAdapter(audit), timeProvider, invOptions) { }
 
     public async Task<ApiResponse<List<PhuTungDto>>> GetPhuTungAsync(string? keyword, string? loai, bool chiDuoiToiThieu)
     {
-        var q = db.PHU_TUNG.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(keyword))
-        {
-            var kw = keyword.Trim();
-            q = q.Where(p => p.PhuTungId.Contains(kw) || p.TenPhuTung.Contains(kw) || p.QuyCach.Contains(kw));
-        }
-        if (!string.IsNullOrWhiteSpace(loai)) q = q.Where(p => p.LoaiPhuTung == loai);
-        if (chiDuoiToiThieu) q = q.Where(p => p.SoLuongTonHienCo <= p.MucTonToiThieu);
-
-        var list = await q.OrderBy(p => p.PhuTungId)
-            .Select(p => MapPhuTungDto(p))
-            .ToListAsync();
-        return ApiResponse<List<PhuTungDto>>.Ok(list);
+        var items = await _repo.QueryPartsFilteredAsync(keyword, loai, chiDuoiToiThieu);
+        return ApiResponse<List<PhuTungDto>>.Ok(items.Select(MapPhuTungDto).ToList());
     }
 
     public async Task<ApiResponse<PhuTungDto>> CreatePhuTungAsync(PhuTungUpsertReq req)
@@ -45,7 +59,7 @@ public class KhoService(
             return ApiResponse<PhuTungDto>.Fail("Loại phụ tùng không hợp lệ.");
         if (req.SoLuongTonHienCo < 0 || req.MucTonToiThieu < 0)
             return ApiResponse<PhuTungDto>.Fail("Số lượng tồn và mức tồn tối thiểu không được âm.");
-        if (await db.PHU_TUNG.AnyAsync(p => p.PhuTungId == req.PhuTungId.Trim()))
+        if (await _repo.PartExistsAsync(req.PhuTungId.Trim()))
             return ApiResponse<PhuTungDto>.Fail($"Mã phụ tùng '{req.PhuTungId}' đã tồn tại.");
 
         var entity = PHU_TUNG.Create(
@@ -57,14 +71,14 @@ public class KhoService(
             req.SoLuongTonHienCo,
             req.MucTonToiThieu,
             req.MoTa);
-        db.PHU_TUNG.Add(entity);
-        await db.SaveChangesAsync();
+        await _repo.AddPartAsync(entity);
+        await _uow.SaveChangesAsync();
         return ApiResponse<PhuTungDto>.Ok(MapPhuTungDto(entity), "Thêm danh mục phụ tùng thành công.");
     }
 
     public async Task<ApiResponse<PhuTungDto>> UpdatePhuTungAsync(string phuTungId, PhuTungUpsertReq req)
     {
-        var entity = await db.PHU_TUNG.FindAsync(phuTungId);
+        var entity = await _repo.FindPartAsync(phuTungId);
         if (entity == null) return ApiResponse<PhuTungDto>.Fail("Không tìm thấy phụ tùng.");
         if (string.IsNullOrWhiteSpace(req.TenPhuTung) || string.IsNullOrWhiteSpace(req.QuyCach) || string.IsNullOrWhiteSpace(req.DonViTinh))
             return ApiResponse<PhuTungDto>.Fail("Tên, quy cách và đơn vị tính phụ tùng không được trống.");
@@ -86,61 +100,39 @@ public class KhoService(
             req.MucTonToiThieu,
             req.MoTa);
 
-        await db.SaveChangesAsync();
+        await _uow.SaveChangesAsync();
         return ApiResponse<PhuTungDto>.Ok(MapPhuTungDto(entity), "Cập nhật thông tin phụ tùng thành công.", warnings);
     }
 
     public async Task<ApiResponse<bool>> DeletePhuTungAsync(string phuTungId)
     {
-        var entity = await db.PHU_TUNG.FindAsync(phuTungId);
+        var entity = await _repo.FindPartAsync(phuTungId);
         if (entity == null) return ApiResponse<bool>.Fail("Không tìm thấy phụ tùng.");
 
-        if (await db.DINH_MUC_LINH_KIEN.AnyAsync(d => d.PhuTungId == phuTungId)
-            || await db.CHI_TIET_CAP_NHAT_TON_KHO.AnyAsync(c => c.PhuTungId == phuTungId)
-            || await db.CHI_TIET_PHIEU_XUAT.AnyAsync(c => c.PhuTungId == phuTungId))
+        if (await _repo.IsPartInUseAsync(phuTungId))
             return ApiResponse<bool>.Fail("Không thể xóa phụ tùng đã phát sinh định mức hoặc phiếu xuất/nhập kho.");
 
-        db.PHU_TUNG.Remove(entity);
-        await db.SaveChangesAsync();
+        _repo.RemovePart(entity);
+        await _uow.SaveChangesAsync();
         return ApiResponse<bool>.Ok(true, "Đã xóa phụ tùng.");
     }
 
     public async Task<ApiResponse<List<DinhMucLinhKienDto>>> GetDinhMucByThietBiAsync(string thietBiId, bool chiThayTheDinhKy)
     {
-        var q = db.DINH_MUC_LINH_KIEN.AsNoTracking()
-            .Include(d => d.PhuTung)
-            .Where(d => d.ThietBiId == thietBiId);
-
-        if (chiThayTheDinhKy) q = q.Where(d => d.ThayTheDinhKy);
-
-        var list = await q.OrderByDescending(d => d.ThayTheDinhKy).ThenBy(d => d.PhuTungId)
-            .Select(d => new DinhMucLinhKienDto
-            {
-                DinhMucId = d.DinhMucId,
-                ThietBiId = d.ThietBiId,
-                PhuTungId = d.PhuTungId,
-                TenPhuTung = d.PhuTung.TenPhuTung,
-                DonViTinh = d.PhuTung.DonViTinh,
-                SoLuongDinhMuc = d.SoLuongDinhMuc,
-                ThayTheDinhKy = d.ThayTheDinhKy,
-                ViTriLapDat = d.ViTriLapDat,
-                TonKhoKhaDung = d.PhuTung.SoLuongTonHienCo - d.PhuTung.SoLuongDangDuTru
-            })
-            .ToListAsync();
+        var list = await _repo.GetBomDtosByEquipmentAsync(thietBiId, chiThayTheDinhKy);
         return ApiResponse<List<DinhMucLinhKienDto>>.Ok(list);
     }
 
     public async Task<ApiResponse<DinhMucLinhKienDto>> UpsertDinhMucAsync(DinhMucUpsertReq req)
     {
-        if (!await db.THIET_BI.AnyAsync(t => t.ThietBiId == req.ThietBiId))
+        if (!await _repo.EquipmentExistsAsync(req.ThietBiId))
             return ApiResponse<DinhMucLinhKienDto>.Fail("Không tìm thấy thiết bị.");
-        var pt = await db.PHU_TUNG.FindAsync(req.PhuTungId);
+        var pt = await _repo.FindPartAsync(req.PhuTungId);
         if (pt == null) return ApiResponse<DinhMucLinhKienDto>.Fail("Không tìm thấy phụ tùng.");
         if (req.SoLuongDinhMuc <= 0)
             return ApiResponse<DinhMucLinhKienDto>.Fail("Số lượng định mức phải > 0.");
 
-        var entity = await db.DINH_MUC_LINH_KIEN.FirstOrDefaultAsync(d =>
-            d.ThietBiId == req.ThietBiId && d.PhuTungId == req.PhuTungId);
+        var entity = await _repo.FindBomByKeyAsync(req.ThietBiId, req.PhuTungId);
 
         if (entity == null)
         {
@@ -150,14 +142,14 @@ public class KhoService(
                 req.SoLuongDinhMuc,
                 req.ThayTheDinhKy,
                 req.ViTriLapDat);
-            db.DINH_MUC_LINH_KIEN.Add(entity);
+            await _repo.AddBomAsync(entity);
         }
         else
         {
             entity.Update(req.SoLuongDinhMuc, req.ThayTheDinhKy, req.ViTriLapDat);
         }
 
-        await db.SaveChangesAsync();
+        await _uow.SaveChangesAsync();
         return ApiResponse<DinhMucLinhKienDto>.Ok(new DinhMucLinhKienDto
         {
             DinhMucId = entity.DinhMucId,
@@ -174,25 +166,17 @@ public class KhoService(
 
     public async Task<ApiResponse<bool>> DeleteDinhMucAsync(long dinhMucId)
     {
-        var entity = await db.DINH_MUC_LINH_KIEN.FindAsync(dinhMucId);
+        var entity = await _repo.FindBomAsync(dinhMucId);
         if (entity == null) return ApiResponse<bool>.Fail("Không tìm thấy định mức linh kiện.");
 
-        db.DINH_MUC_LINH_KIEN.Remove(entity);
-        await db.SaveChangesAsync();
+        _repo.RemoveBom(entity);
+        await _uow.SaveChangesAsync();
         return ApiResponse<bool>.Ok(true, "Đã xóa định mức linh kiện.");
     }
 
     public async Task<ApiResponse<List<PhieuCapNhatTonKhoDto>>> GetPhieuCapNhatTonKhoAsync(string? trangThai)
     {
-        var q = db.PHIEU_CAP_NHAT_TON_KHO.AsNoTracking()
-            .Include(p => p.NguoiLap)
-            .Include(p => p.NguoiXacNhan)
-            .Include(p => p.ChiTiets).ThenInclude(c => c.PhuTung)
-            .AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(trangThai)) q = q.Where(p => p.TrangThaiPhieu == trangThai);
-
-        var items = await q.OrderByDescending(p => p.ThoiDiemLap).ToListAsync();
+        var items = await _repo.QueryStockAdjustmentsAsync(trangThai);
         return ApiResponse<List<PhieuCapNhatTonKhoDto>>.Ok(items.Select(MapCapNhatKhoDto).ToList());
     }
 
@@ -209,12 +193,7 @@ public class KhoService(
                 return ApiResponse<PhieuCapNhatTonKhoDto>.Fail("Bổ sung tồn kho từ kho ngoài bắt buộc nhập Mã phiếu kho ngoài tham chiếu.");
 
             var maKhoNgoai = req.MaPhieuKhoNgoai.Trim();
-            bool dupRef = await db.PHIEU_CAP_NHAT_TON_KHO.AnyAsync(p =>
-                p.LoaiCapNhat == CmmsConstants.LoaiCapNhatKho.BoSungTuKhoNgoai
-                && p.MaPhieuKhoNgoai == maKhoNgoai
-                && (p.TrangThaiPhieu == CmmsConstants.TrangThaiCapNhatKho.ChoXacNhan
-                    || p.TrangThaiPhieu == CmmsConstants.TrangThaiCapNhatKho.DaXacNhan));
-            if (dupRef)
+            if (await _repo.HasDuplicateExternalStockRefAsync(maKhoNgoai))
                 return ApiResponse<PhieuCapNhatTonKhoDto>.Fail($"Mã phiếu kho ngoài '{maKhoNgoai}' đã được ghi nhận trước đó.");
         }
 
@@ -238,7 +217,7 @@ public class KhoService(
 
         foreach (var ct in req.ChiTiet)
         {
-            if (!await db.PHU_TUNG.AnyAsync(p => p.PhuTungId == ct.PhuTungId))
+            if (!await _repo.PartExistsAsync(ct.PhuTungId))
                 return ApiResponse<PhieuCapNhatTonKhoDto>.Fail($"Không tìm thấy phụ tùng '{ct.PhuTungId}'.");
             if (req.LoaiCapNhat == CmmsConstants.LoaiCapNhatKho.BoSungTuKhoNgoai && ct.SoLuongThayDoi <= 0)
                 return ApiResponse<PhieuCapNhatTonKhoDto>.Fail("Số lượng bổ sung từ kho ngoài phải > 0.");
@@ -246,8 +225,7 @@ public class KhoService(
                 return ApiResponse<PhieuCapNhatTonKhoDto>.Fail("Số lượng điều chỉnh kiểm kê phải khác 0.");
         }
 
-        var maPhieu = await CodeGeneratorHelper.NextMonthlyCodeAsync(
-            db.PHIEU_CAP_NHAT_TON_KHO.Select(p => p.PhieuCapNhatId), "CNK", localNow.DateTime);
+        var maPhieu = await _repo.NextStockAdjustmentCodeAsync(localNow.DateTime);
         var entity = PHIEU_CAP_NHAT_TON_KHO.Create(
             maPhieu,
             req.LoaiCapNhat,
@@ -263,22 +241,17 @@ public class KhoService(
             }));
 
         // 5.1.1: Chưa cộng tồn kho ở bước lập; chỉ cập nhật tồn sau khi Quản lý nhà máy xác nhận
-        db.PHIEU_CAP_NHAT_TON_KHO.Add(entity);
-        await db.SaveChangesAsync();
+        await _repo.AddStockAdjustmentAsync(entity);
+        await _uow.SaveChangesAsync();
 
-        var saved = await db.PHIEU_CAP_NHAT_TON_KHO.AsNoTracking()
-            .Include(p => p.NguoiLap).Include(p => p.NguoiXacNhan)
-            .Include(p => p.ChiTiets).ThenInclude(c => c.PhuTung)
-            .FirstAsync(p => p.PhieuCapNhatId == maPhieu);
-        return ApiResponse<PhieuCapNhatTonKhoDto>.Ok(MapCapNhatKhoDto(saved), "Đã lập phiếu cập nhật tồn kho, đang chờ Quản lý nhà máy xác nhận.");
+        var saved = await _repo.GetStockAdjustmentReadOnlyAsync(maPhieu);
+        return ApiResponse<PhieuCapNhatTonKhoDto>.Ok(MapCapNhatKhoDto(saved!), "Đã lập phiếu cập nhật tồn kho, đang chờ Quản lý nhà máy xác nhận.");
     }
 
     public async Task<ApiResponse<bool>> XacNhanCapNhatTonKhoAsync(
         string phieuId, bool laXacNhan, string nguoiXacNhanId, int actorTaiKhoanId)
     {
-        var phieu = await db.PHIEU_CAP_NHAT_TON_KHO
-            .Include(p => p.ChiTiets)
-            .FirstOrDefaultAsync(p => p.PhieuCapNhatId == phieuId);
+        var phieu = await _repo.GetStockAdjustmentWithDetailsAsync(phieuId);
 
         if (phieu == null) return ApiResponse<bool>.Fail("Không tìm thấy phiếu cập nhật tồn kho.");
         if (phieu.TrangThaiPhieu != CmmsConstants.TrangThaiCapNhatKho.ChoXacNhan)
@@ -286,24 +259,24 @@ public class KhoService(
         if (phieu.NguoiLapId == nguoiXacNhanId)
             return ApiResponse<bool>.Fail("Vi phạm kiểm soát chéo: Người xác nhận cập nhật tồn kho không được trùng với người lập phiếu.");
 
-        using var tx = await db.Database.BeginTransactionAsync();
+        await _uow.BeginTransactionAsync();
         try
         {
             var now = LocalNow;
             if (!laXacNhan)
             {
                 phieu.Reject(nguoiXacNhanId, now);
-                await db.SaveChangesAsync();
-                await audit.WriteAsync(actorTaiKhoanId, CmmsConstants.LoaiThaoTacLog.TuChoiCapNhatTonKho, phieuId,
+                await _uow.SaveChangesAsync();
+                await _audit.WriteAsync(actorTaiKhoanId, CmmsConstants.LoaiThaoTacLog.TuChoiCapNhatTonKho, phieuId,
                     $"Từ chối phiếu cập nhật tồn kho ({phieu.LoaiCapNhat}).");
-                await tx.CommitAsync();
+                await _uow.CommitAsync();
                 return ApiResponse<bool>.Ok(true, "Đã từ chối phiếu cập nhật tồn kho.");
             }
 
             var warnings = new List<string>();
             foreach (var ct in phieu.ChiTiets)
             {
-                var pt = await db.PHU_TUNG.FindAsync(ct.PhuTungId);
+                var pt = await _repo.FindPartAsync(ct.PhuTungId);
                 if (pt == null) return ApiResponse<bool>.Fail($"Không tìm thấy phụ tùng '{ct.PhuTungId}'.");
                 if (pt.SoLuongTonHienCo + ct.SoLuongThayDoi < 0)
                     return ApiResponse<bool>.Fail($"Phụ tùng '{pt.TenPhuTung}' không thể điều chỉnh làm tồn kho bị âm.");
@@ -316,54 +289,34 @@ public class KhoService(
             }
 
             phieu.Confirm(nguoiXacNhanId, now);
-            await db.SaveChangesAsync();
+            await _uow.SaveChangesAsync();
 
             var loaiLog = phieu.LoaiCapNhat == CmmsConstants.LoaiCapNhatKho.BoSungTuKhoNgoai
                 ? CmmsConstants.LoaiThaoTacLog.XacNhanBoSungTonKho
                 : CmmsConstants.LoaiThaoTacLog.DieuChinhKiemKe;
 
-            await audit.WriteAsync(actorTaiKhoanId, loaiLog, phieuId,
+            await _audit.WriteAsync(actorTaiKhoanId, loaiLog, phieuId,
                 $"Quản lý nhà máy xác nhận phiếu {phieu.LoaiCapNhat} (phiếu ngoài: {phieu.MaPhieuKhoNgoai ?? "N/A"}).");
 
-            await tx.CommitAsync();
+            await _uow.CommitAsync();
             return ApiResponse<bool>.Ok(true, "Đã xác nhận cập nhật tồn kho và ghi nhật ký hệ thống.", warnings);
         }
         catch (Exception ex)
         {
-            await tx.RollbackAsync();
+            await _uow.RollbackAsync();
             return ApiResponse<bool>.Fail($"Lỗi xác nhận cập nhật kho: {ex.Message}");
         }
     }
 
     public async Task<ApiResponse<List<PhieuDuTruXuatDto>>> GetPhieuXuatByLenhAsync(string? lenhBaoTriId, string? trangThai, string? ktvId = null)
     {
-        var q = db.PHIEU_DU_TRU_XUAT_DUNG.AsNoTracking()
-            .Include(p => p.LenhBaoTri).ThenInclude(l => l.ThietBi)
-            .Include(p => p.LenhBaoTri).ThenInclude(l => l.PhanCongKtvs)
-            .Include(p => p.NguoiLapDuTru)
-            .Include(p => p.NguoiKhaiBao)
-            .Include(p => p.NguoiDuyetVuot)
-            .Include(p => p.NguoiXacNhanXuat)
-            .Include(p => p.ChiTiets).ThenInclude(c => c.PhuTung)
-            .AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(lenhBaoTriId)) q = q.Where(p => p.LenhBaoTriId == lenhBaoTriId);
-        if (!string.IsNullOrWhiteSpace(trangThai)) q = q.Where(p => p.TrangThaiPhieu == trangThai);
-        if (!string.IsNullOrWhiteSpace(ktvId))
-        {
-            q = q.Where(p => p.LenhBaoTri.PhanCongKtvs.Any(pc =>
-                pc.KyThuatVienId == ktvId && pc.TrangThaiPhanCong != CmmsConstants.TrangThaiPhanCong.HuyDieuChuyen));
-        }
-
-        var list = await q.OrderByDescending(p => p.ThoiDiemLap).ToListAsync();
+        var list = await _repo.QueryIssueSlipsAsync(lenhBaoTriId, trangThai, ktvId);
         return ApiResponse<List<PhieuDuTruXuatDto>>.Ok(list.Select(MapPhieuXuatDto).ToList());
     }
 
     public async Task<ApiResponse<PhieuDuTruXuatDto>> TaoPhieuDuTruAsync(TaoPhieuDuTruReq req, string nguoiLapId)
     {
-        var lenh = await db.LENH_BAO_TRI
-            .Include(l => l.PhanCongKtvs)
-            .FirstOrDefaultAsync(l => l.LenhBaoTriId == req.LenhBaoTriId);
+        var lenh = await _repo.GetWorkOrderWithAssignmentsAsync(req.LenhBaoTriId);
         if (lenh == null) return ApiResponse<PhieuDuTruXuatDto>.Fail("Không tìm thấy lệnh bảo trì.");
         if (lenh.TrangThaiLenh is CmmsConstants.TrangThaiLenh.DaDong
             or CmmsConstants.TrangThaiLenh.DaHuy
@@ -384,11 +337,11 @@ public class KhoService(
             return ApiResponse<PhieuDuTruXuatDto>.Fail("Không được chọn trùng mã phụ tùng trong cùng phiếu dự trù.");
 
         var now = LocalNow;
-        using var tx = await db.Database.BeginTransactionAsync();
+        await _uow.BeginTransactionAsync();
         try
         {
             var warnings = new List<string>();
-            var maPhieu = await CodeGeneratorHelper.NextMonthlyCodeAsync(db.PHIEU_DU_TRU_XUAT_DUNG.Select(p => p.PhieuXuatId), "PX", now);
+            var maPhieu = await _repo.NextIssueSlipCodeAsync(now);
             var chiTiets = new List<CHI_TIET_PHIEU_XUAT>();
 
             foreach (var item in req.ChiTiet)
@@ -396,7 +349,7 @@ public class KhoService(
                 if (item.SoLuongDuTru <= 0)
                     return ApiResponse<PhieuDuTruXuatDto>.Fail("Số lượng dự trù phải > 0.");
 
-                var pt = await db.PHU_TUNG.FindAsync(item.PhuTungId);
+                var pt = await _repo.FindPartAsync(item.PhuTungId);
                 if (pt == null) return ApiResponse<PhieuDuTruXuatDto>.Fail($"Không tìm thấy phụ tùng '{item.PhuTungId}'.");
 
                 var khaDung = pt.SoLuongTonHienCo - pt.SoLuongDangDuTru;
@@ -413,7 +366,7 @@ public class KhoService(
                 });
             }
 
-            db.PHIEU_DU_TRU_XUAT_DUNG.Add(PHIEU_DU_TRU_XUAT_DUNG.Create(
+            await _repo.AddIssueSlipAsync(PHIEU_DU_TRU_XUAT_DUNG.Create(
                 maPhieu,
                 req.LenhBaoTriId,
                 nguoiLapId,
@@ -421,8 +374,8 @@ public class KhoService(
                 req.GhiChu,
                 chiTiets));
 
-            await db.SaveChangesAsync();
-            await tx.CommitAsync();
+            await _uow.SaveChangesAsync();
+            await _uow.CommitAsync();
 
             var dto = await LoadPhieuXuatDtoAsync(maPhieu);
             return ApiResponse<PhieuDuTruXuatDto>.Ok(dto!,
@@ -431,17 +384,14 @@ public class KhoService(
         }
         catch (Exception ex)
         {
-            await tx.RollbackAsync();
+            await _uow.RollbackAsync();
             return ApiResponse<PhieuDuTruXuatDto>.Fail($"Lỗi lập phiếu dự trù: {ex.Message}");
         }
     }
 
     public async Task<ApiResponse<bool>> HuyPhieuDuTruAsync(string phieuXuatId, string? actorNhanVienId = null)
     {
-        var phieu = await db.PHIEU_DU_TRU_XUAT_DUNG
-            .Include(p => p.ChiTiets)
-            .Include(p => p.LenhBaoTri).ThenInclude(l => l.PhanCongKtvs)
-            .FirstOrDefaultAsync(p => p.PhieuXuatId == phieuXuatId);
+        var phieu = await _repo.GetIssueSlipWithDetailsAsync(phieuXuatId);
         if (phieu == null) return ApiResponse<bool>.Fail("Không tìm thấy phiếu xuất phụ tùng.");
         if (phieu.TrangThaiPhieu is CmmsConstants.TrangThaiPhieuXuat.DaXacNhanTruTon or CmmsConstants.TrangThaiPhieuXuat.DaHuy)
             return ApiResponse<bool>.Fail("Không thể hủy phiếu đã xác nhận trừ tồn hoặc đã hủy.");
@@ -454,34 +404,31 @@ public class KhoService(
                 return ApiResponse<bool>.Fail("Chỉ kỹ thuật viên được phân công trên lệnh bảo trì mới được hủy phiếu dự trù.");
         }
 
-        using var tx = await db.Database.BeginTransactionAsync();
+        await _uow.BeginTransactionAsync();
         try
         {
             foreach (var ct in phieu.ChiTiets)
             {
-                var pt = await db.PHU_TUNG.FindAsync(ct.PhuTungId);
+                var pt = await _repo.FindPartAsync(ct.PhuTungId);
                 if (pt != null)
                     pt.ReleaseReservation(ct.SoLuongDuTru, clampToZero: true);
             }
 
             phieu.Cancel();
-            await db.SaveChangesAsync();
-            await tx.CommitAsync();
+            await _uow.SaveChangesAsync();
+            await _uow.CommitAsync();
             return ApiResponse<bool>.Ok(true, "Đã hủy phiếu dự trù và giải phóng giữ chỗ tồn kho.");
         }
         catch (Exception ex)
         {
-            await tx.RollbackAsync();
+            await _uow.RollbackAsync();
             return ApiResponse<bool>.Fail($"Lỗi hủy phiếu dự trù: {ex.Message}");
         }
     }
 
     public async Task<ApiResponse<PhieuDuTruXuatDto>> KhaiBaoThucDungAsync(string phieuXuatId, KhaiBaoThucDungReq req, string ktvId)
     {
-        var phieu = await db.PHIEU_DU_TRU_XUAT_DUNG
-            .Include(p => p.LenhBaoTri).ThenInclude(l => l.PhanCongKtvs)
-            .Include(p => p.ChiTiets)
-            .FirstOrDefaultAsync(p => p.PhieuXuatId == phieuXuatId);
+        var phieu = await _repo.GetIssueSlipWithDetailsAsync(phieuXuatId);
         if (phieu == null) return ApiResponse<PhieuDuTruXuatDto>.Fail("Không tìm thấy phiếu xuất dùng.");
         if (phieu.LenhBaoTri.TrangThaiLenh is CmmsConstants.TrangThaiLenh.DaDong or CmmsConstants.TrangThaiLenh.DaHuy)
             return ApiResponse<PhieuDuTruXuatDto>.Fail("Lệnh bảo trì đã đóng hoặc hủy, không thể khai báo thực dùng.");
@@ -524,7 +471,7 @@ public class KhoService(
         // 4.4.4: Bước khai báo thực dùng KHÔNG trừ tồn kho vật lý
         phieu.SubmitActualUsage(ktvId, LocalNow, vuotDuTru);
 
-        await db.SaveChangesAsync();
+        await _uow.SaveChangesAsync();
         var dto = await LoadPhieuXuatDtoAsync(phieuXuatId);
         return ApiResponse<PhieuDuTruXuatDto>.Ok(dto!,
             vuotDuTru
@@ -535,10 +482,7 @@ public class KhoService(
     public async Task<ApiResponse<PhieuDuTruXuatDto>> DuyetVuotDuTruAsync(
         string phieuXuatId, DuyetVuotDuTruReq req, string nguoiDuyetId)
     {
-        var phieu = await db.PHIEU_DU_TRU_XUAT_DUNG
-            .Include(p => p.LenhBaoTri)
-            .Include(p => p.ChiTiets)
-            .FirstOrDefaultAsync(p => p.PhieuXuatId == phieuXuatId);
+        var phieu = await _repo.GetIssueSlipWithDetailsAsync(phieuXuatId);
         if (phieu == null) return ApiResponse<PhieuDuTruXuatDto>.Fail("Không tìm thấy phiếu xuất dùng.");
         if (phieu.LenhBaoTri.TrangThaiLenh is CmmsConstants.TrangThaiLenh.DaDong or CmmsConstants.TrangThaiLenh.DaHuy)
             return ApiResponse<PhieuDuTruXuatDto>.Fail("Lệnh bảo trì đã đóng hoặc hủy, không thể duyệt vượt dự trù.");
@@ -553,14 +497,14 @@ public class KhoService(
 
             phieu.RejectOverReserve(nguoiDuyetId, now, req.GhiChu);
 
-            await db.SaveChangesAsync();
+            await _uow.SaveChangesAsync();
             var rejectedDto = await LoadPhieuXuatDtoAsync(phieuXuatId);
             return ApiResponse<PhieuDuTruXuatDto>.Ok(rejectedDto!, "Đã từ chối duyệt vượt dự trù, trả phiếu về DangDuTru để KTV khai báo lại.");
         }
 
         foreach (var ct in phieu.ChiTiets)
         {
-            var pt = await db.PHU_TUNG.FindAsync(ct.PhuTungId);
+            var pt = await _repo.FindPartAsync(ct.PhuTungId);
             decimal thucDung = ct.SoLuongThucDung ?? 0;
             if (pt == null || pt.SoLuongTonHienCo < thucDung)
                 return ApiResponse<PhieuDuTruXuatDto>.Fail($"Không thể duyệt vượt dự trù: '{pt?.TenPhuTung ?? ct.PhuTungId}' không đủ tồn kho thực tế (Hiện có: {pt?.SoLuongTonHienCo ?? 0}, Thực dùng: {thucDung}).");
@@ -568,7 +512,7 @@ public class KhoService(
 
         phieu.ApproveOverReserve(nguoiDuyetId, now);
 
-        await db.SaveChangesAsync();
+        await _uow.SaveChangesAsync();
         var dto = await LoadPhieuXuatDtoAsync(phieuXuatId);
         return ApiResponse<PhieuDuTruXuatDto>.Ok(dto!, "Đã duyệt bổ sung vượt dự trù.");
     }
@@ -576,10 +520,7 @@ public class KhoService(
     public async Task<ApiResponse<PhieuDuTruXuatDto>> XacNhanXuatDungAsync(
         string phieuXuatId, string nguoiXacNhanId, int actorTaiKhoanId = 0)
     {
-        var phieu = await db.PHIEU_DU_TRU_XUAT_DUNG
-            .Include(p => p.LenhBaoTri)
-            .Include(p => p.ChiTiets)
-            .FirstOrDefaultAsync(p => p.PhieuXuatId == phieuXuatId);
+        var phieu = await _repo.GetIssueSlipWithDetailsAsync(phieuXuatId);
         if (phieu == null) return ApiResponse<PhieuDuTruXuatDto>.Fail("Không tìm thấy phiếu xuất dùng.");
         if (phieu.LenhBaoTri.TrangThaiLenh is CmmsConstants.TrangThaiLenh.DaDong or CmmsConstants.TrangThaiLenh.DaHuy)
             return ApiResponse<PhieuDuTruXuatDto>.Fail("Lệnh bảo trì đã đóng hoặc hủy, không thể xác nhận xuất dùng.");
@@ -589,13 +530,13 @@ public class KhoService(
             return ApiResponse<PhieuDuTruXuatDto>.Fail("Chỉ được xác nhận xuất trừ tồn khi phiếu ở trạng thái DaKhaiBaoThucDung (và đã duyệt vượt nếu có).");
 
         var now = LocalNow;
-        using var tx = await db.Database.BeginTransactionAsync();
+        await _uow.BeginTransactionAsync();
         try
         {
             var warnings = new List<string>();
             foreach (var ct in phieu.ChiTiets)
             {
-                var pt = await db.PHU_TUNG.FindAsync(ct.PhuTungId);
+                var pt = await _repo.FindPartAsync(ct.PhuTungId);
                 if (pt == null) return ApiResponse<PhieuDuTruXuatDto>.Fail($"Không tìm thấy phụ tùng '{ct.PhuTungId}'.");
 
                 decimal thucDung = ct.SoLuongThucDung ?? 0;
@@ -612,34 +553,27 @@ public class KhoService(
 
             phieu.ConfirmDeductStock(nguoiXacNhanId, now);
 
-            await db.SaveChangesAsync();
-            await audit.WriteAsync(
+            await _uow.SaveChangesAsync();
+            await _audit.WriteAsync(
                 actorTaiKhoanId > 0 ? actorTaiKhoanId : null,
                 CmmsConstants.LoaiThaoTacLog.XacNhanXuatDung,
                 phieuXuatId,
                 $"Xác nhận xuất dùng phụ tùng cho lệnh {phieu.LenhBaoTriId} ({phieu.ChiTiets.Count} hạng mục).");
-            await tx.CommitAsync();
+            await _uow.CommitAsync();
 
             var dto = await LoadPhieuXuatDtoAsync(phieuXuatId);
             return ApiResponse<PhieuDuTruXuatDto>.Ok(dto!, "Đã xác nhận xuất dùng, trừ tồn kho vật lý và khóa sổ phiếu xuất.", warnings);
         }
         catch (Exception ex)
         {
-            await tx.RollbackAsync();
+            await _uow.RollbackAsync();
             return ApiResponse<PhieuDuTruXuatDto>.Fail($"Lỗi xác nhận xuất dùng: {ex.Message}");
         }
     }
 
     private async Task<PhieuDuTruXuatDto?> LoadPhieuXuatDtoAsync(string phieuXuatId)
     {
-        var entity = await db.PHIEU_DU_TRU_XUAT_DUNG.AsNoTracking()
-            .Include(p => p.LenhBaoTri).ThenInclude(l => l.ThietBi)
-            .Include(p => p.NguoiLapDuTru)
-            .Include(p => p.NguoiKhaiBao)
-            .Include(p => p.NguoiDuyetVuot)
-            .Include(p => p.NguoiXacNhanXuat)
-            .Include(p => p.ChiTiets).ThenInclude(c => c.PhuTung)
-            .FirstOrDefaultAsync(p => p.PhieuXuatId == phieuXuatId);
+        var entity = await _repo.GetIssueSlipReadOnlyAsync(phieuXuatId);
         return entity == null ? null : MapPhieuXuatDto(entity);
     }
 

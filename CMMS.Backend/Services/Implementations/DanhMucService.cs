@@ -1,42 +1,32 @@
 using CMMS.Backend.Entities;
+using CMMS.Backend.Repositories.Implementations;
+using CMMS.Backend.Repositories.Interfaces;
 using CMMS.Backend.Services.Interfaces;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CMMS.Backend.Services.Implementations;
 
-public class DanhMucService(CmmsDbContext db) : IDanhMucService
+public class DanhMucService : IDanhMucService
 {
+    private readonly IDanhMucRepository _repo;
+    private readonly IUnitOfWork _uow;
+
+    [ActivatorUtilitiesConstructor]
+    public DanhMucService(IDanhMucRepository repo, IUnitOfWork uow)
+    {
+        _repo = repo;
+        _uow = uow;
+    }
+
+    internal DanhMucService(CmmsDbContext db)
+        : this(new EfDanhMucRepository(db), new EfUnitOfWork(db)) { }
+
     public async Task<ApiResponse<List<DonViDto>>> GetDonViAsync(string? loaiDonVi, string? keyword)
     {
-        var q = db.PHAN_XUONG_BO_PHAN.AsNoTracking()
-            .Include(d => d.DonViCha)
-            .Include(d => d.NguoiPhuTrach)
-            .AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(loaiDonVi)) q = q.Where(d => d.LoaiDonVi == loaiDonVi);
-        if (!string.IsNullOrWhiteSpace(keyword))
-        {
-            var kw = keyword.Trim();
-            q = q.Where(d => d.DonViId.Contains(kw) || d.TenDonVi.Contains(kw));
-        }
-
-        var list = await q.OrderBy(d => d.DonViId)
-            .Select(d => new DonViDto
-            {
-                DonViId = d.DonViId,
-                TenDonVi = d.TenDonVi,
-                DonViChaId = d.DonViChaId,
-                TenDonViCha = d.DonViCha != null ? d.DonViCha.TenDonVi : null,
-                LoaiDonVi = d.LoaiDonVi,
-                NguoiPhuTrachId = d.NguoiPhuTrachId,
-                TenNguoiPhuTrach = d.NguoiPhuTrach != null ? d.NguoiPhuTrach.HoTen : null,
-                MoTa = d.MoTa
-            })
-            .ToListAsync();
-
+        var list = await _repo.QueryUnitsAsync(loaiDonVi, keyword);
         return ApiResponse<List<DonViDto>>.Ok(list);
     }
 
@@ -71,8 +61,8 @@ public class DanhMucService(CmmsDbContext db) : IDanhMucService
             NguoiPhuTrachId = string.IsNullOrWhiteSpace(req.NguoiPhuTrachId) ? null : req.NguoiPhuTrachId.Trim(),
             MoTa = req.MoTa?.Trim()
         };
-        db.PHAN_XUONG_BO_PHAN.Add(entity);
-        await db.SaveChangesAsync();
+        await _repo.AddUnitAsync(entity);
+        await _uow.SaveChangesAsync();
         return ApiResponse<DonViDto>.Ok(new DonViDto
         {
             DonViId = entity.DonViId,
@@ -86,7 +76,7 @@ public class DanhMucService(CmmsDbContext db) : IDanhMucService
 
     public async Task<ApiResponse<DonViDto>> UpdateDonViAsync(string donViId, DonViUpsertReq req)
     {
-        var entity = await db.PHAN_XUONG_BO_PHAN.FindAsync(donViId);
+        var entity = await _repo.FindUnitAsync(donViId);
         if (entity == null) return ApiResponse<DonViDto>.Fail("Không tìm thấy đơn vị.");
 
         req.DonViId = donViId;
@@ -102,10 +92,7 @@ public class DanhMucService(CmmsDbContext db) : IDanhMucService
             {
                 if (!visited.Add(cur))
                     return ApiResponse<DonViDto>.Fail("Cấu trúc đơn vị cha-con bị tạo vòng lặp.");
-                cur = await db.PHAN_XUONG_BO_PHAN
-                    .Where(d => d.DonViId == cur)
-                    .Select(d => d.DonViChaId)
-                    .FirstOrDefaultAsync();
+                cur = await _repo.GetParentUnitIdAsync(cur);
             }
         }
 
@@ -114,7 +101,7 @@ public class DanhMucService(CmmsDbContext db) : IDanhMucService
         entity.LoaiDonVi = req.LoaiDonVi;
         entity.NguoiPhuTrachId = string.IsNullOrWhiteSpace(req.NguoiPhuTrachId) ? null : req.NguoiPhuTrachId.Trim();
         entity.MoTa = req.MoTa?.Trim();
-        await db.SaveChangesAsync();
+        await _uow.SaveChangesAsync();
 
         return ApiResponse<DonViDto>.Ok(new DonViDto
         {
@@ -129,40 +116,24 @@ public class DanhMucService(CmmsDbContext db) : IDanhMucService
 
     public async Task<ApiResponse<bool>> DeleteDonViAsync(string donViId)
     {
-        var entity = await db.PHAN_XUONG_BO_PHAN.FindAsync(donViId);
+        var entity = await _repo.FindUnitAsync(donViId);
         if (entity == null) return ApiResponse<bool>.Fail("Không tìm thấy đơn vị.");
 
-        if (await db.PHAN_XUONG_BO_PHAN.AnyAsync(d => d.DonViChaId == donViId))
+        if (await _repo.HasChildUnitsAsync(donViId))
             return ApiResponse<bool>.Fail("Không thể xóa đơn vị khi còn dây chuyền/đơn vị con trực thuộc.");
-        if (await db.NHAN_VIEN.AnyAsync(n => n.DonViId == donViId))
+        if (await _repo.HasUnitEmployeesAsync(donViId))
             return ApiResponse<bool>.Fail("Không thể xóa đơn vị đã có nhân viên trực thuộc.");
-        if (await db.THIET_BI.AnyAsync(t => t.ViTriLapDatId == donViId || t.BoPhanQuanLyId == donViId))
+        if (await _repo.HasUnitEquipmentsAsync(donViId))
             return ApiResponse<bool>.Fail("Không thể xóa đơn vị đang gắn với hồ sơ thiết bị.");
 
-        db.PHAN_XUONG_BO_PHAN.Remove(entity);
-        await db.SaveChangesAsync();
+        _repo.RemoveUnit(entity);
+        await _uow.SaveChangesAsync();
         return ApiResponse<bool>.Ok(true, "Đã xóa đơn vị.");
     }
 
     public async Task<ApiResponse<List<NhomThietBiDto>>> GetNhomThietBiAsync(string? keyword)
     {
-        var q = db.NHOM_THIET_BI.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(keyword))
-        {
-            var kw = keyword.Trim();
-            q = q.Where(n => n.NhomThietBiId.Contains(kw) || n.TenNhom.Contains(kw));
-        }
-
-        var list = await q.OrderBy(n => n.LaCumChiTiet).ThenBy(n => n.NhomThietBiId)
-            .Select(n => new NhomThietBiDto
-            {
-                NhomThietBiId = n.NhomThietBiId,
-                TenNhom = n.TenNhom,
-                LaCumChiTiet = n.LaCumChiTiet,
-                MoTa = n.MoTa
-            })
-            .ToListAsync();
-
+        var list = await _repo.QueryEquipmentGroupsAsync(keyword);
         return ApiResponse<List<NhomThietBiDto>>.Ok(list);
     }
 
@@ -170,7 +141,7 @@ public class DanhMucService(CmmsDbContext db) : IDanhMucService
     {
         if (string.IsNullOrWhiteSpace(req.NhomThietBiId) || string.IsNullOrWhiteSpace(req.TenNhom))
             return ApiResponse<NhomThietBiDto>.Fail("Mã và tên nhóm thiết bị không được trống.");
-        if (await db.NHOM_THIET_BI.AnyAsync(n => n.NhomThietBiId == req.NhomThietBiId.Trim()))
+        if (await _repo.EquipmentGroupExistsAsync(req.NhomThietBiId.Trim()))
             return ApiResponse<NhomThietBiDto>.Fail("Mã nhóm thiết bị đã tồn tại.");
 
         var entity = new NHOM_THIET_BI
@@ -180,62 +151,45 @@ public class DanhMucService(CmmsDbContext db) : IDanhMucService
             LaCumChiTiet = req.LaCumChiTiet,
             MoTa = req.MoTa?.Trim()
         };
-        db.NHOM_THIET_BI.Add(entity);
-        await db.SaveChangesAsync();
+        await _repo.AddEquipmentGroupAsync(entity);
+        await _uow.SaveChangesAsync();
         return ApiResponse<NhomThietBiDto>.Ok(req, "Thêm nhóm thiết bị thành công.");
     }
 
     public async Task<ApiResponse<NhomThietBiDto>> UpdateNhomThietBiAsync(string id, NhomThietBiDto req)
     {
-        var entity = await db.NHOM_THIET_BI.FindAsync(id);
+        var entity = await _repo.FindEquipmentGroupAsync(id);
         if (entity == null) return ApiResponse<NhomThietBiDto>.Fail("Không tìm thấy nhóm thiết bị.");
         if (string.IsNullOrWhiteSpace(req.TenNhom))
             return ApiResponse<NhomThietBiDto>.Fail("Tên nhóm thiết bị không được trống.");
 
-        if (entity.LaCumChiTiet != req.LaCumChiTiet && await db.THIET_BI.AnyAsync(t => t.NhomThietBiId == id))
+        if (entity.LaCumChiTiet != req.LaCumChiTiet && await _repo.HasGroupEquipmentsAsync(id))
             return ApiResponse<NhomThietBiDto>.Fail("Không thể thay đổi phân loại (Máy chính / Cụm chi tiết) của nhóm đã có thiết bị sử dụng.");
 
         entity.TenNhom = req.TenNhom.Trim();
         entity.LaCumChiTiet = req.LaCumChiTiet;
         entity.MoTa = req.MoTa?.Trim();
-        await db.SaveChangesAsync();
+        await _uow.SaveChangesAsync();
         req.NhomThietBiId = id;
         return ApiResponse<NhomThietBiDto>.Ok(req, "Cập nhật nhóm thiết bị thành công.");
     }
 
     public async Task<ApiResponse<bool>> DeleteNhomThietBiAsync(string id)
     {
-        var entity = await db.NHOM_THIET_BI.FindAsync(id);
+        var entity = await _repo.FindEquipmentGroupAsync(id);
         if (entity == null) return ApiResponse<bool>.Fail("Không tìm thấy nhóm thiết bị.");
 
-        if (await db.THIET_BI.AnyAsync(t => t.NhomThietBiId == id)
-            || await db.MAU_CHECKLIST.AnyAsync(m => m.NhomThietBiId == id)
-            || await db.CHUYEN_MON_KTV.AnyAsync(c => c.NhomThietBiId == id))
+        if (await _repo.IsEquipmentGroupInUseAsync(id))
             return ApiResponse<bool>.Fail("Không thể xóa nhóm thiết bị đã được sử dụng trong hồ sơ máy/checklist/KTV.");
 
-        db.NHOM_THIET_BI.Remove(entity);
-        await db.SaveChangesAsync();
+        _repo.RemoveEquipmentGroup(entity);
+        await _uow.SaveChangesAsync();
         return ApiResponse<bool>.Ok(true, "Đã xóa nhóm thiết bị.");
     }
 
     public async Task<ApiResponse<List<MaLoiDto>>> GetMaLoiAsync(string? keyword)
     {
-        var q = db.DANH_MUC_MA_LOI.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(keyword))
-        {
-            var kw = keyword.Trim();
-            q = q.Where(m => m.MaLoiId.Contains(kw) || m.TenLoaiSuCo.Contains(kw));
-        }
-
-        var list = await q.OrderBy(m => m.MaLoiId)
-            .Select(m => new MaLoiDto
-            {
-                MaLoiId = m.MaLoiId,
-                TenLoaiSuCo = m.TenLoaiSuCo,
-                MoTaDauHieu = m.MoTaDauHieu
-            })
-            .ToListAsync();
-
+        var list = await _repo.QueryFaultCodesAsync(keyword);
         return ApiResponse<List<MaLoiDto>>.Ok(list);
     }
 
@@ -243,44 +197,43 @@ public class DanhMucService(CmmsDbContext db) : IDanhMucService
     {
         if (string.IsNullOrWhiteSpace(req.MaLoiId) || string.IsNullOrWhiteSpace(req.TenLoaiSuCo) || string.IsNullOrWhiteSpace(req.MoTaDauHieu))
             return ApiResponse<MaLoiDto>.Fail("Vui lòng nhập đầy đủ mã lỗi, tên loại sự cố và dấu hiệu nhận biết.");
-        if (await db.DANH_MUC_MA_LOI.AnyAsync(m => m.MaLoiId == req.MaLoiId.Trim()))
+        if (await _repo.FaultCodeExistsAsync(req.MaLoiId.Trim()))
             return ApiResponse<MaLoiDto>.Fail("Mã lỗi đã tồn tại.");
 
-        db.DANH_MUC_MA_LOI.Add(new DANH_MUC_MA_LOI
+        await _repo.AddFaultCodeAsync(new DANH_MUC_MA_LOI
         {
             MaLoiId = req.MaLoiId.Trim(),
             TenLoaiSuCo = req.TenLoaiSuCo.Trim(),
             MoTaDauHieu = req.MoTaDauHieu.Trim()
         });
-        await db.SaveChangesAsync();
+        await _uow.SaveChangesAsync();
         return ApiResponse<MaLoiDto>.Ok(req, "Thêm mã lỗi chuẩn hóa thành công.");
     }
 
     public async Task<ApiResponse<MaLoiDto>> UpdateMaLoiAsync(string id, MaLoiDto req)
     {
-        var entity = await db.DANH_MUC_MA_LOI.FindAsync(id);
+        var entity = await _repo.FindFaultCodeAsync(id);
         if (entity == null) return ApiResponse<MaLoiDto>.Fail("Không tìm thấy mã lỗi.");
         if (string.IsNullOrWhiteSpace(req.TenLoaiSuCo) || string.IsNullOrWhiteSpace(req.MoTaDauHieu))
             return ApiResponse<MaLoiDto>.Fail("Tên loại sự cố và mô tả dấu hiệu không được trống.");
 
         entity.TenLoaiSuCo = req.TenLoaiSuCo.Trim();
         entity.MoTaDauHieu = req.MoTaDauHieu.Trim();
-        await db.SaveChangesAsync();
+        await _uow.SaveChangesAsync();
         req.MaLoiId = id;
         return ApiResponse<MaLoiDto>.Ok(req, "Cập nhật mã lỗi thành công.");
     }
 
     public async Task<ApiResponse<bool>> DeleteMaLoiAsync(string id)
     {
-        var entity = await db.DANH_MUC_MA_LOI.FindAsync(id);
+        var entity = await _repo.FindFaultCodeAsync(id);
         if (entity == null) return ApiResponse<bool>.Fail("Không tìm thấy mã lỗi.");
 
-        if (await db.YEU_CAU_BAO_TRI.AnyAsync(y => y.MaLoiId == id)
-            || await db.BAO_CAO_SU_CO.AnyAsync(b => b.MaLoiChinhThucId == id))
+        if (await _repo.IsFaultCodeInUseAsync(id))
             return ApiResponse<bool>.Fail("Không thể xóa mã lỗi đã được sử dụng trong yêu cầu hoặc báo cáo sự cố.");
 
-        db.DANH_MUC_MA_LOI.Remove(entity);
-        await db.SaveChangesAsync();
+        _repo.RemoveFaultCode(entity);
+        await _uow.SaveChangesAsync();
         return ApiResponse<bool>.Ok(true, "Đã xóa mã lỗi.");
     }
 
@@ -293,7 +246,7 @@ public class DanhMucService(CmmsDbContext db) : IDanhMucService
             return "Loại đơn vị không hợp lệ.";
 
         var dvId = req.DonViId.Trim();
-        if (isCreate && await db.PHAN_XUONG_BO_PHAN.AnyAsync(d => d.DonViId == dvId))
+        if (isCreate && await _repo.UnitExistsAsync(dvId))
             return $"Mã đơn vị '{dvId}' đã tồn tại.";
 
         if (!string.IsNullOrWhiteSpace(req.DonViChaId))
@@ -302,7 +255,7 @@ public class DanhMucService(CmmsDbContext db) : IDanhMucService
             if (chaId == dvId)
                 return "Đơn vị không thể tự làm đơn vị cha của chính nó.";
 
-            var cha = await db.PHAN_XUONG_BO_PHAN.AsNoTracking().FirstOrDefaultAsync(d => d.DonViId == chaId);
+            var cha = await _repo.GetUnitReadOnlyAsync(chaId);
             if (cha == null)
                 return "Đơn vị cha không tồn tại.";
 
@@ -310,7 +263,7 @@ public class DanhMucService(CmmsDbContext db) : IDanhMucService
                 return "Dây chuyền sản xuất không thể làm đơn vị cha của Phân xưởng.";
         }
 
-        if (!string.IsNullOrWhiteSpace(req.NguoiPhuTrachId) && !await db.NHAN_VIEN.AnyAsync(n => n.NhanVienId == req.NguoiPhuTrachId.Trim()))
+        if (!string.IsNullOrWhiteSpace(req.NguoiPhuTrachId) && !await _repo.EmployeeExistsAsync(req.NguoiPhuTrachId.Trim()))
             return "Người phụ trách không tồn tại.";
 
         return null;

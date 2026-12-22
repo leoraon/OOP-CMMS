@@ -174,6 +174,11 @@ builder.Services.AddScoped<IDomainEventHandler<WorkOrderClosedEvent>, WorkOrderL
 builder.Services.AddScoped<IDomainEventHandler<WorkOrderCancelledEvent>, WorkOrderLifecycleCrossModuleHandler>();
 builder.Services.AddScoped<IDomainEventHandler<EquipmentDecommissionedEvent>, WorkOrderLifecycleCrossModuleHandler>();
 builder.Services.AddTv2Architecture();
+builder.Services.AddScoped<IThietBiRepository, EfThietBiRepository>();
+builder.Services.AddScoped<IYeuCauRepository, EfYeuCauRepository>();
+builder.Services.AddScoped<IKhoRepository, EfKhoRepository>();
+builder.Services.AddScoped<IDanhMucRepository, EfDanhMucRepository>();
+builder.Services.AddScoped<ITv1ReportQueryRepository, EfTv1ReportQueryRepository>();
 
 // --- SERVICES TV A ---
 builder.Services.AddScoped<IAuthService, AuthService>();
