@@ -34,22 +34,15 @@ public sealed class CrossModuleRollbackAndParityTests
         var tb = h.Db.THIET_BI.Single(t => t.ThietBiId == "TB-CNC-01");
         tb.TrangThaiVanHanh = CmmsConstants.TrangThaiThietBi.DangBaoTri;
 
-        var yc = new YEU_CAU_BAO_TRI
-        {
-            YeuCauId = "YC-ROLL-01",
-            ThietBiId = "TB-CNC-01",
-            NguoiBaoId = "NV013",
-            ThoiDiemGui = now.AddHours(-3),
-            MoTaTrieuChung = "Kiểm tra trục chính",
-            MayDangDung = false,
-            MucUuTienDeXuatId = 2,
-            MucUuTienChinhThucId = 2,
-            HanPhanHoi = now.AddHours(-1),
-            TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.DangXuLy,
-            MaLoiId = "LOI-QUA-NHIET",
-            NguoiDuyetId = "NV002",
-            ThoiDiemDuyet = now.AddHours(-2)
-        };
+        var yc = YEU_CAU_BAO_TRI.Create(
+            "YC-ROLL-01", "TB-CNC-01", "NV013", now.AddHours(-3),
+            "Kiểm tra trục chính", null, false, 2, now.AddHours(-1));
+        yc.ForceStateForAuditSeed(
+            CmmsConstants.TrangThaiYeuCau.DangXuLy,
+            mucUuTienChinhThucId: 2,
+            maLoiId: "LOI-QUA-NHIET",
+            nguoiDuyetId: "NV002",
+            thoiDiemDuyet: now.AddHours(-2));
         h.Db.YEU_CAU_BAO_TRI.Add(yc);
 
         var plan = KE_HOACH_BAO_TRI.Create(
@@ -116,14 +109,8 @@ public sealed class CrossModuleRollbackAndParityTests
         wo.AssignTechnician("NV003", "NV002", now, now.AddHours(2), "Chinh", now);
         h.Db.LENH_BAO_TRI.Add(wo);
 
-        var slip = new PHIEU_DU_TRU_XUAT_DUNG
-        {
-            PhieuXuatId = "PX-ROLL-02",
-            LenhBaoTriId = "WO-ROLL-02",
-            NguoiLapDuTruId = "NV002",
-            ThoiDiemLap = now,
-            TrangThaiPhieu = CmmsConstants.TrangThaiPhieuXuat.DangDuTru,
-            ChiTiets =
+        var slip = PHIEU_DU_TRU_XUAT_DUNG.Create(
+            "PX-ROLL-02", "WO-ROLL-02", "NV002", now, null,
             [
                 new CHI_TIET_PHIEU_XUAT
                 {
@@ -131,8 +118,7 @@ public sealed class CrossModuleRollbackAndParityTests
                     PhuTungId = "PT-VB-6205",
                     SoLuongDuTru = 4
                 }
-            ]
-        };
+            ]);
         h.Db.PHIEU_DU_TRU_XUAT_DUNG.Add(slip);
         h.Db.SaveChanges();
 

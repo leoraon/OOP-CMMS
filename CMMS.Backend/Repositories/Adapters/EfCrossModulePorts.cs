@@ -48,10 +48,7 @@ public sealed class EfKhoInventoryPort(CmmsDbContext db) : IKhoInventoryPort
                     part.SoLuongDangDuTru = Math.Max(0, part.SoLuongDangDuTru - ctLine.SoLuongDuTru);
                 }
             }
-            slip.TrangThaiPhieu = CmmsConstants.TrangThaiPhieuXuat.DaHuy;
-            slip.GhiChu = string.IsNullOrWhiteSpace(slip.GhiChu)
-                ? "Tự động hủy giữ chỗ do lệnh bảo trì bị hủy."
-                : $"{slip.GhiChu} | Tự động hủy giữ chỗ do lệnh bảo trì bị hủy.";
+            slip.Cancel("Tự động hủy giữ chỗ do lệnh bảo trì bị hủy.");
         }
     }
 }
@@ -156,7 +153,7 @@ public sealed class WorkOrderLifecycleCrossModuleHandler(
             var req = await db.YEU_CAU_BAO_TRI
                 .FirstOrDefaultAsync(y => db.LENH_BAO_TRI.Any(w => w.LenhBaoTriId == ev.LenhBaoTriId && w.YeuCauId == y.YeuCauId), ct);
             if (req != null && req.TrangThaiYeuCau == CmmsConstants.TrangThaiYeuCau.DaPheDuyet)
-                req.TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.DangXuLy;
+                req.MarkInProgress();
         }
     }
 
@@ -166,7 +163,7 @@ public sealed class WorkOrderLifecycleCrossModuleHandler(
         {
             var req = await db.YEU_CAU_BAO_TRI.FirstOrDefaultAsync(y => y.YeuCauId == ev.YeuCauId, ct);
             if (req != null)
-                req.TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.HoanThanh;
+                req.MarkCompleted();
         }
 
         if (!string.IsNullOrWhiteSpace(ev.KeHoachId))
@@ -235,7 +232,7 @@ public sealed class WorkOrderLifecycleCrossModuleHandler(
         {
             var req = await db.YEU_CAU_BAO_TRI.FirstOrDefaultAsync(y => y.YeuCauId == ev.YeuCauId, ct);
             if (req != null && req.TrangThaiYeuCau == CmmsConstants.TrangThaiYeuCau.DangXuLy)
-                req.TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.DaPheDuyet;
+                req.RevertToApproved();
         }
 
         await RecoverEquipmentOperatingStatusAsync(ev.ThietBiId, ev.LenhBaoTriId, null, ct);

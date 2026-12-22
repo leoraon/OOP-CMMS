@@ -249,22 +249,19 @@ public class KhoService(
 
         var maPhieu = await CodeGeneratorHelper.NextMonthlyCodeAsync(
             db.PHIEU_CAP_NHAT_TON_KHO.Select(p => p.PhieuCapNhatId), "CNK", localNow.DateTime);
-        var entity = new PHIEU_CAP_NHAT_TON_KHO
-        {
-            PhieuCapNhatId = maPhieu,
-            LoaiCapNhat = req.LoaiCapNhat,
-            MaPhieuKhoNgoai = req.MaPhieuKhoNgoai?.Trim(),
-            ThoiDiemLap = localNow.DateTime,
-            NguoiLapId = nguoiLapId,
-            TrangThaiPhieu = CmmsConstants.TrangThaiCapNhatKho.ChoXacNhan,
-            GhiChu = req.GhiChu?.Trim(),
-            ChiTiets = req.ChiTiet.Select(c => new CHI_TIET_CAP_NHAT_TON_KHO
+        var entity = PHIEU_CAP_NHAT_TON_KHO.Create(
+            maPhieu,
+            req.LoaiCapNhat,
+            req.MaPhieuKhoNgoai,
+            localNow.DateTime,
+            nguoiLapId,
+            req.GhiChu,
+            req.ChiTiet.Select(c => new CHI_TIET_CAP_NHAT_TON_KHO
             {
                 PhuTungId = c.PhuTungId,
                 SoLuongThayDoi = c.SoLuongThayDoi,
                 GhiChu = c.GhiChu?.Trim()
-            }).ToList()
-        };
+            }));
 
         // 5.1.1: Chưa cộng tồn kho ở bước lập; chỉ cập nhật tồn sau khi Quản lý nhà máy xác nhận
         db.PHIEU_CAP_NHAT_TON_KHO.Add(entity);
@@ -293,12 +290,10 @@ public class KhoService(
         using var tx = await db.Database.BeginTransactionAsync();
         try
         {
-            phieu.NguoiXacNhanId = nguoiXacNhanId;
-            phieu.ThoiDiemXacNhan = LocalNow;
-
+            var now = LocalNow;
             if (!laXacNhan)
             {
-                phieu.TrangThaiPhieu = CmmsConstants.TrangThaiCapNhatKho.TuChoi;
+                phieu.Reject(nguoiXacNhanId, now);
                 await db.SaveChangesAsync();
                 await audit.WriteAsync(actorTaiKhoanId, CmmsConstants.LoaiThaoTacLog.TuChoiCapNhatTonKho, phieuId,
                     $"Từ chối phiếu cập nhật tồn kho ({phieu.LoaiCapNhat}).");
@@ -321,7 +316,7 @@ public class KhoService(
                     warnings.Add($"Cảnh báo tồn khả dụng âm: {pt.TenPhuTung} (Hiện có: {pt.SoLuongTonHienCo} < Đang giữ chỗ dự trù: {pt.SoLuongDangDuTru})");
             }
 
-            phieu.TrangThaiPhieu = CmmsConstants.TrangThaiCapNhatKho.DaXacNhan;
+            phieu.Confirm(nguoiXacNhanId, now);
             await db.SaveChangesAsync();
 
             var loaiLog = phieu.LoaiCapNhat == CmmsConstants.LoaiCapNhatKho.BoSungTuKhoNgoai
@@ -419,16 +414,13 @@ public class KhoService(
                 });
             }
 
-            db.PHIEU_DU_TRU_XUAT_DUNG.Add(new PHIEU_DU_TRU_XUAT_DUNG
-            {
-                PhieuXuatId = maPhieu,
-                LenhBaoTriId = req.LenhBaoTriId,
-                NguoiLapDuTruId = nguoiLapId,
-                ThoiDiemLap = now,
-                TrangThaiPhieu = CmmsConstants.TrangThaiPhieuXuat.DangDuTru,
-                GhiChu = req.GhiChu?.Trim(),
-                ChiTiets = chiTiets
-            });
+            db.PHIEU_DU_TRU_XUAT_DUNG.Add(PHIEU_DU_TRU_XUAT_DUNG.Create(
+                maPhieu,
+                req.LenhBaoTriId,
+                nguoiLapId,
+                now,
+                req.GhiChu,
+                chiTiets));
 
             await db.SaveChangesAsync();
             await tx.CommitAsync();
@@ -473,7 +465,7 @@ public class KhoService(
                     pt.SoLuongDangDuTru = Math.Max(0, pt.SoLuongDangDuTru - ct.SoLuongDuTru);
             }
 
-            phieu.TrangThaiPhieu = CmmsConstants.TrangThaiPhieuXuat.DaHuy;
+            phieu.Cancel();
             await db.SaveChangesAsync();
             await tx.CommitAsync();
             return ApiResponse<bool>.Ok(true, "Đã hủy phiếu dự trù và giải phóng giữ chỗ tồn kho.");
@@ -531,11 +523,7 @@ public class KhoService(
             return ApiResponse<PhieuDuTruXuatDto>.Fail("Phải khai báo số lượng thực dùng cho tất cả phụ tùng trong phiếu (nhập 0 nếu không dùng).");
 
         // 4.4.4: Bước khai báo thực dùng KHÔNG trừ tồn kho vật lý
-        phieu.NguoiKhaiBaoId = ktvId;
-        phieu.ThoiDiemKhaiBao = LocalNow;
-        phieu.TrangThaiPhieu = vuotDuTru
-            ? CmmsConstants.TrangThaiPhieuXuat.ChoDuyetVuotDuTru
-            : CmmsConstants.TrangThaiPhieuXuat.DaKhaiBaoThucDung;
+        phieu.SubmitActualUsage(ktvId, LocalNow, vuotDuTru);
 
         await db.SaveChangesAsync();
         var dto = await LoadPhieuXuatDtoAsync(phieuXuatId);
@@ -564,15 +552,7 @@ public class KhoService(
             if (string.IsNullOrWhiteSpace(req.GhiChu))
                 return ApiResponse<PhieuDuTruXuatDto>.Fail("Bắt buộc nhập lý do khi từ chối duyệt vượt dự trù để KTV khai báo lại.");
 
-            foreach (var ct in phieu.ChiTiets)
-                ct.SoLuongThucDung = null;
-
-            phieu.NguoiDuyetVuotId = nguoiDuyetId;
-            phieu.ThoiDiemDuyetVuot = now;
-            phieu.TrangThaiPhieu = CmmsConstants.TrangThaiPhieuXuat.DangDuTru;
-            phieu.GhiChu = string.IsNullOrWhiteSpace(phieu.GhiChu)
-                ? $"[Từ chối vượt dự trù]: {req.GhiChu.Trim()}"
-                : $"{phieu.GhiChu} | [Từ chối vượt dự trù]: {req.GhiChu.Trim()}";
+            phieu.RejectOverReserve(nguoiDuyetId, now, req.GhiChu);
 
             await db.SaveChangesAsync();
             var rejectedDto = await LoadPhieuXuatDtoAsync(phieuXuatId);
@@ -587,9 +567,7 @@ public class KhoService(
                 return ApiResponse<PhieuDuTruXuatDto>.Fail($"Không thể duyệt vượt dự trù: '{pt?.TenPhuTung ?? ct.PhuTungId}' không đủ tồn kho thực tế (Hiện có: {pt?.SoLuongTonHienCo ?? 0}, Thực dùng: {thucDung}).");
         }
 
-        phieu.NguoiDuyetVuotId = nguoiDuyetId;
-        phieu.ThoiDiemDuyetVuot = now;
-        phieu.TrangThaiPhieu = CmmsConstants.TrangThaiPhieuXuat.DaKhaiBaoThucDung;
+        phieu.ApproveOverReserve(nguoiDuyetId, now);
 
         await db.SaveChangesAsync();
         var dto = await LoadPhieuXuatDtoAsync(phieuXuatId);
@@ -634,9 +612,7 @@ public class KhoService(
                     warnings.Add($"Cảnh báo tồn khả dụng âm: {pt.TenPhuTung} (Hiện có: {pt.SoLuongTonHienCo} < Đang giữ chỗ dự trù: {pt.SoLuongDangDuTru})");
             }
 
-            phieu.NguoiXacNhanXuatId = nguoiXacNhanId;
-            phieu.ThoiDiemXacNhan = now;
-            phieu.TrangThaiPhieu = CmmsConstants.TrangThaiPhieuXuat.DaXacNhanTruTon;
+            phieu.ConfirmDeductStock(nguoiXacNhanId, now);
 
             await db.SaveChangesAsync();
             await audit.WriteAsync(

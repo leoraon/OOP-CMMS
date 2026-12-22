@@ -129,19 +129,16 @@ public class YeuCauService(
             var now = LocalNow;
             var maYc = await CodeGeneratorHelper.NextMonthlyCodeAsync(db.YEU_CAU_BAO_TRI.Select(y => y.YeuCauId), "YC", now);
 
-            var entity = new YEU_CAU_BAO_TRI
-            {
-                YeuCauId = maYc,
-                ThietBiId = req.ThietBiId,
-                NguoiBaoId = nguoiBaoId,
-                ThoiDiemGui = now,
-                MoTaTrieuChung = req.MoTaTrieuChung.Trim(),
-                DuongDanAnhSuCo = string.IsNullOrWhiteSpace(req.DuongDanAnhSuCo) ? null : req.DuongDanAnhSuCo.Trim(),
-                MayDangDung = req.MayDangDung,
-                MucUuTienDeXuatId = req.MucUuTienDeXuatId,
-                HanPhanHoi = now.AddMinutes(mucUuTien.ThoiHanPhanHoiPhut),
-                TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.ChoTiepNhan
-            };
+            var entity = YEU_CAU_BAO_TRI.Create(
+                maYc,
+                req.ThietBiId,
+                nguoiBaoId,
+                now,
+                req.MoTaTrieuChung,
+                req.DuongDanAnhSuCo,
+                req.MayDangDung,
+                req.MucUuTienDeXuatId,
+                now.AddMinutes(mucUuTien.ThoiHanPhanHoiPhut));
 
             db.YEU_CAU_BAO_TRI.Add(entity);
             if (req.MayDangDung && tb.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.DangBaoTri)
@@ -189,15 +186,16 @@ public class YeuCauService(
         using var tx = await db.Database.BeginTransactionAsync();
         try
         {
-            yc.ThietBiId = newThietBiId;
-            yc.MoTaTrieuChung = req.MoTaTrieuChung.Trim();
-            yc.DuongDanAnhSuCo = newAnh;
-            yc.MayDangDung = req.MayDangDung;
-            if (yc.MucUuTienDeXuatId != req.MucUuTienDeXuatId)
-            {
-                yc.MucUuTienDeXuatId = req.MucUuTienDeXuatId;
-                yc.HanPhanHoi = yc.ThoiDiemGui.AddMinutes(mucUuTien.ThoiHanPhanHoiPhut);
-            }
+            var hanPhanHoi = yc.MucUuTienDeXuatId != req.MucUuTienDeXuatId
+                ? yc.ThoiDiemGui.AddMinutes(mucUuTien.ThoiHanPhanHoiPhut)
+                : yc.HanPhanHoi;
+            yc.UpdateDetails(
+                newThietBiId,
+                req.MoTaTrieuChung,
+                newAnh,
+                req.MayDangDung,
+                req.MucUuTienDeXuatId,
+                hanPhanHoi);
 
             if (oldThietBiId != newThietBiId)
             {
@@ -242,7 +240,7 @@ public class YeuCauService(
         using var tx = await db.Database.BeginTransactionAsync();
         try
         {
-            yc.TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.DaHuy;
+            yc.Cancel();
             var tb = await db.THIET_BI.FindAsync(yc.ThietBiId);
             if (tb != null && tb.TrangThaiVanHanh == CmmsConstants.TrangThaiThietBi.DungDoSuCo)
                 await RestoreMachineIfNoOtherStoppageAsync(tb, yeuCauId);
@@ -267,8 +265,6 @@ public class YeuCauService(
             return ApiResponse<YeuCauBaoTriDto>.Fail("Yêu cầu này đã được đánh giá/xử lý trước đó.");
 
         var now = LocalNow;
-        yc.NguoiDuyetId = nguoiDuyetId;
-        yc.ThoiDiemDuyet = now;
 
         if (req.LaPheDuyet)
         {
@@ -287,19 +283,20 @@ public class YeuCauService(
             if (req.HuongXuLy is not (CmmsConstants.HuongXuLy.SuaChuaKhanCap or CmmsConstants.HuongXuLy.SuaChuaTheoKeHoach))
                 return ApiResponse<YeuCauBaoTriDto>.Fail("Hướng xử lý không hợp lệ.");
 
-            yc.MaLoiId = normalizedMaLoiId;
-            yc.NhanDinhNguyenNhanSoBo = req.NhanDinhNguyenNhanSoBo?.Trim();
-            yc.MucUuTienChinhThucId = req.MucUuTienChinhThucId;
-            yc.HuongXuLy = req.HuongXuLy;
-            yc.TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.DaPheDuyet;
+            yc.Approve(
+                nguoiDuyetId,
+                now,
+                req.MucUuTienChinhThucId.Value,
+                req.HuongXuLy,
+                normalizedMaLoiId,
+                req.NhanDinhNguyenNhanSoBo);
         }
         else
         {
             if (string.IsNullOrWhiteSpace(req.LyDoTuChoi))
                 return ApiResponse<YeuCauBaoTriDto>.Fail("Bắt buộc nhập lý do khi từ chối yêu cầu báo hỏng.");
 
-            yc.LyDoTuChoi = req.LyDoTuChoi.Trim();
-            yc.TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.TuChoi;
+            yc.Reject(nguoiDuyetId, now, req.LyDoTuChoi);
         }
 
         using var tx = await db.Database.BeginTransactionAsync();
