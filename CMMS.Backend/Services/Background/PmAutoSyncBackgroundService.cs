@@ -20,7 +20,7 @@ public sealed class PmAutoSyncBackgroundService(
     {
         try
         {
-            using var scope = scopeFactory.CreateScope();
+            await using var scope = scopeFactory.CreateAsyncScope();
             var keHoachSvc = scope.ServiceProvider.GetRequiredService<IKeHoachService>();
             var res = await keHoachSvc.SyncWorkOrdersAsync(null);
             int created = res.Data?.SoLenhMoiSinh ?? 0;
