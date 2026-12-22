@@ -34,7 +34,9 @@ public class YeuCauService(
             mayDangDung,
             nhomThietBiId,
             thoiDiemGui);
-        var policy = _slaPolicies.FirstOrDefault(p => p.CanHandle(context)) ?? new StandardSlaPolicy();
+        var policy = _slaPolicies.FirstOrDefault(p => p is not StandardSlaPolicy && p.CanHandle(context))
+            ?? _slaPolicies.FirstOrDefault(p => p is StandardSlaPolicy)
+            ?? new StandardSlaPolicy();
         return policy.CalculateResponseDeadline(context);
     }
     public async Task<ApiResponse<List<MucUuTienDto>>> GetMucUuTienAsync()
