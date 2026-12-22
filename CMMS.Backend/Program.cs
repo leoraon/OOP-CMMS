@@ -180,6 +180,8 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<INhanSuService, NhanSuService>();
 builder.Services.AddScoped<IPhanQuyenService, PhanQuyenService>();
 builder.Services.AddScoped<INhatKyService, NhatKyService>();
+builder.Services.AddSingleton<CMMS.Shared.Policies.IIncidentSlaPolicy, CMMS.Shared.Policies.CriticalMachineStopSlaPolicy>();
+builder.Services.AddSingleton<CMMS.Shared.Policies.IIncidentSlaPolicy, CMMS.Shared.Policies.StandardSlaPolicy>();
 builder.Services.AddScoped<IYeuCauService, YeuCauService>();
 builder.Services.AddScoped<ILenhBaoTriService, LenhBaoTriService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();

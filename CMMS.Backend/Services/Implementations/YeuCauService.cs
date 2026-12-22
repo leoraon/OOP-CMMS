@@ -4,6 +4,7 @@ using CMMS.Backend.Services.Interfaces;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
+using CMMS.Shared.Policies;
 using Microsoft.EntityFrameworkCore;
 
 namespace CMMS.Backend.Services.Implementations;
@@ -11,10 +12,31 @@ namespace CMMS.Backend.Services.Implementations;
 public class YeuCauService(
     CmmsDbContext db,
     FileStorageHelper files,
-    TimeProvider? timeProvider = null) : IYeuCauService
+    TimeProvider? timeProvider = null,
+    IEnumerable<IIncidentSlaPolicy>? slaPolicies = null) : IYeuCauService
 {
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
+    private readonly IReadOnlyList<IIncidentSlaPolicy> _slaPolicies =
+        slaPolicies?.ToList() is { Count: > 0 } configured
+            ? configured
+            : [new StandardSlaPolicy()];
     private DateTime LocalNow => _timeProvider.GetLocalNow().DateTime;
+
+    private DateTime CalculateSlaDeadline(
+        CAU_HINH_MUC_UU_TIEN mucUuTien,
+        bool mayDangDung,
+        string? nhomThietBiId,
+        DateTime thoiDiemGui)
+    {
+        var context = new IncidentSlaContext(
+            mucUuTien.MucUuTienId,
+            mucUuTien.ThoiHanPhanHoiPhut,
+            mayDangDung,
+            nhomThietBiId,
+            thoiDiemGui);
+        var policy = _slaPolicies.FirstOrDefault(p => p.CanHandle(context)) ?? new StandardSlaPolicy();
+        return policy.CalculateResponseDeadline(context);
+    }
     public async Task<ApiResponse<List<MucUuTienDto>>> GetMucUuTienAsync()
     {
         var list = await db.CAU_HINH_MUC_UU_TIEN.AsNoTracking()
@@ -43,10 +65,11 @@ public class YeuCauService(
         if (await db.CAU_HINH_MUC_UU_TIEN.AnyAsync(m => m.MucUuTienId != id && (m.TenMucUuTien == req.TenMucUuTien.Trim() || m.ThuTuUuTien == req.ThuTuUuTien)))
             return ApiResponse<MucUuTienDto>.Fail("Tên hoặc thứ tự ưu tiên bị trùng.");
 
-        entity.TenMucUuTien = req.TenMucUuTien.Trim();
-        entity.ThuTuUuTien = req.ThuTuUuTien;
-        entity.MaMauHienThi = req.MaMauHienThi.Trim();
-        entity.ThoiHanPhanHoiPhut = req.ThoiHanPhanHoiPhut;
+        entity.Update(
+            req.TenMucUuTien,
+            req.ThuTuUuTien,
+            req.MaMauHienThi,
+            req.ThoiHanPhanHoiPhut);
         await db.SaveChangesAsync();
 
         req.MucUuTienId = id;
@@ -129,6 +152,7 @@ public class YeuCauService(
             var now = LocalNow;
             var maYc = await CodeGeneratorHelper.NextMonthlyCodeAsync(db.YEU_CAU_BAO_TRI.Select(y => y.YeuCauId), "YC", now);
 
+            var hanPhanHoi = CalculateSlaDeadline(mucUuTien, req.MayDangDung, tb.NhomThietBiId, now);
             var entity = YEU_CAU_BAO_TRI.Create(
                 maYc,
                 req.ThietBiId,
@@ -138,7 +162,7 @@ public class YeuCauService(
                 req.DuongDanAnhSuCo,
                 req.MayDangDung,
                 req.MucUuTienDeXuatId,
-                now.AddMinutes(mucUuTien.ThoiHanPhanHoiPhut));
+                hanPhanHoi);
 
             db.YEU_CAU_BAO_TRI.Add(entity);
             if (req.MayDangDung && tb.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.DangBaoTri)
@@ -186,8 +210,8 @@ public class YeuCauService(
         using var tx = await db.Database.BeginTransactionAsync();
         try
         {
-            var hanPhanHoi = yc.MucUuTienDeXuatId != req.MucUuTienDeXuatId
-                ? yc.ThoiDiemGui.AddMinutes(mucUuTien.ThoiHanPhanHoiPhut)
+            var hanPhanHoi = yc.MucUuTienDeXuatId != req.MucUuTienDeXuatId || yc.MayDangDung != req.MayDangDung
+                ? CalculateSlaDeadline(mucUuTien, req.MayDangDung, newTb.NhomThietBiId, yc.ThoiDiemGui)
                 : yc.HanPhanHoi;
             yc.UpdateDetails(
                 newThietBiId,
