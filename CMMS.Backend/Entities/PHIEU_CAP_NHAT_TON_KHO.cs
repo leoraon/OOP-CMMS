@@ -98,6 +98,8 @@ public class PHIEU_CAP_NHAT_TON_KHO : CmmsDocumentBase
             throw new ValidationException("Loại cập nhật tồn kho không hợp lệ.");
         if (string.IsNullOrWhiteSpace(NguoiLapId))
             throw new ValidationException("Thiếu mã người lập phiếu cập nhật tồn kho.");
+        if (ChiTiets.Count == 0)
+            throw new ValidationException("Phiếu cập nhật tồn kho phải có ít nhất 1 phụ tùng.");
     }
 
     public override string GetAuditLabel()

@@ -152,4 +152,41 @@ public sealed class Tv1DomainAndSlaUnitTests
         // MayDangDung = false -> rơi về fallback StandardSlaPolicy = 120 phút
         Assert.Equal(now.AddMinutes(120), normalRes.Data!.HanPhanHoi);
     }
+
+    // 4. YEU_CAU_BAO_TRI invariants: MarkCompleted blocks ChoTiepNhan & Approve blocks thoiDiemDuyet < ThoiDiemGui
+    [Fact]
+    public void YeuCauBaoTri_StateAndTimeInvariants_Enforced()
+    {
+        var submittedAt = new DateTime(2026, 6, 1, 10, 0, 0);
+        var yc = YEU_CAU_BAO_TRI.Create(
+            "YC-TEST-01", "TB-CNC-01", "NV013", submittedAt,
+            "Kẹt trục", null, false, 2, submittedAt.AddMinutes(60));
+
+        // Không được nhảy cóc từ ChoTiepNhan -> HoanThanh
+        Assert.Throws<InvalidStateTransitionException>(() => yc.MarkCompleted());
+
+        // Không được duyệt với thời điểm trước ThoiDiemGui
+        Assert.Throws<ValidationException>(() => yc.Approve(
+            "NV002", submittedAt.AddMinutes(-5), 2, CmmsConstants.HuongXuLy.SuaChuaKhanCap, null, null));
+
+        // Duyệt hợp lệ -> MarkInProgress -> MarkCompleted thành công
+        yc.Approve("NV002", submittedAt.AddMinutes(10), 2, CmmsConstants.HuongXuLy.SuaChuaKhanCap, null, null);
+        yc.MarkInProgress();
+        yc.MarkCompleted();
+        Assert.Equal(CmmsConstants.TrangThaiYeuCau.HoanThanh, yc.TrangThaiYeuCau);
+    }
+
+    // 5. PHIEU_CAP_NHAT_TON_KHO requires at least 1 detail line
+    [Fact]
+    public void PhieuCapNhatTonKho_Create_BlocksEmptyDetails()
+    {
+        Assert.Throws<ValidationException>(() => PHIEU_CAP_NHAT_TON_KHO.Create(
+            "CNK-TEST-01",
+            CmmsConstants.LoaiCapNhatKho.DieuChinhKiemKe,
+            null,
+            new DateTime(2026, 6, 1, 8, 0, 0),
+            "NV002",
+            "Kiểm kê đầu tháng",
+            []));
+    }
 }

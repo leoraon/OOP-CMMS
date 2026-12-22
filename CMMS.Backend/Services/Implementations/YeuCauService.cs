@@ -212,7 +212,9 @@ public class YeuCauService(
         using var tx = await db.Database.BeginTransactionAsync();
         try
         {
-            var hanPhanHoi = yc.MucUuTienDeXuatId != req.MucUuTienDeXuatId || yc.MayDangDung != req.MayDangDung
+            var hanPhanHoi = oldThietBiId != newThietBiId
+                || yc.MucUuTienDeXuatId != req.MucUuTienDeXuatId
+                || yc.MayDangDung != req.MayDangDung
                 ? CalculateSlaDeadline(mucUuTien, req.MayDangDung, newTb.NhomThietBiId, yc.ThoiDiemGui)
                 : yc.HanPhanHoi;
             yc.UpdateDetails(

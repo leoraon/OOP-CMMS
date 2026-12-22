@@ -123,7 +123,7 @@ public class PHU_TUNG
         SoLuongTonHienCo = newTon;
     }
 
-    public void ResetStockForTest(decimal tonHienCo, decimal dangDuTru)
+    internal void ResetStockForTest(decimal tonHienCo, decimal dangDuTru)
     {
         if (tonHienCo < 0 || dangDuTru < 0)
             throw new ValidationException("Tồn kho và dự trù không được âm.");
