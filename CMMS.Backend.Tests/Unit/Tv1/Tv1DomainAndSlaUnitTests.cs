@@ -189,4 +189,106 @@ public sealed class Tv1DomainAndSlaUnitTests
             "Kiểm kê đầu tháng",
             []));
     }
+
+    // 6. PHU_TUNG.UpdateInfo vẫn cho sửa metadata sau backorder hoặc kiểm kê giảm tồn dưới mức giữ chỗ
+    [Fact]
+    public void PhuTung_UpdateInfo_SucceedsAfterBackorderOrStockCountReduction()
+    {
+        var partBackorder = PHU_TUNG.Create(
+            "PT-TEST-04", "Vòng bi 6206", CmmsConstants.LoaiPhuTung.CoKhi,
+            "30x62x16", "Cái", soLuongTonHienCo: 5, mucTonToiThieu: 2);
+        partBackorder.Reserve(7, allowBackorder: true); // Ton = 5, DuTru = 7
+
+        partBackorder.UpdateInfo("Vòng bi 6206 SKF", CmmsConstants.LoaiPhuTung.CoKhi, "30x62x16", "Cái", 3, "Đã cập nhật mô tả");
+        Assert.Equal("Vòng bi 6206 SKF", partBackorder.TenPhuTung);
+        Assert.Equal(3, partBackorder.MucTonToiThieu);
+        Assert.Equal(5, partBackorder.SoLuongTonHienCo);
+        Assert.Equal(7, partBackorder.SoLuongDangDuTru);
+
+        var partAudit = PHU_TUNG.Create(
+            "PT-TEST-05", "Dây curoa A45", CmmsConstants.LoaiPhuTung.CoKhi,
+            "A-45", "Sợi", soLuongTonHienCo: 6, mucTonToiThieu: 2);
+        partAudit.Reserve(5);
+        partAudit.AdjustStock(-3, allowBelowReserved: true); // Ton = 3 < DuTru = 5
+
+        partAudit.UpdateInfo("Dây curoa A45 Mitsuboshi", CmmsConstants.LoaiPhuTung.CoKhi, "A-45", "Sợi", 4, "Kiểm kê hụt");
+        Assert.Equal("Dây curoa A45 Mitsuboshi", partAudit.TenPhuTung);
+        Assert.Equal(3, partAudit.SoLuongTonHienCo);
+        Assert.Equal(5, partAudit.SoLuongDangDuTru);
+    }
+
+    // 7. PHU_TUNG.Consume(allowBelowReserved: true) & KhoService.XacNhanXuatDungAsync không rollback khi duyệt vượt dự trù và phát cảnh báo tồn khả dụng âm
+    [Fact]
+    public async Task PhuTung_Consume_AllowBelowReserved_SucceedsAndKhoServiceWarnsNegativeAvailable()
+    {
+        // Domain-level check: Ton = 10, tổng giữ chỗ = 8 (Phiếu 1: 4, Phiếu 2: 4), xuất Phiếu 1 thực dùng 7 giải phóng 4
+        var part = PHU_TUNG.Create(
+            "PT-TEST-06", "Bạc đạn cầu", CmmsConstants.LoaiPhuTung.CoKhi,
+            "6305", "Cái", soLuongTonHienCo: 10, mucTonToiThieu: 2);
+        part.Reserve(4);
+        part.Reserve(4);
+
+        part.Consume(actualUsed: 7, reservedToRelease: 4, allowBelowReserved: true);
+        Assert.Equal(3, part.SoLuongTonHienCo);
+        Assert.Equal(4, part.SoLuongDangDuTru);
+        Assert.Equal(-1, part.TonKhoKhaDung);
+
+        // Service-level check qua KhoService.XacNhanXuatDungAsync
+        using var handle = new TestDbContextHandle();
+        var now = new DateTime(2026, 6, 1, 9, 0, 0);
+        var db = handle.Db;
+        var ptDb = PHU_TUNG.Create(
+            "PT-OVER-01", "Cảm biến tiệm cận", CmmsConstants.LoaiPhuTung.Dien,
+            "M18 PNP", "Cái", soLuongTonHienCo: 10, mucTonToiThieu: 2);
+        ptDb.Reserve(4);
+        ptDb.Reserve(4);
+        db.PHU_TUNG.Add(ptDb);
+
+        var yc = YEU_CAU_BAO_TRI.Create(
+            "YC-OVER-01", "TB-CNC-01", "NV013", now.AddHours(-3),
+            "Cảm biến lỗi", null, false, 2, now.AddHours(-1));
+        db.YEU_CAU_BAO_TRI.Add(yc);
+
+        var wo = LENH_BAO_TRI.CreateIncident(
+            "LBT-OVER-01", "TB-CNC-01", yc.YeuCauId, "Thay cảm biến",
+            2, now.AddHours(-2), now.AddHours(2), "NV002");
+        wo.ForceStateForAuditSeed(CmmsConstants.TrangThaiLenh.DaHoanThanh);
+        db.LENH_BAO_TRI.Add(wo);
+
+        var ktvId = db.NHAN_VIEN.Select(n => n.NhanVienId).First();
+        var slip = PHIEU_DU_TRU_XUAT_DUNG.Create(
+            "PX-OVER-01", wo.LenhBaoTriId, ktvId, now.AddHours(-1), "Dự trù thay cảm biến",
+            [new CHI_TIET_PHIEU_XUAT { PhieuXuatId = "PX-OVER-01", PhuTungId = ptDb.PhuTungId, SoLuongDuTru = 4, SoLuongThucDung = 7, GhiChuGiaiTrinh = "Hỏng thêm cụm phụ" }]);
+        slip.ForceStateForAuditSeed(CmmsConstants.TrangThaiPhieuXuat.DaKhaiBaoThucDung, ktvId, now.AddMinutes(-10));
+        await db.SaveChangesAsync();
+        db.PHIEU_DU_TRU_XUAT_DUNG.Add(slip);
+        await db.SaveChangesAsync();
+
+        var kho = new KhoService(db, new AuditLogHelper(db), new FixedTimeProvider(now));
+        var res = await kho.XacNhanXuatDungAsync(slip.PhieuXuatId, "NV002", 3);
+
+        Assert.True(res.Success, res.Message);
+        Assert.Contains(res.Warnings, w => w.Contains("Cảnh báo tồn khả dụng âm"));
+        Assert.Equal(3, ptDb.SoLuongTonHienCo);
+        Assert.Equal(4, ptDb.SoLuongDangDuTru);
+        Assert.Equal(-1, ptDb.TonKhoKhaDung);
+    }
+
+    // 8. PHIEU_CAP_NHAT_TON_KHO chặn thời điểm xác nhận / từ chối nhỏ hơn thời điểm lập phiếu
+    [Fact]
+    public void PhieuCapNhatTonKho_ConfirmAndReject_BlockTimestampBeforeCreated()
+    {
+        var createdAt = new DateTime(2026, 6, 1, 9, 0, 0);
+        var slip = PHIEU_CAP_NHAT_TON_KHO.Create(
+            "CNK-TEST-02",
+            CmmsConstants.LoaiCapNhatKho.DieuChinhKiemKe,
+            null,
+            createdAt,
+            "NV002",
+            "Kiểm kê kho",
+            [new CHI_TIET_CAP_NHAT_TON_KHO { PhuTungId = "PT-01", SoLuongThayDoi = 2 }]);
+
+        Assert.Throws<ValidationException>(() => slip.Confirm("NV001", createdAt.AddMinutes(-1)));
+        Assert.Throws<ValidationException>(() => slip.Reject("NV001", createdAt.AddMinutes(-1)));
+    }
 }

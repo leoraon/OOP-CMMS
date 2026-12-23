@@ -66,7 +66,7 @@ public class PHIEU_CAP_NHAT_TON_KHO : CmmsDocumentBase
 
     public void Confirm(string nguoiXacNhanId, DateTime thoiDiemXacNhan)
     {
-        EnsureCanProcess(nguoiXacNhanId);
+        EnsureCanProcess(nguoiXacNhanId, thoiDiemXacNhan);
         NguoiXacNhanId = nguoiXacNhanId.Trim();
         ThoiDiemXacNhan = thoiDiemXacNhan;
         TrangThaiPhieu = CmmsConstants.TrangThaiCapNhatKho.DaXacNhan;
@@ -74,13 +74,13 @@ public class PHIEU_CAP_NHAT_TON_KHO : CmmsDocumentBase
 
     public void Reject(string nguoiXacNhanId, DateTime thoiDiemXacNhan)
     {
-        EnsureCanProcess(nguoiXacNhanId);
+        EnsureCanProcess(nguoiXacNhanId, thoiDiemXacNhan);
         NguoiXacNhanId = nguoiXacNhanId.Trim();
         ThoiDiemXacNhan = thoiDiemXacNhan;
         TrangThaiPhieu = CmmsConstants.TrangThaiCapNhatKho.TuChoi;
     }
 
-    private void EnsureCanProcess(string nguoiXacNhanId)
+    private void EnsureCanProcess(string nguoiXacNhanId, DateTime thoiDiemXacNhan)
     {
         if (TrangThaiPhieu != CmmsConstants.TrangThaiCapNhatKho.ChoXacNhan)
             throw new InvalidStateTransitionException("Phiếu cập nhật tồn kho đã được xử lý trước đó.");
@@ -88,6 +88,8 @@ public class PHIEU_CAP_NHAT_TON_KHO : CmmsDocumentBase
             throw new ValidationException("Thiếu mã người xác nhận phiếu cập nhật tồn kho.");
         if (string.Equals(NguoiLapId, nguoiXacNhanId.Trim(), StringComparison.OrdinalIgnoreCase))
             throw new BusinessRuleException("Vi phạm kiểm soát chéo: Người xác nhận cập nhật tồn kho không được trùng với người lập phiếu.");
+        if (thoiDiemXacNhan < ThoiDiemLap)
+            throw new ValidationException("Thời điểm xác nhận phiếu cập nhật tồn kho không được nhỏ hơn thời điểm lập phiếu.");
     }
 
     public override void ValidateBeforeSubmit()

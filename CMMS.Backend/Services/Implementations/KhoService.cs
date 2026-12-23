@@ -545,7 +545,7 @@ public class KhoService : IKhoService
                 if (pt.SoLuongTonHienCo < thucDung)
                     return ApiResponse<PhieuDuTruXuatDto>.Fail($"Không đủ tồn kho thực tế cho '{pt.TenPhuTung}' (Hiện có: {pt.SoLuongTonHienCo}, Cần xuất: {thucDung}).");
 
-                pt.Consume(thucDung, ct.SoLuongDuTru);
+                pt.Consume(thucDung, ct.SoLuongDuTru, allowBelowReserved: true);
 
                 if (pt.SoLuongTonHienCo <= pt.MucTonToiThieu)
                     warnings.Add($"Cảnh báo tồn kho tối thiểu: {pt.TenPhuTung} (Còn: {pt.SoLuongTonHienCo} / Tối thiểu: {pt.MucTonToiThieu})");
