@@ -255,18 +255,13 @@ public sealed class KnowledgeBaseConcurrencyAndSecurityTests
             await initDb.Database.EnsureCreatedAsync();
             Fixtures.TestDbContextHandle.Seed(initDb);
 
-            initDb.YEU_CAU_BAO_TRI.Add(new YEU_CAU_BAO_TRI
-            {
-                YeuCauId = "YC-CONC-01",
-                ThietBiId = "TB-CNC-01",
-                NguoiBaoId = "NV013",
-                ThoiDiemGui = new DateTime(2026, 6, 1, 8, 0, 0),
-                MoTaTrieuChung = "Test đồng thời",
-                MayDangDung = false,
-                MucUuTienDeXuatId = 2,
-                HanPhanHoi = new DateTime(2026, 6, 1, 10, 0, 0),
-                TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.DaPheDuyet
-            });
+            var ycConc = YEU_CAU_BAO_TRI.Create(
+                "YC-CONC-01", "TB-CNC-01", "NV013",
+                new DateTime(2026, 6, 1, 8, 0, 0),
+                "Test đồng thời", null, false, 2,
+                new DateTime(2026, 6, 1, 10, 0, 0));
+            ycConc.ForceStateForAuditSeed(CmmsConstants.TrangThaiYeuCau.DaPheDuyet);
+            initDb.YEU_CAU_BAO_TRI.Add(ycConc);
             initDb.LENH_BAO_TRI.Add(LENH_BAO_TRI.CreateIncident(
                 "WO-CONC-01", "TB-CNC-01", "YC-CONC-01", "Nội dung ban đầu", 2,
                 new DateTime(2026, 6, 1, 8, 0, 0), new DateTime(2026, 6, 1, 10, 0, 0), "NV002"));

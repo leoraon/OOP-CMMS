@@ -4,6 +4,7 @@ using CMMS.Backend.Services.Interfaces;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
+using CMMS.Shared.Policies;
 using Microsoft.EntityFrameworkCore;
 
 namespace CMMS.Backend.Services.Implementations;
@@ -11,10 +12,33 @@ namespace CMMS.Backend.Services.Implementations;
 public class YeuCauService(
     CmmsDbContext db,
     FileStorageHelper files,
-    TimeProvider? timeProvider = null) : IYeuCauService
+    TimeProvider? timeProvider = null,
+    IEnumerable<IIncidentSlaPolicy>? slaPolicies = null) : IYeuCauService
 {
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
+    private readonly IReadOnlyList<IIncidentSlaPolicy> _slaPolicies =
+        slaPolicies?.ToList() is { Count: > 0 } configured
+            ? configured
+            : [new StandardSlaPolicy()];
     private DateTime LocalNow => _timeProvider.GetLocalNow().DateTime;
+
+    private DateTime CalculateSlaDeadline(
+        CAU_HINH_MUC_UU_TIEN mucUuTien,
+        bool mayDangDung,
+        string? nhomThietBiId,
+        DateTime thoiDiemGui)
+    {
+        var context = new IncidentSlaContext(
+            mucUuTien.MucUuTienId,
+            mucUuTien.ThoiHanPhanHoiPhut,
+            mayDangDung,
+            nhomThietBiId,
+            thoiDiemGui);
+        var policy = _slaPolicies.FirstOrDefault(p => p is not StandardSlaPolicy && p.CanHandle(context))
+            ?? _slaPolicies.FirstOrDefault(p => p is StandardSlaPolicy)
+            ?? new StandardSlaPolicy();
+        return policy.CalculateResponseDeadline(context);
+    }
     public async Task<ApiResponse<List<MucUuTienDto>>> GetMucUuTienAsync()
     {
         var list = await db.CAU_HINH_MUC_UU_TIEN.AsNoTracking()
@@ -43,10 +67,11 @@ public class YeuCauService(
         if (await db.CAU_HINH_MUC_UU_TIEN.AnyAsync(m => m.MucUuTienId != id && (m.TenMucUuTien == req.TenMucUuTien.Trim() || m.ThuTuUuTien == req.ThuTuUuTien)))
             return ApiResponse<MucUuTienDto>.Fail("Tên hoặc thứ tự ưu tiên bị trùng.");
 
-        entity.TenMucUuTien = req.TenMucUuTien.Trim();
-        entity.ThuTuUuTien = req.ThuTuUuTien;
-        entity.MaMauHienThi = req.MaMauHienThi.Trim();
-        entity.ThoiHanPhanHoiPhut = req.ThoiHanPhanHoiPhut;
+        entity.Update(
+            req.TenMucUuTien,
+            req.ThuTuUuTien,
+            req.MaMauHienThi,
+            req.ThoiHanPhanHoiPhut);
         await db.SaveChangesAsync();
 
         req.MucUuTienId = id;
@@ -129,23 +154,21 @@ public class YeuCauService(
             var now = LocalNow;
             var maYc = await CodeGeneratorHelper.NextMonthlyCodeAsync(db.YEU_CAU_BAO_TRI.Select(y => y.YeuCauId), "YC", now);
 
-            var entity = new YEU_CAU_BAO_TRI
-            {
-                YeuCauId = maYc,
-                ThietBiId = req.ThietBiId,
-                NguoiBaoId = nguoiBaoId,
-                ThoiDiemGui = now,
-                MoTaTrieuChung = req.MoTaTrieuChung.Trim(),
-                DuongDanAnhSuCo = string.IsNullOrWhiteSpace(req.DuongDanAnhSuCo) ? null : req.DuongDanAnhSuCo.Trim(),
-                MayDangDung = req.MayDangDung,
-                MucUuTienDeXuatId = req.MucUuTienDeXuatId,
-                HanPhanHoi = now.AddMinutes(mucUuTien.ThoiHanPhanHoiPhut),
-                TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.ChoTiepNhan
-            };
+            var hanPhanHoi = CalculateSlaDeadline(mucUuTien, req.MayDangDung, tb.NhomThietBiId, now);
+            var entity = YEU_CAU_BAO_TRI.Create(
+                maYc,
+                req.ThietBiId,
+                nguoiBaoId,
+                now,
+                req.MoTaTrieuChung,
+                req.DuongDanAnhSuCo,
+                req.MayDangDung,
+                req.MucUuTienDeXuatId,
+                hanPhanHoi);
 
             db.YEU_CAU_BAO_TRI.Add(entity);
             if (req.MayDangDung && tb.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.DangBaoTri)
-                tb.TrangThaiVanHanh = CmmsConstants.TrangThaiThietBi.DungDoSuCo;
+                tb.UpdateStatus(CmmsConstants.TrangThaiThietBi.DungDoSuCo);
 
             await db.SaveChangesAsync();
             await tx.CommitAsync();
@@ -189,15 +212,18 @@ public class YeuCauService(
         using var tx = await db.Database.BeginTransactionAsync();
         try
         {
-            yc.ThietBiId = newThietBiId;
-            yc.MoTaTrieuChung = req.MoTaTrieuChung.Trim();
-            yc.DuongDanAnhSuCo = newAnh;
-            yc.MayDangDung = req.MayDangDung;
-            if (yc.MucUuTienDeXuatId != req.MucUuTienDeXuatId)
-            {
-                yc.MucUuTienDeXuatId = req.MucUuTienDeXuatId;
-                yc.HanPhanHoi = yc.ThoiDiemGui.AddMinutes(mucUuTien.ThoiHanPhanHoiPhut);
-            }
+            var hanPhanHoi = oldThietBiId != newThietBiId
+                || yc.MucUuTienDeXuatId != req.MucUuTienDeXuatId
+                || yc.MayDangDung != req.MayDangDung
+                ? CalculateSlaDeadline(mucUuTien, req.MayDangDung, newTb.NhomThietBiId, yc.ThoiDiemGui)
+                : yc.HanPhanHoi;
+            yc.UpdateDetails(
+                newThietBiId,
+                req.MoTaTrieuChung,
+                newAnh,
+                req.MayDangDung,
+                req.MucUuTienDeXuatId,
+                hanPhanHoi);
 
             if (oldThietBiId != newThietBiId)
             {
@@ -209,7 +235,7 @@ public class YeuCauService(
             if (req.MayDangDung)
             {
                 if (newTb.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.DangBaoTri)
-                    newTb.TrangThaiVanHanh = CmmsConstants.TrangThaiThietBi.DungDoSuCo;
+                    newTb.UpdateStatus(CmmsConstants.TrangThaiThietBi.DungDoSuCo);
             }
             else if (newTb.TrangThaiVanHanh == CmmsConstants.TrangThaiThietBi.DungDoSuCo)
                 await RestoreMachineIfNoOtherStoppageAsync(newTb, yeuCauId);
@@ -242,7 +268,7 @@ public class YeuCauService(
         using var tx = await db.Database.BeginTransactionAsync();
         try
         {
-            yc.TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.DaHuy;
+            yc.Cancel();
             var tb = await db.THIET_BI.FindAsync(yc.ThietBiId);
             if (tb != null && tb.TrangThaiVanHanh == CmmsConstants.TrangThaiThietBi.DungDoSuCo)
                 await RestoreMachineIfNoOtherStoppageAsync(tb, yeuCauId);
@@ -267,8 +293,6 @@ public class YeuCauService(
             return ApiResponse<YeuCauBaoTriDto>.Fail("Yêu cầu này đã được đánh giá/xử lý trước đó.");
 
         var now = LocalNow;
-        yc.NguoiDuyetId = nguoiDuyetId;
-        yc.ThoiDiemDuyet = now;
 
         if (req.LaPheDuyet)
         {
@@ -288,19 +312,20 @@ public class YeuCauService(
             if (req.HuongXuLy is not (CmmsConstants.HuongXuLy.SuaChuaKhanCap or CmmsConstants.HuongXuLy.SuaChuaTheoKeHoach))
                 return ApiResponse<YeuCauBaoTriDto>.Fail("Hướng xử lý không hợp lệ.");
 
-            yc.MaLoiId = normalizedMaLoiId;
-            yc.NhanDinhNguyenNhanSoBo = req.NhanDinhNguyenNhanSoBo?.Trim();
-            yc.MucUuTienChinhThucId = req.MucUuTienChinhThucId;
-            yc.HuongXuLy = req.HuongXuLy;
-            yc.TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.DaPheDuyet;
+            yc.Approve(
+                nguoiDuyetId,
+                now,
+                req.MucUuTienChinhThucId.Value,
+                req.HuongXuLy,
+                normalizedMaLoiId,
+                req.NhanDinhNguyenNhanSoBo);
         }
         else
         {
             if (string.IsNullOrWhiteSpace(req.LyDoTuChoi))
                 return ApiResponse<YeuCauBaoTriDto>.Fail("Bắt buộc nhập lý do khi từ chối yêu cầu báo hỏng.");
 
-            yc.LyDoTuChoi = req.LyDoTuChoi.Trim();
-            yc.TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.TuChoi;
+            yc.Reject(nguoiDuyetId, now, req.LyDoTuChoi);
         }
 
         using var tx = await db.Database.BeginTransactionAsync();
@@ -369,9 +394,9 @@ public class YeuCauService(
 
         if (!otherStoppingYc)
         {
-            tb.TrangThaiVanHanh = activeWo
+            tb.UpdateStatus(activeWo
                 ? CmmsConstants.TrangThaiThietBi.DangBaoTri
-                : CmmsConstants.TrangThaiThietBi.DangHoatDong;
+                : CmmsConstants.TrangThaiThietBi.DangHoatDong);
         }
     }
 

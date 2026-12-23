@@ -66,13 +66,10 @@ public class SchedulingAndBusinessLogicTests
 
         // Thêm nhóm Robot Hàn có duy nhất KTV Ca 2 (14:00 - 22:00) để kiểm chứng lập lịch theo ca từng loại máy
         h.Db.NHOM_THIET_BI.Add(new NHOM_THIET_BI { NhomThietBiId = "NHOM-ROBOT-HAN", TenNhom = "Robot Hàn", LaCumChiTiet = false });
-        h.Db.THIET_BI.Add(new THIET_BI
-        {
-            ThietBiId = "TB-RB-01", TenThietBi = "Robot Hàn Yaskawa", NhomThietBiId = "NHOM-ROBOT-HAN",
-            ViTriLapDatId = "DC-CNC-01", BoPhanQuanLyId = "DC-CNC-01", Model = "AR1440", Serial = "SN-RB-01",
-            NhaSanXuat = "Yaskawa", NgayDuaVaoSuDung = new DateOnly(2024, 1, 1), ChuKyBaoTriKhuyenNghiNgay = 30,
-            CongDungMoTa = "Hàn tự động", TrangThaiVanHanh = CmmsConstants.TrangThaiThietBi.DangHoatDong
-        });
+        h.Db.THIET_BI.Add(THIET_BI.Create(
+            "TB-RB-01", "Robot Hàn Yaskawa", null, "NHOM-ROBOT-HAN",
+            "DC-CNC-01", "DC-CNC-01", "AR1440", "SN-RB-01", "Yaskawa",
+            new DateOnly(2024, 1, 1), 30, "Hàn tự động"));
         h.Db.NHAN_VIEN.Add(NHAN_VIEN.Create(
             "NV009", "Vũ Ca Hai", "0900000009", "ca2@cmms.vn",
             "BP-BAOTRI", "KTV", caLamViec: CmmsConstants.CaLamViec.Ca2,
@@ -598,7 +595,7 @@ public class SchedulingAndBusinessLogicTests
         }, "NV002")).Success);
 
         // Cảnh báo tồn khả dụng âm khi kiểm kê giảm dưới SoLuongDangDuTru
-        h.Db.PHU_TUNG.Find("PT-VB-6205")!.SoLuongDangDuTru = 8;
+        h.Db.PHU_TUNG.Find("PT-VB-6205")!.Reserve(8);
         await h.Db.SaveChangesAsync();
         var kk = (await kho.TaoPhieuCapNhatTonKhoAsync(new TaoPhieuCapNhatTonKhoReq
         {
@@ -609,8 +606,7 @@ public class SchedulingAndBusinessLogicTests
         var kkConfirm = await kho.XacNhanCapNhatTonKhoAsync(kk.PhieuCapNhatId, true, "NV001", 2);
         Assert.True(kkConfirm.Success);
         Assert.Contains(kkConfirm.Warnings, w => w.Contains("tồn khả dụng âm"));
-        h.Db.PHU_TUNG.Find("PT-VB-6205")!.SoLuongTonHienCo = 10;
-        h.Db.PHU_TUNG.Find("PT-VB-6205")!.SoLuongDangDuTru = 0;
+        h.Db.PHU_TUNG.Find("PT-VB-6205")!.ResetStockForTest(10, 0);
         await h.Db.SaveChangesAsync();
 
         // Chặn duyệt vượt vượt quá tồn thực tế & xóa SoLuongThucDung khi từ chối duyệt vượt
@@ -676,13 +672,10 @@ public class SchedulingAndBusinessLogicTests
         Assert.True((await lenhSvc.DongLenhAsync(woId, "NV002", 3)).Success);
 
         // Thêm 1 kế hoạch quá hạn tồn đọng từ tháng 10 (2026-10-15) trên máy thứ 2
-        h.Db.THIET_BI.Add(new THIET_BI
-        {
-            ThietBiId = "TB-CNC-02", TenThietBi = "Máy Tiện 02", NhomThietBiId = "NHOM-TIEN-CNC",
-            ViTriLapDatId = "DC-CNC-01", BoPhanQuanLyId = "DC-CNC-01", Model = "M2", Serial = "SN-002",
-            NhaSanXuat = "Doosan", NgayDuaVaoSuDung = new DateOnly(2024, 1, 1), ChuKyBaoTriKhuyenNghiNgay = 30,
-            CongDungMoTa = "Tiện", TrangThaiVanHanh = CmmsConstants.TrangThaiThietBi.DangHoatDong
-        });
+        h.Db.THIET_BI.Add(THIET_BI.Create(
+            "TB-CNC-02", "Máy Tiện 02", null, "NHOM-TIEN-CNC",
+            "DC-CNC-01", "DC-CNC-01", "M2", "SN-002", "Doosan",
+            new DateOnly(2024, 1, 1), 30, "Tiện"));
         h.Db.KE_HOACH_BAO_TRI.Add(KE_HOACH_BAO_TRI.Create(
             "KH-OCT-OVERDUE",
             "Quá hạn từ tháng 10",

@@ -117,7 +117,7 @@ public sealed class EfLenhBaoTriRepository(CmmsDbContext db) : ILenhBaoTriReposi
     }
 
     public void MarkRequestInProgress(YEU_CAU_BAO_TRI req)
-        => req.TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.DangXuLy;
+        => req.MarkInProgress();
 
     public Task<List<string>> GetWorkOrderCodesWithPrefixAsync(string prefix)
         => db.LENH_BAO_TRI.Where(l => l.LenhBaoTriId.StartsWith(prefix)).Select(l => l.LenhBaoTriId).ToListAsync();

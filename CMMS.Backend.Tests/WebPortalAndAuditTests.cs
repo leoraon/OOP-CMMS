@@ -187,7 +187,7 @@ public class WebPortalAndAuditTests
         factory.WithDb(db =>
         {
             var tb = db.THIET_BI.Single(x => x.ThietBiId == "TB-CNC-01");
-            tb.DuongDanAnh = "/bieu-mau/BM-01_So_Ly_Lich_Thiet_Bi.docx";
+            tb.SetImagePath("/bieu-mau/BM-01_So_Ly_Lich_Thiet_Bi.docx");
             db.SaveChanges();
         });
 
@@ -355,31 +355,15 @@ public class WebPortalAndAuditTests
             }
 
             var refNow = factory.Now;
-            db.YEU_CAU_BAO_TRI.AddRange(
-                new YEU_CAU_BAO_TRI
-                {
-                    YeuCauId = "YC-TEST-HIST-01",
-                    ThietBiId = "TB-CNC-01",
-                    NguoiBaoId = "NV013",
-                    ThoiDiemGui = refNow.AddHours(-4),
-                    MoTaTrieuChung = "Hỏng vòng bi",
-                    MayDangDung = true,
-                    MucUuTienDeXuatId = prio.MucUuTienId,
-                    HanPhanHoi = refNow.AddHours(-3),
-                    TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.HoanThanh
-                },
-                new YEU_CAU_BAO_TRI
-                {
-                    YeuCauId = "YC-TEST-CLOSED-02",
-                    ThietBiId = "TB-CNC-01",
-                    NguoiBaoId = "NV013",
-                    ThoiDiemGui = refNow.AddHours(-6),
-                    MoTaTrieuChung = "Yêu cầu test đóng",
-                    MayDangDung = false,
-                    MucUuTienDeXuatId = prio.MucUuTienId,
-                    HanPhanHoi = refNow.AddHours(-4),
-                    TrangThaiYeuCau = CmmsConstants.TrangThaiYeuCau.HoanThanh
-                });
+            var ycHist = YEU_CAU_BAO_TRI.Create(
+                "YC-TEST-HIST-01", "TB-CNC-01", "NV013", refNow.AddHours(-4),
+                "Hỏng vòng bi", null, true, prio.MucUuTienId, refNow.AddHours(-3));
+            ycHist.ForceStateForAuditSeed(CmmsConstants.TrangThaiYeuCau.HoanThanh);
+            var ycClosed = YEU_CAU_BAO_TRI.Create(
+                "YC-TEST-CLOSED-02", "TB-CNC-01", "NV013", refNow.AddHours(-6),
+                "Yêu cầu test đóng", null, false, prio.MucUuTienId, refNow.AddHours(-4));
+            ycClosed.ForceStateForAuditSeed(CmmsConstants.TrangThaiYeuCau.HoanThanh);
+            db.YEU_CAU_BAO_TRI.AddRange(ycHist, ycClosed);
 
             var histWo = LENH_BAO_TRI.CreateIncident(
                 closedWoId,
@@ -398,18 +382,15 @@ public class WebPortalAndAuditTests
                 nguoiDuyetDongId: "NV002");
             db.LENH_BAO_TRI.Add(histWo);
 
-            db.PHIEU_DU_TRU_XUAT_DUNG.Add(new PHIEU_DU_TRU_XUAT_DUNG
-            {
-                PhieuXuatId = issuedVoucherId,
-                LenhBaoTriId = closedWoId,
-                NguoiLapDuTruId = "NV002",
-                ThoiDiemLap = refNow.AddHours(-3),
-                NguoiKhaiBaoId = "NV003",
-                ThoiDiemKhaiBao = refNow.AddHours(-2),
-                NguoiXacNhanXuatId = "NV002",
-                ThoiDiemXacNhan = refNow.AddHours(-1),
-                TrangThaiPhieu = CmmsConstants.TrangThaiPhieuXuat.DaXacNhanTruTon
-            });
+            var issuedVoucher = PHIEU_DU_TRU_XUAT_DUNG.Create(
+                issuedVoucherId, closedWoId, "NV002", refNow.AddHours(-3), null);
+            issuedVoucher.ForceStateForAuditSeed(
+                CmmsConstants.TrangThaiPhieuXuat.DaXacNhanTruTon,
+                nguoiKhaiBaoId: "NV003",
+                thoiDiemKhaiBao: refNow.AddHours(-2),
+                nguoiXacNhanXuatId: "NV002",
+                thoiDiemXacNhan: refNow.AddHours(-1));
+            db.PHIEU_DU_TRU_XUAT_DUNG.Add(issuedVoucher);
 
             db.CHI_TIET_PHIEU_XUAT.Add(new CHI_TIET_PHIEU_XUAT
             {
@@ -431,14 +412,10 @@ public class WebPortalAndAuditTests
             overdraftWo.ForceStateForAuditSeed(CmmsConstants.TrangThaiLenh.DaDong);
             db.LENH_BAO_TRI.Add(overdraftWo);
 
-            db.PHIEU_DU_TRU_XUAT_DUNG.Add(new PHIEU_DU_TRU_XUAT_DUNG
-            {
-                PhieuXuatId = closedOverdraftVoucherId,
-                LenhBaoTriId = closedOverdraftWoId,
-                NguoiLapDuTruId = "NV002",
-                ThoiDiemLap = refNow.AddHours(-5),
-                TrangThaiPhieu = CmmsConstants.TrangThaiPhieuXuat.ChoDuyetVuotDuTru
-            });
+            var closedOverdraftVoucher = PHIEU_DU_TRU_XUAT_DUNG.Create(
+                closedOverdraftVoucherId, closedOverdraftWoId, "NV002", refNow.AddHours(-5), null);
+            closedOverdraftVoucher.ForceStateForAuditSeed(CmmsConstants.TrangThaiPhieuXuat.ChoDuyetVuotDuTru);
+            db.PHIEU_DU_TRU_XUAT_DUNG.Add(closedOverdraftVoucher);
 
             db.SaveChanges();
         });

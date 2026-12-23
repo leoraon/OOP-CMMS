@@ -339,7 +339,9 @@ public sealed class Tv2CoreUnitTests
             new KnowledgeReportRow(1, "WO-01", "TB-CNC-01", "Máy Tiện CNC 01", "NHOM-TIEN-CNC", "Tiện CNC", "LOI-QUA-NHIET", "Quá nhiệt trục chính", "CoKhi", true, now.AddHours(-3), now.AddHours(-1), "Trục nóng ran", "Tắc ống dầu", "Thông rửa ống dầu", "Kiểm tra bơm dầu", "Vệ sinh bộ giải nhiệt", "NV003", "Lê Văn Ba", now, false),
             new KnowledgeReportRow(2, "WO-02", "TB-CNC-02", "Máy Tiện CNC 02", "NHOM-TIEN-CNC", "Tiện CNC", "LOI-QUA-NHIET", "Quá nhiệt trục chính", "CoKhi", true, now.AddHours(-5), now.AddHours(-2), "Trục nóng và kẹt phôi", "Tắc lọc dầu", "Thay lõi lọc dầu", "Kiểm tra áp dầu", "Thay lọc 3 tháng/lần", "NV003", "Lê Văn Ba", now, true)
         ]);
-        var pendingReport = new BAO_CAO_SU_CO { BaoCaoSuCoId = 99, LenhBaoTriId = "WO-OPEN" };
+        var pendingReport = BAO_CAO_SU_CO.Create(
+            "WO-OPEN", "LOI-QUA-NHIET", false, null, null,
+            "Quá nhiệt", "Tắc dầu", 50, "Thông dầu", "NV003", baoCaoSuCoId: 99);
         repo.IncidentReports[99] = (pendingReport, CmmsConstants.TrangThaiLenh.DaNghiemThu, false);
 
         var exporter = new FakeReportExporter("excel");
@@ -514,13 +516,10 @@ public sealed class Tv2CoreUnitTests
             "KH-SYNC-ROLL", "Kế hoạch sync lỗi", "TB-01", "CK-01",
             CmmsConstants.DonViChuKy.Ngay, 30, 3, 60,
             new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 1), null);
-        var tb = new THIET_BI
-        {
-            ThietBiId = "TB-01",
-            TenThietBi = "CNC 01",
-            NhomThietBiId = "NHOM-TIEN-CNC",
-            TrangThaiVanHanh = CmmsConstants.TrangThaiThietBi.DangHoatDong
-        };
+        var tb = THIET_BI.Create(
+            "TB-01", "CNC 01", null, "NHOM-TIEN-CNC",
+            "DC-CNC-01", "DC-CNC-01", "M1", "SN-01", "Doosan",
+            new DateOnly(2024, 1, 1), 30, "Tiện");
         UnitTestEntityWiring.WirePlanEquipment(plan, tb);
         repo.Plans[plan.KeHoachId] = plan;
 
@@ -548,11 +547,7 @@ public sealed class Tv2CoreUnitTests
         {
             Parts =
             [
-                new PHU_TUNG
-                {
-                    PhuTungId = "PT-01", TenPhuTung = "Vòng bi", LoaiPhuTung = "CoKhi",
-                    QuyCach = "6205", DonViTinh = "Cái", SoLuongTonHienCo = 3, SoLuongDangDuTru = 0, MucTonToiThieu = 5
-                }
+                PHU_TUNG.Create("PT-01", "Vòng bi", "CoKhi", "6205", "Cái", 3, 5)
             ]
         };
 
