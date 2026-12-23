@@ -47,6 +47,12 @@ public interface IKnowledgeBaseService : IKnowledgeBaseQueryPort
         string actorNhanVienId,
         int actorTaiKhoanId);
 
+    Task<ApiResponse<bool>> ReassignIncidentFaultCodeAsync(
+        long baoCaoSuCoId,
+        ReassignIncidentFaultCodeReq req,
+        string actorNhanVienId,
+        int actorTaiKhoanId);
+
     Task<(bool Success, byte[] Bytes, string ContentType, string FileName, string ErrorMessage)> ExportKnowledgeReportAsync(
         string format,
         string? query,

@@ -89,6 +89,8 @@ public class DashboardService : IDashboardService
             .Where(e => e.TrangThaiVanHanh != CmmsConstants.TrangThaiThietBi.NgungSuDung)
             .ToList();
 
+        var unclassifiedCount = await _repo.CountUnclassifiedIncidentReportsAsync();
+
         return ApiResponse<DashboardSummaryDto>.Ok(new DashboardSummaryDto
         {
             SoMayDaBaoTriTrongThang = activeDevices.Count(e => maintainedDeviceIds.Contains(e.ThietBiId)),
@@ -98,6 +100,7 @@ public class DashboardService : IDashboardService
             TongPhuTung = parts.Count,
             SoPhuTungDuoiToiThieu = lowStockParts.Count,
             TongGioDungMayTrongThang = totalDowntime,
+            SoBaoCaoChuaPhanLoai = unclassifiedCount,
             CoCauLenhTheoTrangThai = coCauLenh,
             MayDangDungSuCo = stoppedMachines,
             YeuCauQuaHanPhanHoi = overdueRequestsRaw.Select(y => YeuCauService.MapDto(y, now)).ToList(),

@@ -860,4 +860,131 @@ public sealed class Tv2CoreUnitTests
         Assert.Throws<InvalidStateTransitionException>(() => registry.Resolve(wo.TrangThaiLenh).EnsureCanCancel(wo));
         Assert.Throws<InvalidStateTransitionException>(() => wo.Cancel("Thử hủy lệnh đã nghiệm thu"));
     }
+
+    // 23. Issue 1 (Fallback fault code): block typical lesson while LOI-CHUA-PHAN-LOAI, reassign with DaDuyet + audit, count & include non-closed reports
+    [Fact]
+    public async Task KnowledgeBaseService_ReassignFaultCode_BlocksFallbackTypicalLesson_AndCountsUnclassified()
+    {
+        var now = new DateTime(2026, 12, 23, 10, 0, 0);
+        var repo = new FakeKnowledgeBaseRepository();
+        var uow = new FakeUnitOfWork();
+        var audit = new FakeAuditWriter();
+
+        repo.FaultCodes[CmmsConstants.MaLoiHeThong.ChuaPhanLoai] = DANH_MUC_MA_LOI.CreateApproved(
+            CmmsConstants.MaLoiHeThong.ChuaPhanLoai, "Sự cố chưa phân loại", "Dùng tạm",
+            null, CmmsConstants.PhanHeKyThuat.Chung, CmmsConstants.NguonGocMaLoi.ThucTeXuong,
+            null, null, null, "NV002", now);
+        repo.FaultCodes["LOI-CHO-DUYET"] = DANH_MUC_MA_LOI.ProposeByTechnician(
+            "LOI-CHO-DUYET", "Lỗi chờ duyệt", "Dấu hiệu",
+            null, CmmsConstants.PhanHeKyThuat.CoKhi, CmmsConstants.NguonGocMaLoi.ThucTeXuong,
+            null, null, null, "NV003", now);
+        repo.FaultCodes["LOI-CHUAN-MOI"] = DANH_MUC_MA_LOI.CreateApproved(
+            "LOI-CHUAN-MOI", "Lỗi van áp suất mới", "Áp suất dao động mạnh",
+            "NHOM-TIEN-CNC", CmmsConstants.PhanHeKyThuat.ThuyLuc, CmmsConstants.NguonGocMaLoi.ManualNsx,
+            2, "Xả khí đường dầu", "Kiểm tra van 3 tháng/lần", "NV002", now);
+
+        var closedReport = BAO_CAO_SU_CO.Create(
+            "WO-202612-001", CmmsConstants.MaLoiHeThong.ChuaPhanLoai,
+            true, now.AddHours(-2), now.AddHours(-1),
+            "Van rung mạnh", "Mòn lõi van", 80, "Thay lõi van", "NV003", baoCaoSuCoId: 101);
+        var cancelledReport = BAO_CAO_SU_CO.Create(
+            "WO-202612-002", CmmsConstants.MaLoiHeThong.ChuaPhanLoai,
+            false, null, null, "Hỏng nhẹ", "Chưa rõ", 10, "Hủy lệnh", "NV003", baoCaoSuCoId: 102);
+        repo.IncidentReports[101] = (closedReport, CmmsConstants.TrangThaiLenh.DaDong, false);
+        repo.IncidentReports[102] = (cancelledReport, CmmsConstants.TrangThaiLenh.DaHuy, false);
+
+        repo.ClosedKnowledgeRows.AddRange(
+        [
+            new KnowledgeReportRow(101, "WO-202612-001", "TB-CNC-01", "Máy CNC 01", "NHOM-TIEN-CNC", "Tiện CNC",
+                CmmsConstants.MaLoiHeThong.ChuaPhanLoai, "Sự cố chưa phân loại", "Chung", true, now.AddHours(-2), now.AddHours(-1),
+                "Van rung mạnh", "Mòn lõi van", "Thay lõi van", null, null, "NV003", "Lê Văn Ba", now, false, CmmsConstants.TrangThaiLenh.DaDong),
+            new KnowledgeReportRow(103, "WO-202612-003", "TB-CNC-01", "Máy CNC 01", "NHOM-TIEN-CNC", "Tiện CNC",
+                CmmsConstants.MaLoiHeThong.ChuaPhanLoai, "Sự cố chưa phân loại", "Chung", false, null, null,
+                "Lỗi cảm biến mới", "Đứt dây tín hiệu", "Thay cáp tín hiệu", null, null, "NV003", "Lê Văn Ba", now, false, CmmsConstants.TrangThaiLenh.DaHoanThanh)
+        ]);
+
+        var svc = new KnowledgeBaseService(
+            repo, uow, new WeightedNaturalSearchStrategy(), new DocumentSubmissionValidator(),
+            new FakeDomainEventBus(), audit, [new FakeReportExporter()], new FixedTimeProvider(now));
+
+        // 1) Tab Rà soát khi lọc LOI-CHUA-PHAN-LOAI phải thấy cả lệnh DaHoanThanh lẫn DaDong & trả UnclassifiedCount
+        var reviewFallback = await svc.ReviewClosedIncidentReportsAsync(null, maLoiId: CmmsConstants.MaLoiHeThong.ChuaPhanLoai);
+        Assert.True(reviewFallback.Success);
+        Assert.Equal(2, reviewFallback.Data!.TotalMatched);
+        Assert.Equal(1, reviewFallback.Data.UnclassifiedCount);
+        Assert.Contains(reviewFallback.Data.Items, x => x.BaoCaoSuCoId == 103 && x.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DaHoanThanh);
+
+        // 2) Chặn gắn Bài học tiêu biểu khi đang mang LOI-CHUA-PHAN-LOAI
+        var blockTypical = await svc.ToggleTypicalLessonAsync(101, true, "NV002", 3);
+        Assert.False(blockTypical.Success);
+        Assert.Contains(CmmsConstants.MaLoiHeThong.ChuaPhanLoai, blockTypical.Message);
+
+        // 3) Chặn gán về chính LOI-CHUA-PHAN-LOAI, mã ChoDuyet, hoặc lệnh DaHuy
+        Assert.False((await svc.ReassignIncidentFaultCodeAsync(101, new ReassignIncidentFaultCodeReq { MaLoiMoiId = CmmsConstants.MaLoiHeThong.ChuaPhanLoai }, "NV002", 3)).Success);
+        Assert.False((await svc.ReassignIncidentFaultCodeAsync(101, new ReassignIncidentFaultCodeReq { MaLoiMoiId = "LOI-CHO-DUYET" }, "NV002", 3)).Success);
+        Assert.False((await svc.ReassignIncidentFaultCodeAsync(102, new ReassignIncidentFaultCodeReq { MaLoiMoiId = "LOI-CHUAN-MOI" }, "NV002", 3)).Success);
+
+        // 4) Gán lại mã chuẩn DaDuyet thành công -> bảo toàn trường cũ, ghi audit, giảm UnclassifiedCount về 0 & cho phép đưa vào tri thức
+        var reassignOk = await svc.ReassignIncidentFaultCodeAsync(101, new ReassignIncidentFaultCodeReq
+        {
+            MaLoiMoiId = "LOI-CHUAN-MOI",
+            GhiChu = "Chuẩn hóa sau rà soát định kỳ"
+        }, "NV002", 3);
+        Assert.True(reassignOk.Success, reassignOk.Message);
+        Assert.Equal("LOI-CHUAN-MOI", closedReport.MaLoiChinhThucId);
+        Assert.Equal("Van rung mạnh", closedReport.MoTaHuHong);
+        Assert.Equal(80, closedReport.MucDoAnhHuongPhanTram);
+        Assert.Equal("NV003", closedReport.NguoiLapBaoCaoId);
+        Assert.Contains(audit.Entries, e => e.Action == CmmsConstants.LoaiThaoTacLog.PheDuyetMaLoi && e.Target == "BAO_CAO_SU_CO:101" && e.Detail.Contains("LOI-CHUAN-MOI"));
+        Assert.Equal(0, await repo.CountUnclassifiedIncidentReportsAsync());
+
+        var typicalAfterReassign = await svc.ToggleTypicalLessonAsync(101, true, "NV002", 3);
+        Assert.True(typicalAfterReassign.Success, typicalAfterReassign.Message);
+    }
+
+    // 24. Issue 2 (BC1/BC5 & Dashboard): accumulate transferred hours, deduplicate reassigned WO count, expose unclassified count
+    [Fact]
+    public async Task BaoCaoAndDashboard_AccumulateTransferredHours_DeduplicateReassignedWo_AndReportUnclassifiedCount()
+    {
+        var now = new DateTime(2026, 12, 23, 10, 0, 0);
+        var queryRepo = new FakeDashboardQueryRepository
+        {
+            UnclassifiedIncidentCount = 4,
+            CompletedAssignments =
+            [
+                // KTV NV003 bị điều chuyển khỏi WO-01 (2.00h) rồi được giao lại chính WO-01 làm tiếp (3.00h) -> 1 lệnh, 5.00h
+                ("NV003", "WO-01", 2.00m, "BP-BAOTRI", "Bộ phận Bảo trì", "Lê Văn Ba"),
+                ("NV003", "WO-01", 3.00m, "BP-BAOTRI", "Bộ phận Bảo trì", "Lê Văn Ba"),
+                // WO-02: NV003 làm 1.50h bị điều chuyển, NV004 làm tiếp 2.50h -> tổng 4.00h
+                ("NV003", "WO-02", 1.50m, "BP-BAOTRI", "Bộ phận Bảo trì", "Lê Văn Ba"),
+                ("NV004", "WO-02", 2.50m, "BP-BAOTRI", "Bộ phận Bảo trì", "Phạm Minh Đức")
+            ]
+        };
+
+        var bcSvc = new BaoCaoService([new FakeReportExporter()], queryRepo, new FixedTimeProvider(now));
+        var filter = new ReportFilterReq { TuNgay = new DateTime(2026, 12, 1), DenNgay = new DateTime(2026, 12, 31) };
+
+        var bc1 = await bcSvc.GetBc1TongHopAsync(filter);
+        Assert.True(bc1.Success);
+        Assert.Equal(9.00m, bc1.Data!.TongGioCongKtv);
+
+        var bc5 = await bcSvc.GetBc5KhoiLuongKtvAsync(filter);
+        Assert.True(bc5.Success);
+        var nv3 = Assert.Single(bc5.Data!.TheoKyThuatVien, x => x.NhanVienId == "NV003");
+        Assert.Equal(2, nv3.SoLenhThamGia); // WO-01 và WO-02 (không đếm trùng WO-01)
+        Assert.Equal(6.50m, nv3.TongGioCong);
+
+        var nv4 = Assert.Single(bc5.Data.TheoKyThuatVien, x => x.NhanVienId == "NV004");
+        Assert.Equal(1, nv4.SoLenhThamGia);
+        Assert.Equal(2.50m, nv4.TongGioCong);
+
+        var dept = Assert.Single(bc5.Data.TheoBoPhan);
+        Assert.Equal(3, dept.SoLuotThamGia); // (NV003,WO-01), (NV003,WO-02), (NV004,WO-02)
+        Assert.Equal(9.00m, dept.TongGioCong);
+
+        var dashSvc = new DashboardService(queryRepo, new FakeEquipmentPort(), new FixedTimeProvider(now));
+        var dash = await dashSvc.GetSummaryAsync();
+        Assert.True(dash.Success);
+        Assert.Equal(4, dash.Data!.SoBaoCaoChuaPhanLoai);
+    }
 }

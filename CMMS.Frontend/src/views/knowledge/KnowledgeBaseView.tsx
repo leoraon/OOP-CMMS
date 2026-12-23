@@ -8,6 +8,7 @@ import {
   DatePicker,
   Descriptions,
   Empty,
+  Form,
   Input,
   Modal,
   Popconfirm,
@@ -38,6 +39,7 @@ import {
   StarFilled,
   StarOutlined,
   StopOutlined,
+  SwapOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -49,7 +51,7 @@ import {
   FaultCodeModalMode,
 } from '../../components/FaultCodeModals';
 import { useAuthStore } from '../../store/authStore';
-import { MaQuyen } from '../../types/common';
+import { MaQuyen, TrangThaiLenhMetaMap } from '../../types/common';
 import { MucUuTienDto, NhomThietBiDto } from '../../types/catalog';
 import {
   FALLBACK_FAULT_CODE_ID,
@@ -81,6 +83,11 @@ export const KnowledgeBaseView: React.FC = () => {
     MaQuyen.REQUEST_APPROVE
   );
   const canReviewFault = hasPermission(MaQuyen.DEVICE_MANAGE, MaQuyen.REQUEST_APPROVE);
+  const canReassignFault = hasPermission(
+    MaQuyen.DEVICE_MANAGE,
+    MaQuyen.REQUEST_APPROVE,
+    MaQuyen.WO_CREATE_DISPATCH
+  );
   const canExportKb = hasPermission(
     MaQuyen.WO_CREATE_DISPATCH,
     MaQuyen.REPORT_MAINTENANCE_VIEW,
@@ -89,6 +96,7 @@ export const KnowledgeBaseView: React.FC = () => {
   );
 
   const rawTab = searchParams.get('tab');
+  const initialMaLoiParam = searchParams.get('maLoi') || undefined;
   const initialTab =
     rawTab === 'faults'
       ? 'faults'
@@ -122,7 +130,9 @@ export const KnowledgeBaseView: React.FC = () => {
   // ============================================================================
   const [reviewQuery, setReviewQuery] = useState<string>('');
   const [reviewNhomFilter, setReviewNhomFilter] = useState<string | undefined>(undefined);
-  const [reviewMaLoiFilter, setReviewMaLoiFilter] = useState<string | undefined>(undefined);
+  const [reviewMaLoiFilter, setReviewMaLoiFilter] = useState<string | undefined>(
+    rawTab === 'review' ? initialMaLoiParam : undefined
+  );
   const [reviewStatusFilter, setReviewStatusFilter] = useState<'pending' | 'curated' | 'all'>('pending');
   const [reviewDateRange, setReviewDateRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
   const [reviewLoading, setReviewLoading] = useState<boolean>(false);
@@ -131,10 +141,14 @@ export const KnowledgeBaseView: React.FC = () => {
     extractedKeywords: [],
     totalMatched: 0,
     typicalCount: 0,
+    unclassifiedCount: 0,
     items: [],
   });
   const [togglingReportId, setTogglingReportId] = useState<number | null>(null);
   const [detailArticle, setDetailArticle] = useState<KnowledgeArticleDto | null>(null);
+  const [reassignTarget, setReassignTarget] = useState<KnowledgeArticleDto | null>(null);
+  const [reassignSubmitting, setReassignSubmitting] = useState<boolean>(false);
+  const [reassignForm] = Form.useForm<{ maLoiMoiId: string; ghiChu?: string }>();
 
   // ============================================================================
   // TAB 2: DANH MỤC & PHÊ DUYỆT MÃ LỖI 2 BƯỚC
@@ -288,6 +302,71 @@ export const KnowledgeBaseView: React.FC = () => {
     };
   }, [allFaultCodesForSelect, faultList]);
 
+  const approvedTargetFaultCodes = useMemo(
+    () =>
+      allFaultCodesForSelect.filter(
+        (f) => f.trangThaiDuyet === 'DaDuyet' && !isSystemFallbackFaultCode(f.maLoiId)
+      ),
+    [allFaultCodesForSelect]
+  );
+
+  const unclassifiedCount =
+    reviewResult.unclassifiedCount ?? kbResult.unclassifiedCount ?? 0;
+
+  const handleOpenReassignModal = (article: KnowledgeArticleDto) => {
+    setReassignTarget(article);
+    reassignForm.resetFields();
+    if (!isSystemFallbackFaultCode(article.maLoiId)) {
+      reassignForm.setFieldsValue({ maLoiMoiId: article.maLoiId });
+    }
+  };
+
+  const handleSubmitReassignFaultCode = async (values: {
+    maLoiMoiId: string;
+    ghiChu?: string;
+  }) => {
+    if (!reassignTarget) return;
+    setReassignSubmitting(true);
+    try {
+      const res = await knowledgeApi.reassignIncidentFaultCode(
+        reassignTarget.baoCaoSuCoId,
+        {
+          maLoiMoiId: values.maLoiMoiId,
+          ghiChu: values.ghiChu?.trim() || undefined,
+        }
+      );
+      if (res.success) {
+        message.success(
+          res.message ||
+            `Đã gán lại mã lỗi cho phiếu #${reassignTarget.baoCaoSuCoId} (${reassignTarget.lenhBaoTriId}).`
+        );
+        const chosenFault = approvedTargetFaultCodes.find(
+          (f) => f.maLoiId === values.maLoiMoiId
+        );
+        if (detailArticle && detailArticle.baoCaoSuCoId === reassignTarget.baoCaoSuCoId) {
+          setDetailArticle({
+            ...detailArticle,
+            maLoiId: values.maLoiMoiId,
+            tenLoaiSuCo: chosenFault?.tenLoaiSuCo ?? detailArticle.tenLoaiSuCo,
+            phanHeKyThuat: chosenFault?.phanHeKyThuat ?? detailArticle.phanHeKyThuat,
+          });
+        }
+        setReassignTarget(null);
+        reassignForm.resetFields();
+        await Promise.all([
+          loadKnowledgeBase(),
+          canToggleTypical ? loadReviewReports() : Promise.resolve(),
+        ]);
+      } else {
+        message.error(res.message || 'Không thể gán lại mã lỗi cho báo cáo sự cố.');
+      }
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Lỗi khi gán lại mã lỗi.');
+    } finally {
+      setReassignSubmitting(false);
+    }
+  };
+
   const handleToggleTypicalLesson = async (article: KnowledgeArticleDto, nextVal: boolean) => {
     setTogglingReportId(article.baoCaoSuCoId);
     try {
@@ -405,7 +484,12 @@ export const KnowledgeBaseView: React.FC = () => {
                 </Text>
               )}
               <div>
-                <Tag color="volcano">{r.maLoiId}</Tag>
+                <Tag
+                  color={isSystemFallbackFaultCode(r.maLoiId) ? 'orange' : 'volcano'}
+                  icon={isSystemFallbackFaultCode(r.maLoiId) ? <WarningOutlined /> : undefined}
+                >
+                  {r.maLoiId}
+                </Tag>
                 <Text style={{ fontSize: 13 }}>{r.tenLoaiSuCo}</Text>
               </div>
             </Space>
@@ -477,65 +561,110 @@ export const KnowledgeBaseView: React.FC = () => {
         ),
       },
       {
-        title: 'Hồ sơ đóng lệnh',
+        title: mode === 'review' ? 'Hồ sơ lệnh & phiếu' : 'Hồ sơ đóng lệnh',
         key: 'meta',
-        width: 190,
-        render: (_, r) => (
-          <Space direction="vertical" size={2}>
-            <Text strong>{r.lenhBaoTriId}</Text>
-            <Text type="secondary" style={{ fontSize: 12 }}>
-              KTV lập: {r.tenNguoiLapBaoCao || r.nguoiLapBaoCaoId}
-            </Text>
-            <Text type="secondary" style={{ fontSize: 12 }}>
-              Đóng ca:{' '}
-              {r.thoiDiemHoanThanh ? dayjs(r.thoiDiemHoanThanh).format('DD/MM/YYYY HH:mm') : '—'}
-            </Text>
-            {r.coDungMay ? (
-              <Tag color="red">Dừng máy {r.tongGioDungMay} giờ</Tag>
-            ) : (
-              <Tag color="green">Không dừng máy</Tag>
-            )}
-          </Space>
-        ),
+        width: 210,
+        render: (_, r) => {
+          const woMeta = r.trangThaiLenh ? TrangThaiLenhMetaMap[r.trangThaiLenh] : undefined;
+          return (
+            <Space direction="vertical" size={2}>
+              <Space wrap size={4}>
+                <Text strong>{r.lenhBaoTriId}</Text>
+                <Tag color="geekblue" style={{ marginInlineEnd: 0 }}>
+                  Phiếu #{r.baoCaoSuCoId}
+                </Tag>
+              </Space>
+              {woMeta && (
+                <Tag color={woMeta.color} style={{ width: 'fit-content' }}>
+                  {woMeta.text}
+                </Tag>
+              )}
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                KTV lập: {r.tenNguoiLapBaoCao || r.nguoiLapBaoCaoId}
+              </Text>
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                Hoàn tất:{' '}
+                {r.thoiDiemHoanThanh ? dayjs(r.thoiDiemHoanThanh).format('DD/MM/YYYY HH:mm') : '—'}
+              </Text>
+              {r.coDungMay ? (
+                <Tag color="red">Dừng máy {r.tongGioDungMay} giờ</Tag>
+              ) : (
+                <Tag color="green">Không dừng máy</Tag>
+              )}
+            </Space>
+          );
+        },
       },
       {
         title: 'Thao tác',
         key: 'actions',
-        width: 185,
+        width: 195,
         fixed: 'right',
-        render: (_, r) => (
-          <Space direction="vertical" size={6}>
-            <Button
-              size="small"
-              icon={<EyeOutlined />}
-              aria-label={`Xem chi tiết bài học sự cố ${r.lenhBaoTriId}`}
-              onClick={() => setDetailArticle(r)}
-            >
-              Xem chi tiết
-            </Button>
-            {canToggleTypical && (
+        render: (_, r) => {
+          const isFallback = isSystemFallbackFaultCode(r.maLoiId);
+          const isNotClosed = Boolean(r.trangThaiLenh && r.trangThaiLenh !== 'DaDong');
+          const blockAddToKb = !r.laBaiHocTieuBieu && (isFallback || isNotClosed);
+          const blockAddReason = isFallback
+            ? `Phiếu đang gắn ${FALLBACK_FAULT_CODE_ID} — vui lòng gán lại mã lỗi chuẩn hóa trước khi đưa vào Cơ sở tri thức.`
+            : isNotClosed
+              ? 'Chỉ đưa vào Cơ sở tri thức khi lệnh bảo trì đã đóng (DaDong).'
+              : undefined;
+
+          return (
+            <Space direction="vertical" size={6}>
               <Button
                 size="small"
-                type={r.laBaiHocTieuBieu ? 'default' : 'primary'}
-                icon={r.laBaiHocTieuBieu ? <StopOutlined /> : <StarOutlined />}
-                loading={togglingReportId === r.baoCaoSuCoId}
-                style={
-                  r.laBaiHocTieuBieu
-                    ? undefined
-                    : { backgroundColor: '#008080', borderColor: '#008080' }
-                }
-                aria-label={
-                  r.laBaiHocTieuBieu
-                    ? `Gỡ lệnh ${r.lenhBaoTriId} khỏi Cơ sở tri thức`
-                    : `Đưa lệnh ${r.lenhBaoTriId} vào Cơ sở tri thức`
-                }
-                onClick={() => handleToggleTypicalLesson(r, !r.laBaiHocTieuBieu)}
+                icon={<EyeOutlined />}
+                aria-label={`Xem chi tiết bài học sự cố ${r.lenhBaoTriId}`}
+                onClick={() => setDetailArticle(r)}
               >
-                {r.laBaiHocTieuBieu ? 'Gỡ khỏi tri thức' : 'Đưa vào tri thức'}
+                Xem chi tiết
               </Button>
-            )}
-          </Space>
-        ),
+              {mode === 'review' && canReassignFault && r.trangThaiLenh !== 'DaHuy' && (
+                <Button
+                  size="small"
+                  type={isFallback ? 'primary' : 'default'}
+                  icon={<SwapOutlined />}
+                  style={
+                    isFallback
+                      ? { backgroundColor: '#d97706', borderColor: '#d97706' }
+                      : undefined
+                  }
+                  aria-label={`Gán lại mã lỗi cho phiếu #${r.baoCaoSuCoId} (${r.lenhBaoTriId})`}
+                  onClick={() => handleOpenReassignModal(r)}
+                >
+                  Gán lại mã lỗi
+                </Button>
+              )}
+              {canToggleTypical && (
+                <Tooltip title={blockAddReason}>
+                  <span>
+                    <Button
+                      size="small"
+                      type={r.laBaiHocTieuBieu ? 'default' : 'primary'}
+                      icon={r.laBaiHocTieuBieu ? <StopOutlined /> : <StarOutlined />}
+                      disabled={blockAddToKb}
+                      loading={togglingReportId === r.baoCaoSuCoId}
+                      style={
+                        r.laBaiHocTieuBieu || blockAddToKb
+                          ? undefined
+                          : { backgroundColor: '#008080', borderColor: '#008080' }
+                      }
+                      aria-label={
+                        r.laBaiHocTieuBieu
+                          ? `Gỡ lệnh ${r.lenhBaoTriId} khỏi Cơ sở tri thức`
+                          : `Đưa lệnh ${r.lenhBaoTriId} vào Cơ sở tri thức`
+                      }
+                      onClick={() => handleToggleTypicalLesson(r, !r.laBaiHocTieuBieu)}
+                    >
+                      {r.laBaiHocTieuBieu ? 'Gỡ khỏi tri thức' : 'Đưa vào tri thức'}
+                    </Button>
+                  </span>
+                </Tooltip>
+              )}
+            </Space>
+          );
+        },
       },
     ];
   };
@@ -856,6 +985,29 @@ export const KnowledgeBaseView: React.FC = () => {
         </Row>
       </section>
 
+      {canToggleTypical && unclassifiedCount > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ borderRadius: 10 }}
+          message={`Có ${unclassifiedCount} phiếu sự cố chưa phân loại mã lỗi (${FALLBACK_FAULT_CODE_ID})`}
+          description="Trưởng bộ phận bảo trì cần rà soát các phiếu đang dùng mã dự phòng, tạo mã lỗi chuẩn hóa mới (nếu sự cố mới phát sinh) và bấm 'Gán lại mã lỗi' để cập nhật chính xác cho BC4 & Kho tri thức."
+          action={
+            <Button
+              size="small"
+              type="primary"
+              style={{ backgroundColor: '#d97706', borderColor: '#d97706' }}
+              onClick={() => {
+                handleTabChange('review');
+                setReviewMaLoiFilter(FALLBACK_FAULT_CODE_ID);
+              }}
+            >
+              Xem {unclassifiedCount} phiếu chưa phân loại
+            </Button>
+          }
+        />
+      )}
+
       <Card style={{ borderRadius: 10 }}>
         <Tabs
           activeKey={activeTab}
@@ -1008,8 +1160,8 @@ export const KnowledgeBaseView: React.FC = () => {
                               }
                             >
                               {reviewMaLoiFilter === FALLBACK_FAULT_CODE_ID
-                                ? 'Đang lọc: Chưa phân loại'
-                                : 'Lọc ca Chưa phân loại'}
+                                ? `Đang lọc: Chưa phân loại (${unclassifiedCount})`
+                                : `Lọc ca Chưa phân loại (${unclassifiedCount})`}
                             </Button>
                           }
                         />
@@ -1215,26 +1367,57 @@ export const KnowledgeBaseView: React.FC = () => {
         onCancel={() => setDetailArticle(null)}
         width={760}
         footer={[
-          canToggleTypical && detailArticle ? (
+          canReassignFault && detailArticle && detailArticle.trangThaiLenh !== 'DaHuy' ? (
             <Button
-              key="toggle-typical"
-              type={detailArticle.laBaiHocTieuBieu ? 'default' : 'primary'}
-              icon={detailArticle.laBaiHocTieuBieu ? <StopOutlined /> : <StarOutlined />}
-              loading={togglingReportId === detailArticle.baoCaoSuCoId}
+              key="reassign-fault"
+              icon={<SwapOutlined />}
+              type={isSystemFallbackFaultCode(detailArticle.maLoiId) ? 'primary' : 'default'}
               style={
-                detailArticle.laBaiHocTieuBieu
-                  ? undefined
-                  : { backgroundColor: '#008080', borderColor: '#008080' }
+                isSystemFallbackFaultCode(detailArticle.maLoiId)
+                  ? { backgroundColor: '#d97706', borderColor: '#d97706' }
+                  : undefined
               }
-              onClick={() =>
-                handleToggleTypicalLesson(detailArticle, !detailArticle.laBaiHocTieuBieu)
-              }
+              onClick={() => handleOpenReassignModal(detailArticle)}
             >
-              {detailArticle.laBaiHocTieuBieu
-                ? 'Gỡ khỏi Cơ sở tri thức'
-                : 'Đưa vào Cơ sở tri thức'}
+              Gán lại mã lỗi
             </Button>
           ) : null,
+          canToggleTypical && detailArticle ? (() => {
+            const isFallback = isSystemFallbackFaultCode(detailArticle.maLoiId);
+            const isNotClosed = Boolean(
+              detailArticle.trangThaiLenh && detailArticle.trangThaiLenh !== 'DaDong'
+            );
+            const blockAdd = !detailArticle.laBaiHocTieuBieu && (isFallback || isNotClosed);
+            const tip = isFallback
+              ? `Vui lòng gán lại mã lỗi chuẩn hóa thay cho ${FALLBACK_FAULT_CODE_ID} trước khi đưa vào Cơ sở tri thức.`
+              : isNotClosed
+                ? 'Chỉ đưa vào Cơ sở tri thức khi lệnh đã đóng (DaDong).'
+                : undefined;
+            return (
+              <Tooltip key="toggle-typical" title={tip}>
+                <span>
+                  <Button
+                    type={detailArticle.laBaiHocTieuBieu ? 'default' : 'primary'}
+                    icon={detailArticle.laBaiHocTieuBieu ? <StopOutlined /> : <StarOutlined />}
+                    disabled={blockAdd}
+                    loading={togglingReportId === detailArticle.baoCaoSuCoId}
+                    style={
+                      detailArticle.laBaiHocTieuBieu || blockAdd
+                        ? undefined
+                        : { backgroundColor: '#008080', borderColor: '#008080' }
+                    }
+                    onClick={() =>
+                      handleToggleTypicalLesson(detailArticle, !detailArticle.laBaiHocTieuBieu)
+                    }
+                  >
+                    {detailArticle.laBaiHocTieuBieu
+                      ? 'Gỡ khỏi Cơ sở tri thức'
+                      : 'Đưa vào Cơ sở tri thức'}
+                  </Button>
+                </span>
+              </Tooltip>
+            );
+          })() : null,
           <Button key="close" onClick={() => setDetailArticle(null)}>
             Đóng
           </Button>,
@@ -1294,6 +1477,115 @@ export const KnowledgeBaseView: React.FC = () => {
                 )}
               </Card>
             )}
+          </Space>
+        )}
+      </Modal>
+
+      {/* MODAL GÁN LẠI MÃ LỖI CHUẨN HÓA CHO BÁO CÁO SỰ CỐ */}
+      <Modal
+        title={
+          <Space>
+            <SwapOutlined style={{ color: '#d97706' }} />
+            <span>
+              Gán lại Mã lỗi Chuẩn hóa — Phiếu #{reassignTarget?.baoCaoSuCoId ?? ''} (
+              {reassignTarget?.lenhBaoTriId || ''})
+            </span>
+          </Space>
+        }
+        open={Boolean(reassignTarget)}
+        onCancel={() => {
+          setReassignTarget(null);
+          reassignForm.resetFields();
+        }}
+        footer={null}
+        width={620}
+        destroyOnClose
+      >
+        {reassignTarget && (
+          <Space direction="vertical" size={12} style={{ width: '100%' }}>
+            <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
+              <Descriptions.Item label="Phiếu báo cáo">
+                <Text strong>#{reassignTarget.baoCaoSuCoId}</Text>
+              </Descriptions.Item>
+              <Descriptions.Item label="Lệnh bảo trì (WO)">
+                <Text strong>{reassignTarget.lenhBaoTriId}</Text>
+              </Descriptions.Item>
+              <Descriptions.Item label="Thiết bị" span={2}>
+                {reassignTarget.tenThietBi} ({reassignTarget.thietBiId})
+              </Descriptions.Item>
+              <Descriptions.Item label="Mã lỗi hiện tại" span={2}>
+                <Tag color={isSystemFallbackFaultCode(reassignTarget.maLoiId) ? 'orange' : 'volcano'}>
+                  {reassignTarget.maLoiId}
+                </Tag>
+                <span>{reassignTarget.tenLoaiSuCo}</span>
+              </Descriptions.Item>
+              <Descriptions.Item label="Hiện tượng hư hỏng" span={2}>
+                {reassignTarget.moTaHuHong}
+              </Descriptions.Item>
+            </Descriptions>
+
+            <Alert
+              type="info"
+              showIcon
+              message="Nếu đây là sự cố mới chưa có trong danh mục"
+              description="Hãy đóng hộp thoại này, bấm nút 'Thêm mã lỗi chuẩn hóa' ở góc trên phải để tạo mã mới (DaDuyet), sau đó mở lại 'Gán lại mã lỗi' để chọn mã vừa tạo."
+            />
+
+            <Form
+              form={reassignForm}
+              layout="vertical"
+              onFinish={handleSubmitReassignFaultCode}
+            >
+              <Form.Item
+                name="maLoiMoiId"
+                label="Chọn Mã lỗi chuẩn hóa mới (Đã phê duyệt)"
+                rules={[{ required: true, message: 'Vui lòng chọn mã lỗi chuẩn hóa mới!' }]}
+              >
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  placeholder="-- Chọn mã lỗi chuẩn hóa đã duyệt --"
+                  options={approvedTargetFaultCodes.map((f) => ({
+                    value: f.maLoiId,
+                    label: `${f.maLoiId} — ${f.tenLoaiSuCo} (${
+                      PhanHeKyThuatLabelMap[f.phanHeKyThuat]?.label || f.phanHeKyThuat
+                    })`,
+                  }))}
+                />
+              </Form.Item>
+
+              <Form.Item
+                name="ghiChu"
+                label="Ghi chú rà soát / lý do gán lại (lưu vào Nhật ký hệ thống)"
+              >
+                <Input
+                  maxLength={200}
+                  placeholder="VD: Đối chiếu hiện tượng & phân loại về mã lỗi chuẩn..."
+                />
+              </Form.Item>
+
+              <div style={{ textAlign: 'right' }}>
+                <Space>
+                  <Button
+                    onClick={() => {
+                      setReassignTarget(null);
+                      reassignForm.resetFields();
+                    }}
+                  >
+                    Đóng
+                  </Button>
+                  <Button
+                    type="primary"
+                    htmlType="submit"
+                    loading={reassignSubmitting}
+                    icon={<SwapOutlined />}
+                    style={{ backgroundColor: '#008080', borderColor: '#008080' }}
+                  >
+                    Lưu gán lại mã lỗi
+                  </Button>
+                </Space>
+              </div>
+            </Form>
           </Space>
         )}
       </Modal>

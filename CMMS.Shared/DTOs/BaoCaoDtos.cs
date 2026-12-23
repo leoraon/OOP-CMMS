@@ -9,6 +9,7 @@ public class DashboardSummaryDto
     public int TongPhuTung { get; set; }
     public int SoPhuTungDuoiToiThieu { get; set; }
     public double TongGioDungMayTrongThang { get; set; }
+    public int SoBaoCaoChuaPhanLoai { get; set; }
     public List<TrangThaiCountDto> CoCauLenhTheoTrangThai { get; set; } = [];
 
     // 4 danh sách cảnh báo nguy cấp (6.1.2)

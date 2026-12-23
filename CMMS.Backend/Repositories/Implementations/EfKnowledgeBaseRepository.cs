@@ -53,14 +53,18 @@ public sealed class EfKnowledgeBaseRepository(CmmsDbContext db) : IKnowledgeBase
         string? maLoiId,
         bool? curatedFilter,
         DateTime? fromDate = null,
-        DateTime? toDate = null)
+        DateTime? toDate = null,
+        bool includeNonClosedWorkOrders = false)
     {
-        // QT-11: Chỉ lấy báo cáo sự cố thuộc lệnh ĐÃ ĐÓNG (DaDong); tách rõ bài đã chọn lọc vào Cơ sở tri thức vs hàng chờ rà soát
+        // QT-11: Mặc định chỉ lấy báo cáo sự cố thuộc lệnh ĐÃ ĐÓNG (DaDong);
+        // riêng luồng rà soát mã dự phòng LOI-CHUA-PHAN-LOAI cho phép xem toàn bộ lệnh chưa hủy (DangThucHien/DaHoanThanh/DaNghiemThu/DaDong).
         var q = db.BAO_CAO_SU_CO.AsNoTracking()
             .Include(b => b.LenhBaoTri).ThenInclude(l => l.ThietBi).ThenInclude(t => t.NhomThietBi)
             .Include(b => b.MaLoiChinhThuc)
             .Include(b => b.NguoiLapBaoCao)
-            .Where(b => b.LenhBaoTri.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DaDong);
+            .Where(includeNonClosedWorkOrders
+                ? b => b.LenhBaoTri.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaHuy
+                : b => b.LenhBaoTri.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DaDong);
 
         if (!string.IsNullOrWhiteSpace(nhomThietBiId))
             q = q.Where(b => b.LenhBaoTri.ThietBi.NhomThietBiId == nhomThietBiId.Trim());
@@ -110,9 +114,15 @@ public sealed class EfKnowledgeBaseRepository(CmmsDbContext db) : IKnowledgeBase
                 b.NguoiLapBaoCaoId,
                 b.NguoiLapBaoCao.HoTen,
                 b.LenhBaoTri.ThoiDiemThucTeKetThuc,
-                EF.Property<bool>(b, "LaBaiHocTieuBieu")))
+                EF.Property<bool>(b, "LaBaiHocTieuBieu"),
+                b.LenhBaoTri.TrangThaiLenh))
             .ToListAsync();
     }
+
+    public Task<int> CountUnclassifiedIncidentReportsAsync()
+        => db.BAO_CAO_SU_CO.AsNoTracking()
+            .CountAsync(b => b.MaLoiChinhThucId == CmmsConstants.MaLoiHeThong.ChuaPhanLoai
+                          && b.LenhBaoTri.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaHuy);
 
     public async Task<(BAO_CAO_SU_CO? Report, string? WorkOrderStatus)> GetIncidentReportWithWoStatusAsync(long baoCaoSuCoId)
     {

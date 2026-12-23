@@ -133,7 +133,7 @@ public partial class BaoCaoService : IBaoCaoService
                 NhanVienId = g.Key.Id,
                 HoTen = g.Key.EmpName,
                 TenDonVi = g.Key.UnitName,
-                SoLenhThamGia = g.Count(),
+                SoLenhThamGia = g.Select(x => x.LenhBaoTriId).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
                 TongGioCong = g.Sum(x => x.ActualHours)
             })
             .OrderByDescending(x => x.TongGioCong)
@@ -145,7 +145,7 @@ public partial class BaoCaoService : IBaoCaoService
             {
                 DonViId = g.Key.UnitId,
                 TenDonVi = g.Key.UnitName,
-                SoLuotThamGia = g.Count(),
+                SoLuotThamGia = g.Select(x => (Id: x.Id.ToUpperInvariant(), Wo: x.LenhBaoTriId.ToUpperInvariant())).Distinct().Count(),
                 TongGioCong = g.Sum(x => x.ActualHours)
             })
             .OrderByDescending(x => x.TongGioCong)

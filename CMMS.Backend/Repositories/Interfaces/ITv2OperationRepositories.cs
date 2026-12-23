@@ -95,7 +95,8 @@ public sealed record KnowledgeReportRow(
     string NguoiLapBaoCaoId,
     string? TenNguoiLapBaoCao,
     DateTime? ThoiDiemHoanThanh,
-    bool LaBaiHocTieuBieu);
+    bool LaBaiHocTieuBieu,
+    string TrangThaiLenh = "DaDong");
 
 public interface IKnowledgeBaseRepository
 {
@@ -110,7 +111,9 @@ public interface IKnowledgeBaseRepository
         string? maLoiId,
         bool? curatedFilter,
         DateTime? fromDate = null,
-        DateTime? toDate = null);
+        DateTime? toDate = null,
+        bool includeNonClosedWorkOrders = false);
+    Task<int> CountUnclassifiedIncidentReportsAsync();
     Task<(BAO_CAO_SU_CO? Report, string? WorkOrderStatus)> GetIncidentReportWithWoStatusAsync(long baoCaoSuCoId);
     void SetTypicalLessonFlag(BAO_CAO_SU_CO report, bool isTypical);
 }
@@ -128,8 +131,9 @@ public interface IDashboardQueryRepository
     Task<List<string>> GetEquipmentStatusesAsync();
     Task<List<string>> GetRequestStatusesInRangeAsync(DateTime start, DateTime end);
     Task<List<LENH_BAO_TRI>> GetWorkOrdersInRangeAsync(DateTime start, DateTime end);
-    Task<List<(string Id, decimal ActualHours, string? UnitId, string? UnitName, string? EmpName)>> GetCompletedAssignmentsInRangeAsync(DateTime start, DateTime end);
+    Task<List<(string Id, string LenhBaoTriId, decimal ActualHours, string? UnitId, string? UnitName, string? EmpName)>> GetCompletedAssignmentsInRangeAsync(DateTime start, DateTime end);
     Task<decimal> GetConfirmedPartUsageTotalInRangeAsync(DateTime start, DateTime end);
     Task<List<KE_HOACH_BAO_TRI>> GetAllPlansWithEquipmentAndOrdersAsync();
     Task<List<BAO_CAO_SU_CO>> GetIncidentReportsInRangeWithFaultAndWoAsync(DateTime start, DateTime end);
+    Task<int> CountUnclassifiedIncidentReportsAsync();
 }

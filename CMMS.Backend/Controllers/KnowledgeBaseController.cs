@@ -66,6 +66,13 @@ public class KnowledgeBaseController(IKnowledgeBaseService svc) : ApiControllerB
     public async Task<IActionResult> ToggleTypicalLesson(long baoCaoSuCoId, [FromBody] MarkTypicalLessonReq req)
         => FromResult(await svc.ToggleTypicalLessonAsync(baoCaoSuCoId, req.LaBaiHocTieuBieu, CurrentNhanVienId, CurrentTaiKhoanId));
 
+    [HttpPut("trithuc/baocao-suco/{baoCaoSuCoId:long}/gan-ma-loi")]
+    [RequirePermission(MaQuyen.DEVICE_MANAGE, MaQuyen.REQUEST_APPROVE, MaQuyen.WO_CREATE_DISPATCH)]
+    public async Task<IActionResult> ReassignIncidentFaultCode(
+        long baoCaoSuCoId,
+        [FromBody] ReassignIncidentFaultCodeReq req)
+        => FromResult(await svc.ReassignIncidentFaultCodeAsync(baoCaoSuCoId, req, CurrentNhanVienId, CurrentTaiKhoanId));
+
     [HttpGet("trithuc/export")]
     [RequirePermission(MaQuyen.WO_CREATE_DISPATCH, MaQuyen.REPORT_MAINTENANCE_VIEW, MaQuyen.REPORT_VIEW_ALL, MaQuyen.INCIDENT_REPORT_CREATE)]
     public async Task<IActionResult> ExportKnowledge(

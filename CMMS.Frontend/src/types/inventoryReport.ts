@@ -69,6 +69,7 @@ export interface DashboardSummaryDto {
   tongPhuTung: number;
   soPhuTungDuoiToiThieu: number;
   tongGioDungMayTrongThang: number;
+  soBaoCaoChuaPhanLoai?: number;
   coCauLenhTheoTrangThai: TrangThaiCountDto[];
 
   // 4 bảng cảnh báo nguy cấp (6.1.2)

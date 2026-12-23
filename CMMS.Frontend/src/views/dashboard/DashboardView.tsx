@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  Alert,
   Card,
   Row,
   Col,
@@ -625,6 +626,27 @@ export const DashboardView: React.FC = () => {
                   </Card>
                 </Col>
               </Row>
+
+              {/* Nhắc Trưởng BP rà soát các báo cáo sự cố đang dùng mã dự phòng LOI-CHUA-PHAN-LOAI */}
+              {(summary.soBaoCaoChuaPhanLoai ?? 0) > 0 && (
+                <Alert
+                  type="warning"
+                  showIcon
+                  style={{ borderRadius: 8 }}
+                  message={`Có ${summary.soBaoCaoChuaPhanLoai} phiếu sự cố chưa phân loại mã lỗi (LOI-CHUA-PHAN-LOAI)`}
+                  description="Trưởng bộ phận bảo trì cần rà soát định kỳ để tạo mã lỗi mới (nếu cần) và gán lại mã lỗi chuẩn hóa cho các báo cáo sự cố này nhằm đảm bảo chính xác báo cáo BC4 và Kho tri thức."
+                  action={
+                    <Button
+                      size="small"
+                      type="primary"
+                      style={{ backgroundColor: '#d97706', borderColor: '#d97706' }}
+                      onClick={() => navigate('/knowledge?tab=review&maLoi=LOI-CHUA-PHAN-LOAI')}
+                    >
+                      Rà soát &amp; gán mã lỗi →
+                    </Button>
+                  }
+                />
+              )}
 
               {/* 6.1.2: 1 KHUNG TAB CẢNH BÁO NGUY CẤP TOÀN CHIỀU RỘNG */}
               <Card

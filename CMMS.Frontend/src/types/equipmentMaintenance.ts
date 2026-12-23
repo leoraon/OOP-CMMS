@@ -381,6 +381,7 @@ export interface LenhBaoTriDetailDto extends LenhBaoTriDto {
   maLoiSoBoId?: string | null;
   tenLoaiSuCoSoBo?: string | null;
   thoiDiemBaoHong?: string | null;
+  tongGioCongThucTe?: number;
   phanCong: PhanCongKtvDto[];
   ketQuaChecklist: KetQuaChecklistDto[];
   baoCaoSuCo?: BaoCaoSuCoDto | null;
