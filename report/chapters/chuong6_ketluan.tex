@@ -1,6 +1,6 @@
-\chapter{Kết luận, Đánh giá Hoàn thiện \& Lộ trình Chốt Sản phẩm}
+\chapter{Kết luận và hướng phát triển}\label{chap:ketluan}
 
-\section{Đánh giá Kết quả Đạt được}
+\section{Đánh giá kết quả đạt được}
 
 Trên nhánh hợp nhất \texttt{develop}, nhóm đã hoàn thiện hệ thống Web CMMS quản lý bảo trì thiết bị nhà máy đáp ứng đồng thời tính thực tiễn công nghiệp và các nguyên tắc kỹ thuật hướng đối tượng:
 \begin{itemize}[leftmargin=1.0cm]
@@ -8,7 +8,7 @@ Trên nhánh hợp nhất \texttt{develop}, nhóm đã hoàn thiện hệ thốn
     \item \textbf{Về kiến trúc OOP/SOLID \& Kiểm thử:} Các thực thể, Service, Repository và mẫu GoF (\texttt{State}, \texttt{Strategy}, \texttt{Decorator}, \texttt{Observer}) phía TV2 và tầng dùng chung \texttt{CMMS.Shared} đạt 100\% chuẩn sạch không phụ thuộc ngược EF Core \cite{martin2017clean,gamma1994design}, đã chuẩn hóa xuất số \texttt{\#,\#\#0} \& căn lề phải qua \texttt{ReportFormatHelper}, dọn sạch 12 tệp JS/CSS tĩnh cũ và đạt \textbf{74/74 ca kiểm thử PASS} trên cả Unit Test cô lập lẫn Integration Test nạp đầy đủ 1.793 dòng \texttt{seed\_data.sql} \cite{fowler2002patterns,evans2003domain,iso14224,microsoft_efcore_2025}.
 \end{itemize}
 
-\section{Các Hạng mục Bàn giao TV1 Hoàn thiện trước Chốt Nhánh \texttt{main} (27/12/2026)}
+\section{Các hạng mục hoàn thiện trước khi chốt sản phẩm}
 
 Theo bảng phân công cộng tác để bảo đảm cả hai thành viên đều có đóng góp mã nguồn thực chất (tỷ lệ 40\%--60\%) trước kỳ nghiệm thu cuối:
 \begin{enumerate}[leftmargin=1.0cm]
@@ -17,7 +17,7 @@ Theo bảng phân công cộng tác để bảo đảm cả hai thành viên đ�
     \item \textbf{Bộ Unit Test TV1:} Hoàn thành tối thiểu 12 Unit test cô lập trong \texttt{CMMS.Backend.Tests/Unit/Tv1/} sử dụng giả lập cho \texttt{IWorkOrderPort} và \texttt{IKnowledgeBaseQueryPort}, sau đó tiến hành Pull Request chéo, kiểm thử tổng hợp và gộp nhánh \texttt{develop} vào \texttt{main} trước 23h59 ngày 27/12/2026.
 \end{enumerate}
 
-\section{Hướng Phát triển Mở rộng Dài hạn}
+\section{Hướng phát triển mở rộng}
 \begin{itemize}[leftmargin=1.0cm]
     \item Kết nối giao thức OPC-UA / MQTT từ PLC máy công cụ nhằm thu thập trực tiếp giờ chạy máy thực tế để kích hoạt bảo trì theo điều kiện (\textit{Condition-Based Maintenance}).
     \item Tích hợp cảnh báo đa kênh theo thời gian thực qua SignalR / Email / Zalo OA khi có yêu cầu khẩn cấp dừng dây chuyền hoặc phụ tùng chạm ngưỡng tồn tối thiểu.

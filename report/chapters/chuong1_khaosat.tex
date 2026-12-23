@@ -1,6 +1,6 @@
-\chapter{Khảo sát Hiện trạng \& Xác định Bài toán}
+\chapter{Khảo sát hiện trạng và xác định bài toán}\label{chap:khaosat}
 
-\section{Bối cảnh và Mô hình Khảo sát 4W+1H tại Nhà máy Cơ khí}
+\section{Bối cảnh và khảo sát hiện trạng theo mô hình 4W+1H}\label{sec:khaosat}
 
 Hoạt động sản xuất tại các nhà máy gia công cơ khí chính xác phụ thuộc trực tiếp vào độ sẵn sàng của cụm máy CNC, máy ép thủy lực, robot hàn, hệ thống khí nén và lò hơi công nghiệp. Phương thức quản lý thủ công qua sổ lý lịch giấy, phiếu báo hỏng rời và bảng tính Excel phân tán bộc lộ nhiều điểm nghẽn nghiêm trọng: thất lạc lịch sử sửa chữa từng cụm chi tiết; phân công kỹ thuật viên (KTV) trùng ca hoặc lệch chuyên môn; thiếu đối chiếu giữa dự trù và thực dùng phụ tùng gây thất thoát kho; và không có cơ chế khai thác tri thức lịch sử sự cố cho các ca hỏng lặp lại.
 
@@ -15,7 +15,7 @@ Hoạt động sản xuất tại các nhà máy gia công cơ khí chính xác 
     \item \textbf{How (Quy trình khép kín):} Công nhân quét mã/tra cứu tài liệu PDF an toàn trên Public Portal hoặc gửi phiếu báo hỏng $\rightarrow$ Trưởng BP đánh giá SLA, duyệt thành lệnh sửa chữa và phân công KTV $\rightarrow$ KTV ghi checklist đo đạc, báo cáo sự cố theo mã lỗi chuẩn, lập phiếu dự trù vật tư 4 bước $\rightarrow$ Công nhân nghiệm thu để Trưởng BP đóng lệnh $\rightarrow$ Hệ thống phát sự kiện cập nhật máy, lịch PM và cho phép Quản lý bình duyệt ca tiêu biểu vào Kho tri thức bảo trì.
 \end{itemize}
 
-\section{Thu thập \& Ánh xạ Bộ 6 Biểu mẫu Thực tế (BM-01 -- BM-06)}
+\section{Thu thập và ánh xạ các biểu mẫu thực tế}\label{sec:bieumau}
 
 Toàn bộ các thực thể miền và DTO trong mã nguồn được thiết kế xuất phát trực tiếp từ bộ 6 biểu mẫu chuẩn lưu trữ tại thư viện \texttt{THU\_VIEN\_BIEU\_MAU}:
 
@@ -41,7 +41,7 @@ BM-06 & Biên bản Nghiệm thu & PDF & Trường nghiệm thu trên \texttt{LE
 \end{tabularx}
 \end{table}
 
-\section{Sơ đồ Phân cấp Chức năng (BFD) \& Phân công Thành viên}
+\section{Sơ đồ phân cấp chức năng và phân công thành viên}\label{sec:bfd}
 
 Hệ thống Web CMMS được chuẩn hóa theo \textbf{Sơ đồ phân cấp chức năng (BFD)} gồm \textbf{6 phân hệ cấp 1}, \textbf{21 chức năng cấp 2} và \textbf{54 chức năng lá}, được minh họa tại Hình~\ref{fig:bfd-he-thong}:
 
@@ -81,7 +81,7 @@ Hai thành viên trong nhóm phân chia sở hữu theo lát cắt dọc từ Gi
 \end{tabularx}
 \end{table}
 
-\section{Giải pháp Cải tiến Nghiệp vụ thực tế (Khắc phục hạn chế bản Demo 30/11)}
+\section{Giải pháp cải tiến nghiệp vụ thực tế}\label{sec:caitien}
 
 Sau buổi góp ý bảo vệ giữa kỳ, nhóm đã rà soát 4 câu hỏi trọng tâm về tính thực tiễn nhà máy và nâng cấp triệt để quy trình nghiệp vụ:
 \begin{enumerate}[leftmargin=1.0cm]

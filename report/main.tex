@@ -1,114 +1,38 @@
-\documentclass[12pt,a4paper]{report}
+\documentclass[12pt,a4paper,oneside]{report}
 
-% ===== GÓI HỖ TRỢ TIẾNG VIỆT & FONT =====
-\usepackage[utf8]{vietnam}
-\usepackage{lmodern}
-
-% ===== CĂN LỀ & BỐ CỤC CHUẨN BÁO CÁO ĐHBK HÀ NỘI =====
-\usepackage[top=2.5cm, bottom=2.5cm, left=3.0cm, right=2.0cm]{geometry}
-\usepackage{setspace}
-\onehalfspacing
-\setlength{\parindent}{1.0cm}
-\setlength{\parskip}{4pt}
-\sloppy
-\emergencystretch=3em
-
-% ===== BẢNG, TOÁN HỌC, HÌNH ẢNH, TIKZ & CODE =====
-\usepackage{amsmath, amssymb}
-\usepackage{graphicx}
-\usepackage{float}
-\usepackage{booktabs}
-\usepackage{longtable}
-\usepackage{tabularx}
-\usepackage{array}
-\usepackage{multirow}
-\usepackage{enumitem}
-\usepackage{xcolor}
-\usepackage{listings}
-\usepackage{fancyhdr}
-\usepackage{tikz}
-\usetikzlibrary{shapes,arrows.meta,positioning,fit,backgrounds,calc}
-\usepackage[colorlinks=true, linkcolor=blue!60!black, urlcolor=teal!70!black, citecolor=blue!60!black]{hyperref}
-
-% ===== CẤU HÌNH HEADER / FOOTER =====
-\pagestyle{fancy}
-\setlength{\headheight}{14.5pt}
-\fancyhf{}
-\fancyhead[L]{\small\textit{MI4090 -- Lập trình hướng đối tượng (K69)}}
-\fancyhead[R]{\small\textit{Hệ thống Web CMMS -- Nhóm 02 sinh viên}}
-\fancyfoot[C]{\thepage}
-\renewcommand{\headrulewidth}{0.4pt}
-
-% ===== MÀU SẮC & LISTINGS CODE =====
-\definecolor{codebg}{RGB}{248, 250, 252}
-\definecolor{codeframe}{RGB}{203, 213, 225}
-\definecolor{codekw}{RGB}{30, 58, 138}
-\definecolor{codecmt}{RGB}{71, 85, 105}
-\definecolor{codestr}{RGB}{15, 118, 110}
-
-\lstdefinelanguage{CSharp}{
-  morekeywords={public,private,protected,internal,class,interface,abstract,sealed,virtual,override,static,readonly,async,await,return,if,else,throw,new,using,namespace,try,catch,var,void,bool,int,decimal,double,string,DateTime,DateOnly,Task,IReadOnlyCollection,IReadOnlyList,IEnumerable,List,switch,case,record,partial},
-  sensitive=true,
-  morecomment=[l]{//},
-  morecomment=[s]{/*}{*/},
-  morestring=[b]"
-}
-
-\lstset{
-  backgroundcolor=\color{codebg},
-  frame=single,
-  rulecolor=\color{codeframe},
-  basicstyle=\ttfamily\footnotesize,
-  keywordstyle=\color{codekw}\bfseries,
-  commentstyle=\color{codecmt}\itshape,
-  stringstyle=\color{codestr},
-  breaklines=true,
-  tabsize=4,
-  numbers=left,
-  numberstyle=\tiny\color{gray},
-  captionpos=b
-}
-
-\renewcommand{\chaptername}{Chương}
+\input{preamble}
 
 \begin{document}
 
-% ==================== TRANG BÌA ====================
-\begin{titlepage}
-\centering
-{\large \textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI}}\\[0.2cm]
-{\normalsize \textbf{KHOA TOÁN -- TIN}}\\[2.0cm]
+% ==================== TRANG BÌA & PHẦN ĐẦU (LA MÃ) ====================
+\input{chapters/00_bia_mo_dau}
 
-{\Large \textbf{BÁO CÁO BÀI TẬP LỚN HỌC PHẦN}}\\[0.3cm]
-{\large \textbf{MI4090 -- LẬP TRÌNH HƯỚNG ĐỐI TƯỢNG}}\\[1.3cm]
+% ==================== MỤC LỤC & DANH MỤC ====================
+\markboth{Mục lục}{Mục lục}
+\tableofcontents
+\clearpage
 
-\rule{\linewidth}{0.6pt}\\[0.4cm]
-{\LARGE \textbf{XÂY DỰNG HỆ THỐNG THÔNG TIN QUẢN LÝ\\[0.2cm]
-BẢO TRÌ THIẾT BỊ NHÀ MÁY (WEB CMMS)}}\\[0.3cm]
-\rule{\linewidth}{0.6pt}\\[1.4cm]
+\phantomsection
+\addcontentsline{toc}{chapter}{Danh mục hình vẽ}
+\markboth{Danh mục hình vẽ}{Danh mục hình vẽ}
+\listoffigures
+\clearpage
 
-\begin{flushleft}
-\hspace{1.0cm} \textbf{Loại đề tài:} Hệ thống Thông tin Quản lý (HTTTQL) -- Nhóm 02 sinh viên\\[0.3cm]
-\hspace{1.0cm} \textbf{Thành viên 1 (TV1):} Nhóm Tài sản Thiết bị, Báo hỏng \& Kho Phụ tùng (\texttt{GitHub: leoraon})\\[0.2cm]
-\hspace{1.0cm} \textbf{Thành viên 2 (TV2):} Nhóm Hệ thống, Danh mục, Kế hoạch PM, Lệnh BT, Kho Tri thức \& Báo cáo (\texttt{GitHub: lethuydung07120513})\\[0.3cm]
-\hspace{1.0cm} \textbf{Kho mã nguồn:} \texttt{https://github.com/leoraon/OOP-CMMS}\\[0.3cm]
-\hspace{1.0cm} \textbf{Nhánh phát triển hợp nhất:} \texttt{develop} (bảo toàn \texttt{main} đến kỳ chốt 27/12/2026)
-\end{flushleft}
+\phantomsection
+\addcontentsline{toc}{chapter}{Danh mục bảng biểu}
+\markboth{Danh mục bảng biểu}{Danh mục bảng biểu}
+\listoftables
+\clearpage
 
-\vfill
-{\large Hà Nội, tháng 12 năm 2026}
-\end{titlepage}
-
-% ==================== CHECKLIST & TỰ KÊ KHAI ====================
+% ==================== KÝ HIỆU, PHÂN CÔNG & CHECKLIST ====================
+\renewcommand{\thetable}{\arabic{table}}
+\input{chapters/00b_ky_hieu_phan_cong}
 \input{chapters/Checklistbaocao}
 
-% ==================== MỤC LỤC ====================
-\tableofcontents
-\listoffigures
-\listoftables
-\newpage
-
-% ==================== CÁC CHƯƠNG CHÍNH ====================
+% ==================== CÁC CHƯƠNG CHÍNH (Ả RẬP) ====================
+\clearpage
+\pagenumbering{arabic}
+\renewcommand{\thetable}{\thechapter.\arabic{table}}
 \input{chapters/chuong1_khaosat}
 \input{chapters/chuong2_phantich}
 \input{chapters/chuong3_thietke}
@@ -117,8 +41,11 @@ BẢO TRÌ THIẾT BỊ NHÀ MÁY (WEB CMMS)}}\\[0.3cm]
 \input{chapters/chuong6_ketluan}
 
 % ==================== TÀI LIỆU THAM KHẢO ====================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+\markboth{Tài liệu tham khảo}{Tài liệu tham khảo}
 \bibliographystyle{ieeetr}
 \bibliography{refs}
-\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
 
 \end{document}

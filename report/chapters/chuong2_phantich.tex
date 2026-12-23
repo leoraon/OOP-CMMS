@@ -1,6 +1,6 @@
-\chapter{Phân tích Hệ thống \& Mô hình Nghiệp vụ}
+\chapter{Phân tích hệ thống và mô hình nghiệp vụ}\label{chap:phantich}
 
-\section{Đặc tả các Use Case cốt lõi (bao gồm luồng liên phân hệ TV1 $\leftrightarrow$ TV2)}
+\section{Đặc tả các ca sử dụng cốt lõi}\label{sec:usecase}
 
 Nhằm đáp ứng tối thiểu $\ge 8$ Use Case nghiệp vụ thực chất, trong đó có $\ge 4$ giao dịch phức hợp và $\ge 2$ luồng xuyên ranh giới TV1 $\leftrightarrow$ TV2, hệ thống định nghĩa 11 nhóm Use Case cốt lõi sau:
 
@@ -46,7 +46,7 @@ Nhằm đáp ứng tối thiểu $\ge 8$ Use Case nghiệp vụ thực chất, t
 \end{tabularx}
 \end{table}
 
-\section{Mô hình Dữ liệu Miền (ERD 27 bảng 3NF) \& Các bảng trung gian $n$--$n$}
+\section{Mô hình dữ liệu miền và các bảng trung gian}\label{sec:erd}
 
 Cơ sở dữ liệu vật lý \texttt{cmms\_db} trên MySQL 8.0 InnoDB bao gồm đúng \textbf{27 bảng đạt chuẩn 3NF}, không lưu trữ thuộc tính suy dẫn (\textit{TonKhoKhaDung}, \textit{TuoiThoMay}, \textit{TongGioDungMay}, \textit{ChenhLechDuTruThucDung} đều tính động khi truy vấn). Trong đó có \textbf{7 bảng kết hợp $n$--$n$} lưu trữ ngữ cảnh lịch sử/nghiệp vụ độc lập:
 
@@ -62,7 +62,7 @@ Cơ sở dữ liệu vật lý \texttt{cmms\_db} trên MySQL 8.0 InnoDB bao gồ
 
 Các khóa ngoại liên phân hệ nối trực tiếp giữa TV1 và TV2 gồm: \texttt{LENH\_BAO\_TRI.ThietBiId} $\rightarrow$ \texttt{THIET\_BI}, \texttt{LENH\_BAO\_TRI.YeuCauId} $\rightarrow$ \texttt{YEU\_CAU\_BAO\_TRI}, \texttt{KE\_HOACH\_BAO\_TRI.ThietBiId} $\rightarrow$ \texttt{THIET\_BI}, \texttt{BAO\_CAO\_SU\_CO.MaLoiChinhThucId} $\rightarrow$ \texttt{DANH\_MUC\_MA\_LOI}, và \texttt{PHIEU\_DU\_TRU\_XUAT\_DUNG.LenhBaoTriId} $\rightarrow$ \texttt{LENH\_BAO\_TRI}.
 
-\section{Hệ thống 11 Quy tắc Nghiệp vụ (QT-01 -- QT-11) \& Ma trận RBAC}
+\section{Quy tắc nghiệp vụ và ma trận phân quyền}\label{sec:quytac}
 
 Toàn bộ quy tắc kiểm soát nghiệp vụ và bảo mật phân quyền 5 vai trò được áp đặt đồng bộ qua Attribute \texttt{RequirePermissionAttribute} (22 mã quyền trong \texttt{MaQuyen.cs}) và lớp miền:
 
@@ -70,7 +70,7 @@ Toàn bộ quy tắc kiểm soát nghiệp vụ và bảo mật phân quyền 5 
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Danh mục 11 Quy tắc nghiệp vụ cốt lõi (QT-01 -- QT-11) trong hệ thống CMMS}
+\caption[Danh mục quy tắc nghiệp vụ cốt lõi]{Danh mục 11 Quy tắc nghiệp vụ cốt lõi (QT-01 -- QT-11) trong hệ thống CMMS}
 \begin{tabularx}{\textwidth}{|c|p{3.4cm}|X|c|}
 \hline
 \textbf{Mã QT} & \textbf{Tên quy tắc} & \textbf{Bất biến và cơ chế kiểm soát} & \textbf{Phân hệ} \\

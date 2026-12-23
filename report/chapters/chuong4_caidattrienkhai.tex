@@ -1,6 +1,6 @@
-\chapter{Cài đặt Hệ thống, Thiết kế API, Giao diện Web \& Triển khai}
+\chapter{Cài đặt, giao diện và triển khai hệ thống}\label{chap:caidat}
 
-\section{Thiết kế Tầng Biên HTTP: 17 RESTful Controllers \& Bảo mật}
+\section{Thiết kế tầng giao tiếp HTTP và bảo mật}\label{sec:api}
 
 Backend ASP.NET Core 10 (\texttt{CMMS.Backend}) phục vụ qua \textbf{17 Concrete Controller} kế thừa lớp cơ sở trừu tượng \texttt{ApiControllerBase} (tổng 18 tệp trong \texttt{Controllers/}). Lớp \texttt{ApiControllerBase} chuẩn hóa truy xuất định danh người dùng từ JWT Claims (\texttt{CurrentTaiKhoanId}, \texttt{CurrentNhanVienId}), giới hạn phạm vi \texttt{IsOperatorScopeOnly}/\texttt{IsTechnicianScopeOnly} và ánh xạ kết quả \texttt{ApiResponse<T>}.
 
@@ -58,7 +58,7 @@ Backend ASP.NET Core 10 (\texttt{CMMS.Backend}) phục vụ qua \textbf{17 Concr
     \item \texttt{AutoAuditMiddleware} \& \texttt{ClientNetworkHelper}: Giải mã \texttt{X-Forwarded-For} để gán nhãn \texttt{NguonTruyCap = 'LAN' | 'Internet'} và che trường mật khẩu/token trước khi lưu bảng \texttt{NHAT\_KY\_HE\_THONG}.
 \end{enumerate}
 
-\section{Giao diện Web React SPA \& Validation Hai lớp}
+\section{Giao diện web và kiểm tra dữ liệu hai lớp}\label{sec:giaodien}
 
 Ứng dụng trình diễn (\texttt{CMMS.Frontend}) biên dịch bằng Vite 6 sang \texttt{CMMS.Backend/wwwroot/assets/} (đã xóa bỏ hoàn toàn 12 tệp JS/CSS tĩnh đời cũ trong \texttt{wwwroot/js/} và \texttt{wwwroot/css/styles.css} để giữ mã nguồn sạch tuyệt đối). Hệ thống gồm 12 Views vận hành trên một \textbf{Main Shell} thống nhất (\texttt{InternalLayout.tsx}) kết hợp vùng \texttt{PublicPortalView.tsx} riêng biệt:
 \begin{itemize}[leftmargin=1.0cm]
@@ -77,7 +77,7 @@ builder.Services.AddSingleton<IReportExporter>(sp =>
         sp.GetRequiredService<ILogger<AuditLoggingExporterDecorator>>()));
 \end{lstlisting}
 
-\section{Đóng gói Clean-Room ($\le 3$ phút) \& Quy trình Git Cộng tác}
+\section{Đóng gói khởi chạy sạch và quy trình Git cộng tác}\label{sec:cleanroom}
 
 Để đảm bảo giảng viên hoặc kỹ sư vận hành mới dựng được hệ thống hoàn chỉnh trên máy sạch trong vòng $\le 3$ phút mà không chứa cấu hình cứng trong code:
 \begin{enumerate}[leftmargin=1.0cm]
