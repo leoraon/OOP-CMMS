@@ -6,14 +6,23 @@ using CMMS.Backend.Helpers.Exporters;
 using CMMS.Backend.Helpers.Search;
 using CMMS.Backend.Repositories.Adapters;
 using CMMS.Backend.Repositories.Implementations;
+using CMMS.Backend.Repositories.Interfaces;
 using CMMS.Backend.Services.Events;
 using CMMS.Backend.Services.Implementations;
+using CMMS.Backend.Services.Interfaces;
 using CMMS.Backend.Tests.Fixtures;
 using CMMS.Shared.Domain.Abstractions;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.Enums;
+using CMMS.Shared.Policies;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.FileProviders;
 using Xunit;
 
 namespace CMMS.Backend.Tests.Integration;
@@ -258,6 +267,265 @@ public sealed class CrossModuleRollbackAndParityTests
         Assert.Equal(15, faultsRes.Data!.Count);
         Assert.Equal(13, faultsRes.Data.Count(f => f.TrangThaiDuyet == CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet));
         Assert.Equal(2, faultsRes.Data.Count(f => f.TrangThaiDuyet == CmmsConstants.TrangThaiDuyetMaLoi.ChoDuyet));
+    }
+
+    // 6. CmmsDbContext mapping compatibility with ALL 7 TV1 private set entities from tv1-2212
+    [Fact]
+    public async Task CmmsDbContext_PrivateSetMappings_RoundTripAndTrackMutationsCorrectly()
+    {
+        using var h = new TestDbContextHandle();
+        var now = new DateTime(2026, 12, 22, 10, 0, 0);
+
+        // Verify [NotMapped] base/computed properties are excluded and shadow properties remain intact
+        var ycMeta = h.Db.Model.FindEntityType(typeof(YEU_CAU_BAO_TRI))!;
+        Assert.Null(ycMeta.FindProperty(nameof(CmmsDocumentBase.DocumentCode)));
+        Assert.Null(ycMeta.FindProperty(nameof(CmmsDocumentBase.Status)));
+        Assert.Null(ycMeta.FindProperty(nameof(CmmsDocumentBase.CreatedAt)));
+
+        var ptMeta = h.Db.Model.FindEntityType(typeof(PHU_TUNG))!;
+        Assert.Null(ptMeta.FindProperty(nameof(PHU_TUNG.TonKhoKhaDung)));
+        Assert.Null(ptMeta.FindProperty(nameof(PHU_TUNG.IsDuoiMucToiThieu)));
+        Assert.NotNull(ptMeta.FindProperty("RowVersion"));
+        Assert.True(ptMeta.FindProperty("RowVersion")!.IsConcurrencyToken);
+
+        var pxMeta = h.Db.Model.FindEntityType(typeof(PHIEU_DU_TRU_XUAT_DUNG))!;
+        Assert.Null(pxMeta.FindProperty(nameof(CmmsDocumentBase.DocumentCode)));
+        Assert.Null(pxMeta.FindProperty(nameof(CmmsDocumentBase.Status)));
+        Assert.Null(pxMeta.FindProperty(nameof(CmmsDocumentBase.CreatedAt)));
+
+        var cnkMeta = h.Db.Model.FindEntityType(typeof(PHIEU_CAP_NHAT_TON_KHO))!;
+        Assert.Null(cnkMeta.FindProperty(nameof(CmmsDocumentBase.DocumentCode)));
+        Assert.Null(cnkMeta.FindProperty(nameof(CmmsDocumentBase.Status)));
+        Assert.Null(cnkMeta.FindProperty(nameof(CmmsDocumentBase.CreatedAt)));
+
+        var bcscMeta = h.Db.Model.FindEntityType(typeof(BAO_CAO_SU_CO))!;
+        Assert.Null(bcscMeta.FindProperty(nameof(BAO_CAO_SU_CO.DowntimeHours)));
+        Assert.NotNull(bcscMeta.FindProperty("LaBaiHocTieuBieu"));
+
+        // Insert all 7 TV1 private-set entities & TV2 LENH_BAO_TRI
+        var tb = THIET_BI.Create(
+            "TB-MAP-01", "Máy kiểm thử mapping", null, "NHOM-TIEN-CNC",
+            "DC-CNC-01", "DC-CNC-01", "M-MAP", "SN-MAP-01", "Doosan",
+            new DateOnly(2026, 1, 1), 30, "Kiểm thử EF Core");
+        var yc = YEU_CAU_BAO_TRI.Create("YC-MAP-01", "TB-MAP-01", "NV013", now, "Lỗi cảm biến", null, true, 1, now.AddMinutes(30));
+        var pt = PHU_TUNG.Create("PT-MAP-01", "Cảm biến tiệm cận", "Dien", "M12", "Cái", 10, 2, "Test mapping");
+        var dm = DINH_MUC_LINH_KIEN.Create("TB-MAP-01", "PT-MAP-01", 2, true, "Trục chính");
+        var cnk = PHIEU_CAP_NHAT_TON_KHO.Create(
+            "CNK-MAP-01",
+            CmmsConstants.LoaiCapNhatKho.BoSungTuKhoNgoai,
+            "EXT-01",
+            now,
+            "NV002",
+            "Nhập bổ sung",
+            [new CHI_TIET_CAP_NHAT_TON_KHO { PhuTungId = "PT-MAP-01", SoLuongThayDoi = 5 }]);
+        var wo = LENH_BAO_TRI.CreateIncident("WO-MAP-01", "TB-MAP-01", "YC-MAP-01", "Thay cảm biến", 1, now, now.AddHours(2), "NV002");
+        var px = PHIEU_DU_TRU_XUAT_DUNG.Create(
+            "PX-MAP-01",
+            "WO-MAP-01",
+            "NV002",
+            now,
+            "Giữ chỗ cảm biến",
+            [new CHI_TIET_PHIEU_XUAT { PhieuXuatId = "PX-MAP-01", PhuTungId = "PT-MAP-01", SoLuongDuTru = 2 }]);
+        var bcsc = BAO_CAO_SU_CO.Create(
+            "WO-MAP-01", "LOI-QUA-NHIET", true, now, now.AddMinutes(45),
+            "Cảm biến lỗi", "Đứt dây", 40, "Thay mới", "NV003");
+
+        h.Db.THIET_BI.Add(tb);
+        h.Db.YEU_CAU_BAO_TRI.Add(yc);
+        h.Db.PHU_TUNG.Add(pt);
+        h.Db.DINH_MUC_LINH_KIEN.Add(dm);
+        h.Db.PHIEU_CAP_NHAT_TON_KHO.Add(cnk);
+        h.Db.LENH_BAO_TRI.Add(wo);
+        h.Db.PHIEU_DU_TRU_XUAT_DUNG.Add(px);
+        h.Db.BAO_CAO_SU_CO.Add(bcsc);
+        await h.Db.SaveChangesAsync();
+
+        // Clear tracker -> verify EF Core materializes private-set properties & navigations cleanly
+        h.Db.ChangeTracker.Clear();
+
+        var loadedTb = await h.Db.THIET_BI.Include(t => t.DinhMucLinhKiens).SingleAsync(t => t.ThietBiId == "TB-MAP-01");
+        var loadedYc = await h.Db.YEU_CAU_BAO_TRI.SingleAsync(y => y.YeuCauId == "YC-MAP-01");
+        var loadedPt = await h.Db.PHU_TUNG.SingleAsync(p => p.PhuTungId == "PT-MAP-01");
+        var loadedDm = await h.Db.DINH_MUC_LINH_KIEN.SingleAsync(d => d.ThietBiId == "TB-MAP-01" && d.PhuTungId == "PT-MAP-01");
+        var loadedCnk = await h.Db.PHIEU_CAP_NHAT_TON_KHO.Include(p => p.ChiTiets).SingleAsync(p => p.PhieuCapNhatId == "CNK-MAP-01");
+        var loadedPx = await h.Db.PHIEU_DU_TRU_XUAT_DUNG
+            .Include(p => p.ChiTiets)
+            .Include(p => p.LenhBaoTri)
+            .SingleAsync(p => p.PhieuXuatId == "PX-MAP-01");
+        var loadedBcsc = await h.Db.BAO_CAO_SU_CO.SingleAsync(b => b.LenhBaoTriId == "WO-MAP-01");
+
+        Assert.Single(loadedTb.DinhMucLinhKiens);
+        Assert.Equal("YC-MAP-01", loadedYc.YeuCauId);
+        Assert.Equal(CmmsConstants.TrangThaiYeuCau.ChoTiepNhan, loadedYc.TrangThaiYeuCau);
+        Assert.Equal(10m, loadedPt.SoLuongTonHienCo);
+        Assert.Equal(1, h.Db.Entry(loadedPt).Property<int>("RowVersion").CurrentValue);
+        Assert.Equal(2m, loadedDm.SoLuongDinhMuc);
+        Assert.Single(loadedCnk.ChiTiets);
+        Assert.Single(loadedPx.ChiTiets);
+        Assert.Equal("WO-MAP-01", loadedPx.LenhBaoTri.LenhBaoTriId);
+        Assert.False(h.Db.Entry(loadedBcsc).Property<bool>("LaBaiHocTieuBieu").CurrentValue);
+
+        // Mutate through domain methods -> verify EF tracks changes & bumps shadow RowVersion on PHU_TUNG
+        loadedTb.UpdateStatus(CmmsConstants.TrangThaiThietBi.DangBaoTri);
+        loadedYc.Approve("NV002", now.AddMinutes(5), 1, CmmsConstants.HuongXuLy.SuaChuaKhanCap, "LOI-QUA-NHIET", "Duyệt");
+        loadedPt.Reserve(2);
+        loadedDm.Update(3, true, "Ổ trục chính");
+        loadedCnk.Confirm("NV013", now.AddMinutes(10));
+        loadedPx.SubmitActualUsage("NV003", now.AddMinutes(30), vuotDuTru: false);
+        loadedBcsc.UpdateReport("LOI-QUA-NHIET", true, now, now.AddHours(1), "Hỏng cảm biến", "Đứt cáp", 50, "Thay mới", "NV003");
+        h.Db.Entry(loadedBcsc).Property<bool>("LaBaiHocTieuBieu").CurrentValue = true;
+        await h.Db.SaveChangesAsync();
+
+        Assert.Equal(2, h.Db.Entry(loadedPt).Property<int>("RowVersion").CurrentValue);
+
+        h.Db.ChangeTracker.Clear();
+        var afterTb = await h.Db.THIET_BI.AsNoTracking().SingleAsync(t => t.ThietBiId == "TB-MAP-01");
+        var afterYc = await h.Db.YEU_CAU_BAO_TRI.AsNoTracking().SingleAsync(y => y.YeuCauId == "YC-MAP-01");
+        var afterPt = await h.Db.PHU_TUNG.AsNoTracking().SingleAsync(p => p.PhuTungId == "PT-MAP-01");
+        var afterDm = await h.Db.DINH_MUC_LINH_KIEN.AsNoTracking().SingleAsync(d => d.ThietBiId == "TB-MAP-01" && d.PhuTungId == "PT-MAP-01");
+        var afterCnk = await h.Db.PHIEU_CAP_NHAT_TON_KHO.AsNoTracking().SingleAsync(p => p.PhieuCapNhatId == "CNK-MAP-01");
+        var afterPx = await h.Db.PHIEU_DU_TRU_XUAT_DUNG.AsNoTracking().SingleAsync(p => p.PhieuXuatId == "PX-MAP-01");
+        var afterBcsc = await h.Db.BAO_CAO_SU_CO.AsNoTracking()
+            .Where(b => b.LenhBaoTriId == "WO-MAP-01")
+            .Select(b => new { b.MucDoAnhHuongPhanTram, LaBaiHocTieuBieu = EF.Property<bool>(b, "LaBaiHocTieuBieu") })
+            .SingleAsync();
+
+        Assert.Equal(CmmsConstants.TrangThaiThietBi.DangBaoTri, afterTb.TrangThaiVanHanh);
+        Assert.Equal(CmmsConstants.TrangThaiYeuCau.DaPheDuyet, afterYc.TrangThaiYeuCau);
+        Assert.Equal("NV002", afterYc.NguoiDuyetId);
+        Assert.Equal(2m, afterPt.SoLuongDangDuTru);
+        Assert.Equal(8m, afterPt.TonKhoKhaDung);
+        Assert.Equal(3m, afterDm.SoLuongDinhMuc);
+        Assert.Equal(CmmsConstants.TrangThaiCapNhatKho.DaXacNhan, afterCnk.TrangThaiPhieu);
+        Assert.Equal(CmmsConstants.TrangThaiPhieuXuat.DaKhaiBaoThucDung, afterPx.TrangThaiPhieu);
+        Assert.Equal(50, afterBcsc.MucDoAnhHuongPhanTram);
+        Assert.True(afterBcsc.LaBaiHocTieuBieu);
+    }
+
+    // 7. Gate 4.3 (23/12 morning TV1 task): Program.cs DI resolves all 5 TV1 repositories, 5 TV1 services & SLA policies
+    [Fact]
+    public async Task Gate43_ProgramDiContainer_ResolvesAllTv1RepositoriesAndServices_Cleanly()
+    {
+        using var conn = new SqliteConnection("DataSource=:memory:");
+        conn.Open();
+
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("JwtSettings:SecretKey", "CMMS_DI_Check_Secret_Key_Must_Be_Long_Enough_2026!");
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<IDbContextOptionsConfiguration<CmmsDbContext>>();
+                services.RemoveAll<DbContextOptions<CmmsDbContext>>();
+                services.RemoveAll<CmmsDbContext>();
+                services.AddDbContext<CmmsDbContext>(opt => opt.UseSqlite(conn));
+            });
+        });
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+
+        Assert.IsType<EfThietBiRepository>(sp.GetRequiredService<IThietBiRepository>());
+        Assert.IsType<EfYeuCauRepository>(sp.GetRequiredService<IYeuCauRepository>());
+        Assert.IsType<EfKhoRepository>(sp.GetRequiredService<IKhoRepository>());
+        Assert.IsType<EfDanhMucRepository>(sp.GetRequiredService<IDanhMucRepository>());
+        Assert.IsType<EfTv1ReportQueryRepository>(sp.GetRequiredService<ITv1ReportQueryRepository>());
+
+        Assert.IsType<ThietBiService>(sp.GetRequiredService<IThietBiService>());
+        Assert.IsType<YeuCauService>(sp.GetRequiredService<IYeuCauService>());
+        Assert.IsType<KhoService>(sp.GetRequiredService<IKhoService>());
+        Assert.IsType<DanhMucService>(sp.GetRequiredService<IDanhMucService>());
+        Assert.IsType<BaoCaoService>(sp.GetRequiredService<IBaoCaoService>());
+
+        var policies = sp.GetServices<IIncidentSlaPolicy>().ToList();
+        Assert.Contains(policies, p => p is CriticalMachineStopSlaPolicy);
+        Assert.Contains(policies, p => p is StandardSlaPolicy);
+    }
+
+    // 8. EquipmentDecommissionedEvent via ThietBiService.UpdateAsync deactivates active & paused PM plans atomically
+    [Fact]
+    public async Task ThietBiService_UpdateAsyncToNgungSuDung_DeactivatesActiveAndPausedPmPlans()
+    {
+        using var h = new TestDbContextHandle();
+        var activePlan = KE_HOACH_BAO_TRI.Create(
+            "KH-UPD-01", "PM đang chạy", "TB-CNC-01", "CK-CNC-01",
+            CmmsConstants.DonViChuKy.Ngay, 30, 3, 60,
+            new DateOnly(2026, 6, 1), new DateOnly(2026, 7, 1), null,
+            CmmsConstants.TrangThaiKeHoach.DangApDung);
+        var pausedPlan = KE_HOACH_BAO_TRI.Create(
+            "KH-UPD-02", "PM tạm dừng", "TB-CNC-01", "CK-CNC-01",
+            CmmsConstants.DonViChuKy.Ngay, 30, 3, 60,
+            new DateOnly(2026, 6, 1), new DateOnly(2026, 7, 1), null,
+            CmmsConstants.TrangThaiKeHoach.TamDung);
+        h.Db.KE_HOACH_BAO_TRI.AddRange(activePlan, pausedPlan);
+        await h.Db.SaveChangesAsync();
+
+        var tbSvc = new ThietBiService(
+            h.Db,
+            new FileStorageHelper(new DummyWebHostEnv()),
+            []);
+
+        var res = await tbSvc.UpdateAsync("TB-CNC-01", new ThietBiUpsertReq
+        {
+            ThietBiId = "TB-CNC-01",
+            TenThietBi = "Máy Tiện CNC Doosan",
+            NhomThietBiId = "NHOM-TIEN-CNC",
+            ViTriLapDatId = "DC-CNC-01",
+            BoPhanQuanLyId = "DC-CNC-01",
+            Model = "Lynx 220",
+            Serial = "SN-001",
+            NhaSanXuat = "Doosan",
+            NgayDuaVaoSuDung = new DateOnly(2023, 1, 15),
+            ChuKyBaoTriKhuyenNghiNgay = 30,
+            CongDungMoTa = "Tiện trục chính xác",
+            TrangThaiVanHanh = CmmsConstants.TrangThaiThietBi.NgungSuDung
+        });
+
+        Assert.True(res.Success, res.Message);
+        h.Db.ChangeTracker.Clear();
+
+        var plans = await h.Db.KE_HOACH_BAO_TRI.AsNoTracking()
+            .Where(k => k.KeHoachId == "KH-UPD-01" || k.KeHoachId == "KH-UPD-02")
+            .ToListAsync();
+        Assert.Equal(2, plans.Count);
+        Assert.All(plans, p => Assert.Equal(CmmsConstants.TrangThaiKeHoach.NgungApDung, p.TrangThaiKeHoach));
+    }
+
+    // 9. CAU_HINH_MUC_UU_TIEN private set round-trip through YeuCauService.UpdateMucUuTienAsync + EfYeuCauRepository + EfUnitOfWork
+    [Fact]
+    public async Task YeuCauService_UpdateMucUuTienAsync_PersistsPrivateSetChangesThroughRepositoryAndUow()
+    {
+        using var h = new TestDbContextHandle();
+        var ycSvc = new YeuCauService(
+            new EfYeuCauRepository(h.Db),
+            new EfUnitOfWork(h.Db),
+            new FileStorageHelper(new DummyWebHostEnv()));
+
+        var res = await ycSvc.UpdateMucUuTienAsync(2, new MucUuTienDto
+        {
+            MucUuTienId = 2,
+            TenMucUuTien = "Cao (SLA mới)",
+            ThuTuUuTien = 2,
+            MaMauHienThi = "#EA580C",
+            ThoiHanPhanHoiPhut = 90
+        });
+
+        Assert.True(res.Success, res.Message);
+        h.Db.ChangeTracker.Clear();
+
+        var reloaded = await h.Db.CAU_HINH_MUC_UU_TIEN.AsNoTracking().SingleAsync(m => m.MucUuTienId == 2);
+        Assert.Equal("Cao (SLA mới)", reloaded.TenMucUuTien);
+        Assert.Equal("#EA580C", reloaded.MaMauHienThi);
+        Assert.Equal(90, reloaded.ThoiHanPhanHoiPhut);
+    }
+
+    private sealed class DummyWebHostEnv : IWebHostEnvironment
+    {
+        public string ApplicationName { get; set; } = "CMMS.Tests";
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
+        public string WebRootPath { get; set; } = Path.GetTempPath();
+        public string EnvironmentName { get; set; } = "Testing";
+        public string ContentRootPath { get; set; } = Path.GetTempPath();
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 
     private sealed class FakeEmptyServiceProvider : IServiceProvider

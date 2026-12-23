@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Security;
 using CMMS.Backend.Domain.States.LenhBaoTri;
 using CMMS.Backend.Entities;
@@ -595,6 +596,70 @@ public sealed class Tv2CoreUnitTests
         Assert.Throws<ValidationException>(() => validator.ValidateAndBuildAuditLabel(new ExternalIncidentIntakeDoc("", "MoiTao")));
     }
 
+    // 16b. Real Cross-Module LSP: Pair TV1 YEU_CAU_BAO_TRI (+ PHIEU_DU_TRU_XUAT_DUNG) with TV2 LENH_BAO_TRI via CmmsDocumentBase
+    [Fact]
+    public void CrossModuleLsp_YeuCauBaoTriAndLenhBaoTri_SubstitutePolymorphicallyViaCmmsDocumentBase()
+    {
+        var now = new DateTime(2026, 12, 22, 9, 0, 0);
+
+        // TV1 real entities (private set, inheriting CmmsDocumentBase)
+        var yeuCau = YEU_CAU_BAO_TRI.Create(
+            "YC-LSP-2212",
+            "TB-CNC-01",
+            "NV013",
+            now,
+            "Trục chính rung bất thường",
+            null,
+            mayDangDung: true,
+            mucUuTienDeXuatId: 1,
+            hanPhanHoi: now.AddMinutes(30));
+
+        var phieuXuat = PHIEU_DU_TRU_XUAT_DUNG.Create(
+            "PX-LSP-2212",
+            "WO-LSP-2212",
+            "NV002",
+            now,
+            "Dự trù vòng bi");
+
+        // TV2 real entity (private set, inheriting CmmsDocumentBase)
+        var lenhBaoTri = LENH_BAO_TRI.CreateIncident(
+            "WO-LSP-2212",
+            "TB-CNC-01",
+            yeuCau.YeuCauId,
+            "Kiểm tra và thay vòng bi trục chính",
+            1,
+            now,
+            now.AddHours(2),
+            "NV002");
+
+        CmmsDocumentBase[] crossModuleBatch = [yeuCau, lenhBaoTri, phieuXuat];
+
+        var validator = new DocumentSubmissionValidator();
+        var labels = validator.ValidateBatch(crossModuleBatch);
+
+        Assert.Equal(3, labels.Count);
+        Assert.Equal("YC-LSP-2212", crossModuleBatch[0].DocumentCode);
+        Assert.Equal(CmmsConstants.TrangThaiYeuCau.ChoTiepNhan, crossModuleBatch[0].Status);
+        Assert.Equal(now, crossModuleBatch[0].CreatedAt);
+        Assert.Contains("YEU_CAU_BAO_TRI:YC-LSP-2212", labels[0]);
+
+        Assert.Equal("WO-LSP-2212", crossModuleBatch[1].DocumentCode);
+        Assert.Equal(CmmsConstants.TrangThaiLenh.MoiTao, crossModuleBatch[1].Status);
+        Assert.Equal(now, crossModuleBatch[1].CreatedAt);
+        Assert.Contains("LenhBaoTri:WO-LSP-2212", labels[1]);
+
+        Assert.Equal("PX-LSP-2212", crossModuleBatch[2].DocumentCode);
+        Assert.Equal(CmmsConstants.TrangThaiPhieuXuat.DangDuTru, crossModuleBatch[2].Status);
+        Assert.Contains("PHIEU_DU_TRU_XUAT_DUNG:PX-LSP-2212", labels[2]);
+
+        // Polymorphic state updates are immediately reflected through base contract properties
+        yeuCau.Approve("NV002", now.AddMinutes(5), 1, CmmsConstants.HuongXuLy.SuaChuaKhanCap, "LOI-QUA-NHIET", "Kiểm tra ngay");
+        lenhBaoTri.AssignTechnician("NV003", "NV002", now, now.AddHours(2), CmmsConstants.VaiTroTrongLenh.ThoChinh, now.AddMinutes(10));
+
+        Assert.Equal(CmmsConstants.TrangThaiYeuCau.DaPheDuyet, crossModuleBatch[0].Status);
+        Assert.Equal(CmmsConstants.TrangThaiLenh.DaPhanCong, crossModuleBatch[1].Status);
+    }
+
     // 17. CAU_HINH_MUC_UU_TIEN domain invariants for Create & Update
     [Fact]
     public void CauHinhMucUuTien_CreateAndUpdate_EnforceDomainInvariants()
@@ -635,5 +700,93 @@ public sealed class Tv2CoreUnitTests
         Assert.Equal(ClosedXML.Excel.XLAlignmentHorizontalValues.Right, ws.Cell(8, 3).Style.Alignment.Horizontal);
         Assert.Equal("#,##0.00", ws.Cell(8, 3).Style.NumberFormat.Format);
         Assert.Equal("TB-CNC-01", ws.Cell(8, 1).GetString());
+    }
+
+    // 19. Gate 4.3 (23/12 morning TV1 task): 0/16 service files use EF Core; 0/15 service classes expose CmmsDbContext in DI ctor or fields
+    [Fact]
+    public void Gate43_AllServiceImplementations_HaveZeroDirectEfCoreOrDbContextDependencies()
+    {
+        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        var servicesDir = Path.Combine(repoRoot, "CMMS.Backend", "Services", "Implementations");
+        var csFiles = Directory.GetFiles(servicesDir, "*.cs", SearchOption.TopDirectoryOnly)
+            .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        Assert.Equal(16, csFiles.Length);
+        foreach (var file in csFiles)
+        {
+            var content = File.ReadAllText(file);
+            Assert.DoesNotContain("using Microsoft.EntityFrameworkCore", content, StringComparison.Ordinal);
+            Assert.DoesNotContain("Microsoft.EntityFrameworkCore.", content, StringComparison.Ordinal);
+        }
+
+        var backendAsm = typeof(ThietBiService).Assembly;
+        var serviceTypes = backendAsm.GetTypes()
+            .Where(t => t.IsClass && t.IsPublic && !t.IsAbstract
+                        && t.Namespace == "CMMS.Backend.Services.Implementations"
+                        && t.Name.EndsWith("Service", StringComparison.Ordinal))
+            .OrderBy(t => t.Name, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Equal(15, serviceTypes.Length);
+        foreach (var svcType in serviceTypes)
+        {
+            var publicCtors = svcType.GetConstructors(BindingFlags.Public | BindingFlags.Instance);
+            Assert.NotEmpty(publicCtors);
+            foreach (var ctor in publicCtors)
+            {
+                Assert.DoesNotContain(ctor.GetParameters(), p => p.ParameterType == typeof(CmmsDbContext));
+            }
+
+            var dbContextFields = svcType
+                .GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .Where(f => f.FieldType == typeof(CmmsDbContext))
+                .ToArray();
+            Assert.Empty(dbContextFields);
+        }
+
+        // Verify the 5 TV1 services inject their corresponding repository interfaces in public DI constructors
+        var expectedRepos = new (Type Service, Type Repo)[]
+        {
+            (typeof(ThietBiService), typeof(IThietBiRepository)),
+            (typeof(YeuCauService), typeof(IYeuCauRepository)),
+            (typeof(KhoService), typeof(IKhoRepository)),
+            (typeof(DanhMucService), typeof(IDanhMucRepository)),
+            (typeof(BaoCaoService), typeof(ITv1ReportQueryRepository))
+        };
+
+        foreach (var (svcType, repoType) in expectedRepos)
+        {
+            Assert.Contains(
+                svcType.GetConstructors(BindingFlags.Public | BindingFlags.Instance),
+                ctor => ctor.GetParameters().Any(p => p.ParameterType == repoType));
+        }
+    }
+
+    // 20. CAU_HINH_MUC_UU_TIEN encapsulation lock: private parameterless ctor and private setters on all properties
+    [Fact]
+    public void CauHinhMucUuTien_Encapsulation_UsesPrivateConstructorAndPrivateSetters()
+    {
+        var type = typeof(CAU_HINH_MUC_UU_TIEN);
+        var ctor = type.GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
+        Assert.NotNull(ctor);
+        Assert.True(ctor!.IsPrivate);
+
+        var propNames = new[]
+        {
+            nameof(CAU_HINH_MUC_UU_TIEN.MucUuTienId),
+            nameof(CAU_HINH_MUC_UU_TIEN.TenMucUuTien),
+            nameof(CAU_HINH_MUC_UU_TIEN.ThuTuUuTien),
+            nameof(CAU_HINH_MUC_UU_TIEN.MaMauHienThi),
+            nameof(CAU_HINH_MUC_UU_TIEN.ThoiHanPhanHoiPhut)
+        };
+
+        foreach (var name in propNames)
+        {
+            var prop = type.GetProperty(name);
+            Assert.NotNull(prop);
+            Assert.NotNull(prop!.SetMethod);
+            Assert.True(prop.SetMethod!.IsPrivate, $"Property {name} must have a private setter.");
+        }
     }
 }
