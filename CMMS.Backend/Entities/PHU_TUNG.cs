@@ -116,7 +116,7 @@ public class PHU_TUNG
         var newTon = SoLuongTonHienCo + delta;
         if (newTon < 0)
             throw new BusinessRuleException($"Phụ tùng '{TenPhuTung}' không thể điều chỉnh làm tồn kho bị âm.");
-        if (!allowBelowReserved && newTon < SoLuongDangDuTru)
+        if (!allowBelowReserved && delta < 0 && newTon < SoLuongDangDuTru)
             throw new BusinessRuleException(
                 $"Phụ tùng '{TenPhuTung}' không thể điều chỉnh tồn kho ({newTon}) thấp hơn số lượng đang giữ chỗ ({SoLuongDangDuTru}).");
 

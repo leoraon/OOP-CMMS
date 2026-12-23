@@ -291,4 +291,20 @@ public sealed class Tv1DomainAndSlaUnitTests
         Assert.Throws<ValidationException>(() => slip.Confirm("NV001", createdAt.AddMinutes(-1)));
         Assert.Throws<ValidationException>(() => slip.Reject("NV001", createdAt.AddMinutes(-1)));
     }
+
+    // 9. PHU_TUNG.AdjustStock cho phép nhập bổ sung (+delta) ngay cả khi sau khi nhập tồn vẫn < đang giữ chỗ
+    [Fact]
+    public void PhuTung_AdjustStock_AllowsPositiveReplenishmentWhileStillBelowReserved()
+    {
+        var part = PHU_TUNG.Create(
+            "PT-TEST-07", "Vòng bi 6208", CmmsConstants.LoaiPhuTung.CoKhi,
+            "40x80x18", "Cái", soLuongTonHienCo: 2, mucTonToiThieu: 3);
+        part.Reserve(10, allowBackorder: true); // Ton = 2, DuTru = 10
+
+        // Nhập bổ sung đợt 1 (+5) -> Ton = 7 < DuTru = 10 vẫn phải thành công (không bị chặn)
+        part.AdjustStock(5, allowBelowReserved: false);
+        Assert.Equal(7, part.SoLuongTonHienCo);
+        Assert.Equal(10, part.SoLuongDangDuTru);
+        Assert.Equal(-3, part.TonKhoKhaDung);
+    }
 }
