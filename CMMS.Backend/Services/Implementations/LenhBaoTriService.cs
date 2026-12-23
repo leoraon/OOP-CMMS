@@ -676,7 +676,14 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
         if (lenh.TrangThaiLenh != CmmsConstants.TrangThaiLenh.TamDung)
             return ApiResponse<bool>.Fail("Chỉ có thể tiếp tục lệnh đang tạm dừng.");
 
-        _stateRegistry.Resolve(lenh.TrangThaiLenh).EnsureCanStart(lenh);
+        try
+        {
+            _stateRegistry.Resolve(lenh.TrangThaiLenh).EnsureCanStart(lenh);
+        }
+        catch (InvalidStateTransitionException ex)
+        {
+            return ApiResponse<bool>.Fail(ex.Message);
+        }
 
         var activeAssignments = lenh.PhanCongKtvs
             .Where(p => p.TrangThaiPhanCong is CmmsConstants.TrangThaiPhanCong.DaGiao or CmmsConstants.TrangThaiPhanCong.DangLam)
@@ -740,8 +747,14 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
 
         var lenh = await _repo.GetWithAssignmentsAndReportAsync(lenhBaoTriId);
         if (lenh == null) return ApiResponse<bool>.Fail("Không tìm thấy lệnh bảo trì.");
-        if (lenh.TrangThaiLenh is not (CmmsConstants.TrangThaiLenh.DangThucHien or CmmsConstants.TrangThaiLenh.TamDung))
+        try
+        {
+            _stateRegistry.Resolve(lenh.TrangThaiLenh).EnsureCanComplete(lenh);
+        }
+        catch (InvalidStateTransitionException)
+        {
             return ApiResponse<bool>.Fail("Chỉ có thể kết thúc lệnh đang thực hiện hoặc tạm dừng.");
+        }
 
         var activeAssignments = lenh.PhanCongKtvs
             .Where(p => p.TrangThaiPhanCong != CmmsConstants.TrangThaiPhanCong.HuyDieuChuyen)

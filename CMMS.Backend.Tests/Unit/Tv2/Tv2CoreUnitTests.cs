@@ -789,4 +789,75 @@ public sealed class Tv2CoreUnitTests
             Assert.True(prop.SetMethod!.IsPrivate, $"Property {name} must have a private setter.");
         }
     }
+
+    // 21. KnowledgeBaseService edge cases: reject negative priority id, exclude system fallback in suggestions, deduplicate auto-generated code
+    [Fact]
+    public async Task KnowledgeBaseService_ReviewSuggestAndAutoCode_HandleEdgeCasesCleanly()
+    {
+        var now = new DateTime(2026, 6, 1, 10, 0, 0);
+        var repo = new FakeKnowledgeBaseRepository();
+        repo.FaultCodes[CmmsConstants.MaLoiHeThong.ChuaPhanLoai] = DANH_MUC_MA_LOI.CreateApproved(
+            CmmsConstants.MaLoiHeThong.ChuaPhanLoai,
+            "Sự cố chưa phân loại",
+            "Lỗi mới chưa có trong danh mục chuẩn",
+            null,
+            CmmsConstants.PhanHeKyThuat.Chung,
+            CmmsConstants.NguonGocMaLoi.ThucTeXuong,
+            null,
+            null,
+            null,
+            "NV002",
+            now);
+
+        var svc = new KnowledgeBaseService(
+            repo, new FakeUnitOfWork(), new WeightedNaturalSearchStrategy(), new DocumentSubmissionValidator(),
+            new FakeDomainEventBus(), new FakeAuditWriter(), [new FakeReportExporter()], new FixedTimeProvider(now));
+
+        // 1) ReviewFaultCodeAsync rejects negative MucUuTienMacDinhId (while preserving 0 as clear sentinel)
+        var negRes = await svc.ReviewFaultCodeAsync(CmmsConstants.MaLoiHeThong.ChuaPhanLoai, new FaultCodeApproveReq
+        {
+            PheDuyet = true,
+            MucUuTienMacDinhId = -1
+        }, "NV002", 3);
+        Assert.False(negRes.Success);
+
+        // 2) SuggestFaultCodesAsync excludes system fallback LOI-CHUA-PHAN-LOAI
+        var suggestions = await svc.SuggestFaultCodesAsync("chưa phân loại");
+        Assert.DoesNotContain(suggestions, x => x.MaLoiId == CmmsConstants.MaLoiHeThong.ChuaPhanLoai);
+
+        // 3) Auto-generated fault codes with matching 16-char prefix get unique suffix (<= 20 chars)
+        var first = await svc.CreateApprovedFaultCodeAsync(new FaultCodeProposeReq
+        {
+            TenLoaiSuCo = "Hỏng vòng bi trục chính trước",
+            MoTaDauHieu = "Tiếng rít ổ trước"
+        }, "NV002", 3);
+        var second = await svc.CreateApprovedFaultCodeAsync(new FaultCodeProposeReq
+        {
+            TenLoaiSuCo = "Hỏng vòng bi trục chính sau",
+            MoTaDauHieu = "Tiếng rít ổ sau"
+        }, "NV002", 3);
+
+        Assert.True(first.Success, first.Message);
+        Assert.True(second.Success, second.Message);
+        Assert.NotEqual(first.Data!.MaLoiId, second.Data!.MaLoiId);
+        Assert.True(second.Data.MaLoiId.Length <= 20);
+        Assert.EndsWith("-2", second.Data.MaLoiId);
+    }
+
+    // 22. GoF State & Domain alignment: TamDungState allows Complete; LENH_BAO_TRI.Cancel blocks DaNghiemThu
+    [Fact]
+    public void WorkOrderState_TamDungAllowsComplete_AndDomainCancelBlocksDaNghiemThu()
+    {
+        var now = new DateTime(2026, 6, 1, 10, 0, 0);
+        var registry = new WorkOrderStateRegistry();
+        var wo = LENH_BAO_TRI.CreateIncident(
+            "WO-ST-ALIGN-01", "TB-CNC-01", "YC-01", "Sửa lỗi", 1, now, now.AddHours(2), "NV002");
+
+        wo.ForceStateForAuditSeed(CmmsConstants.TrangThaiLenh.TamDung);
+        registry.Resolve(wo.TrangThaiLenh).EnsureCanComplete(wo);
+
+        wo.ForceStateForAuditSeed(CmmsConstants.TrangThaiLenh.DaNghiemThu);
+        Assert.Throws<InvalidStateTransitionException>(() => registry.Resolve(wo.TrangThaiLenh).EnsureCanCancel(wo));
+        Assert.Throws<InvalidStateTransitionException>(() => wo.Cancel("Thử hủy lệnh đã nghiệm thu"));
+    }
 }

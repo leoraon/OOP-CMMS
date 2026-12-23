@@ -74,7 +74,10 @@ public sealed class KnowledgeBaseService(
             phanHeKyThuat: null,
             trangThaiDuyet: CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet);
 
-        return res.Data?.Take(5).ToList() ?? [];
+        return res.Data?
+            .Where(x => !string.Equals(x.MaLoiId, CmmsConstants.MaLoiHeThong.ChuaPhanLoai, StringComparison.OrdinalIgnoreCase))
+            .Take(5)
+            .ToList() ?? [];
     }
 
     public Task<ApiResponse<FaultCodeDetailDto>> CreateApprovedFaultCodeAsync(
@@ -108,17 +111,16 @@ public sealed class KnowledgeBaseService(
         string code;
         if (string.IsNullOrWhiteSpace(req.MaLoiId))
         {
-            code = BuildStandardFaultCode(tenSuCo);
+            code = await ResolveUniqueAutoFaultCodeAsync(tenSuCo);
         }
         else
         {
             code = req.MaLoiId.Trim().ToUpperInvariant();
             if (code.Length > 20)
                 return ApiResponse<FaultCodeDetailDto>.Fail("Mã lỗi chuẩn hóa tối đa 20 ký tự.");
+            if (await repo.FaultCodeExistsAsync(code))
+                return ApiResponse<FaultCodeDetailDto>.Fail($"Mã lỗi '{code}' đã tồn tại trong danh mục.");
         }
-
-        if (await repo.FaultCodeExistsAsync(code))
-            return ApiResponse<FaultCodeDetailDto>.Fail($"Mã lỗi '{code}' đã tồn tại trong danh mục.");
 
         if (!string.IsNullOrWhiteSpace(req.NhomThietBiId) && !await repo.EquipmentGroupExistsAsync(req.NhomThietBiId.Trim()))
             return ApiResponse<FaultCodeDetailDto>.Fail($"Nhóm thiết bị '{req.NhomThietBiId}' không tồn tại.");
@@ -207,6 +209,9 @@ public sealed class KnowledgeBaseService(
 
         if (!string.IsNullOrWhiteSpace(req.NhomThietBiId) && !await repo.EquipmentGroupExistsAsync(req.NhomThietBiId.Trim()))
             return ApiResponse<FaultCodeDetailDto>.Fail($"Nhóm thiết bị '{req.NhomThietBiId}' không tồn tại.");
+
+        if (req.MucUuTienMacDinhId < 0)
+            return ApiResponse<FaultCodeDetailDto>.Fail($"Mức ưu tiên '{req.MucUuTienMacDinhId}' không hợp lệ.");
 
         if (req.MucUuTienMacDinhId is > 0 && !await repo.PriorityExistsAsync(req.MucUuTienMacDinhId.Value))
             return ApiResponse<FaultCodeDetailDto>.Fail($"Mức ưu tiên '{req.MucUuTienMacDinhId}' không tồn tại.");
@@ -433,6 +438,25 @@ public sealed class KnowledgeBaseService(
         var bytes = exporter.Export(title, subtitle, headers, rows);
         var fileName = $"Co_So_Tri_Thuc_Bao_Tri_{LocalNow:yyyyMMdd_HHmm}.{exporter.FileExtension}";
         return (true, bytes, exporter.ContentType, fileName, string.Empty);
+    }
+
+    private async Task<string> ResolveUniqueAutoFaultCodeAsync(string tenLoaiSuCo)
+    {
+        var baseCode = BuildStandardFaultCode(tenLoaiSuCo);
+        if (!await repo.FaultCodeExistsAsync(baseCode))
+            return baseCode;
+
+        for (int suffix = 2; suffix <= 999; suffix++)
+        {
+            var tail = $"-{suffix}";
+            var maxPrefixLen = 20 - tail.Length;
+            var prefix = baseCode.Length > maxPrefixLen ? baseCode[..maxPrefixLen].TrimEnd('-') : baseCode;
+            var candidate = $"{prefix}{tail}";
+            if (!await repo.FaultCodeExistsAsync(candidate))
+                return candidate;
+        }
+
+        return $"LOI-{Guid.NewGuid():N}"[..20].ToUpperInvariant();
     }
 
     private static string BuildStandardFaultCode(string tenLoaiSuCo)

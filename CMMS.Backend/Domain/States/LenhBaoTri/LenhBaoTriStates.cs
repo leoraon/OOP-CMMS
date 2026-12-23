@@ -71,6 +71,7 @@ public sealed class TamDungState() : WorkOrderStateBase(CmmsConstants.TrangThaiL
     public override void EnsureCanReschedule(LENH_BAO_TRI wo) { }
     public override void EnsureCanAssignTechnician(LENH_BAO_TRI wo) { }
     public override void EnsureCanStart(LENH_BAO_TRI wo) { }
+    public override void EnsureCanComplete(LENH_BAO_TRI wo) { }
     public override void EnsureCanCancel(LENH_BAO_TRI wo) { }
 }
 

@@ -267,8 +267,10 @@ public class LENH_BAO_TRI : CmmsDocumentBase
 
     public void Cancel(string reason)
     {
-        if (TrangThaiLenh == CmmsConstants.TrangThaiLenh.DaDong || TrangThaiLenh == CmmsConstants.TrangThaiLenh.DaHuy)
-            throw new InvalidStateTransitionException("Không thể hủy lệnh đã đóng hoặc đã hủy trước đó.");
+        if (TrangThaiLenh is CmmsConstants.TrangThaiLenh.DaDong
+            or CmmsConstants.TrangThaiLenh.DaHuy
+            or CmmsConstants.TrangThaiLenh.DaNghiemThu)
+            throw new InvalidStateTransitionException("Không thể hủy lệnh đã nghiệm thu, đã đóng hoặc đã hủy trước đó.");
         if (string.IsNullOrWhiteSpace(reason))
             throw new ValidationException("Phải nhập lý do hủy lệnh bảo trì.");
 
