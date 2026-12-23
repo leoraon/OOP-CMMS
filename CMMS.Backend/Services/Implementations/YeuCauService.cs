@@ -2,6 +2,7 @@ using CMMS.Backend.Entities;
 using CMMS.Backend.Helpers;
 using CMMS.Backend.Repositories.Implementations;
 using CMMS.Backend.Repositories.Interfaces;
+using CMMS.Backend.Services.Contracts;
 using CMMS.Backend.Services.Interfaces;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
@@ -16,6 +17,7 @@ public class YeuCauService : IYeuCauService
     private readonly IYeuCauRepository _repo;
     private readonly IUnitOfWork _uow;
     private readonly FileStorageHelper _files;
+    private readonly IKnowledgeBaseQueryPort? _knowledgeBasePort;
     private readonly TimeProvider _timeProvider;
     private readonly IReadOnlyList<IIncidentSlaPolicy> _slaPolicies;
 
@@ -26,12 +28,14 @@ public class YeuCauService : IYeuCauService
         IYeuCauRepository repo,
         IUnitOfWork uow,
         FileStorageHelper files,
+        IKnowledgeBaseQueryPort? knowledgeBasePort = null,
         TimeProvider? timeProvider = null,
         IEnumerable<IIncidentSlaPolicy>? slaPolicies = null)
     {
         _repo = repo;
         _uow = uow;
         _files = files;
+        _knowledgeBasePort = knowledgeBasePort;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _slaPolicies = slaPolicies?.ToList() is { Count: > 0 } configured
             ? configured
@@ -42,8 +46,9 @@ public class YeuCauService : IYeuCauService
         CmmsDbContext db,
         FileStorageHelper files,
         TimeProvider? timeProvider = null,
-        IEnumerable<IIncidentSlaPolicy>? slaPolicies = null)
-        : this(new EfYeuCauRepository(db), new EfUnitOfWork(db), files, timeProvider, slaPolicies) { }
+        IEnumerable<IIncidentSlaPolicy>? slaPolicies = null,
+        IKnowledgeBaseQueryPort? knowledgeBasePort = null)
+        : this(new EfYeuCauRepository(db), new EfUnitOfWork(db), files, knowledgeBasePort, timeProvider, slaPolicies) { }
 
     private DateTime CalculateSlaDeadline(
         CAU_HINH_MUC_UU_TIEN mucUuTien,
@@ -381,6 +386,23 @@ public class YeuCauService : IYeuCauService
             _ => "image/jpeg"
         };
         return (true, bytes, contentType, Path.GetFileName(fullPath));
+    }
+
+    public async Task<ApiResponse<IReadOnlyList<FaultCodeDetailDto>>> GoiYMaLoiAsync(
+        string moTaTrieuChung, string? thietBiId = null)
+    {
+        if (string.IsNullOrWhiteSpace(moTaTrieuChung) || _knowledgeBasePort == null)
+            return ApiResponse<IReadOnlyList<FaultCodeDetailDto>>.Ok([]);
+
+        string? nhomThietBiId = null;
+        if (!string.IsNullOrWhiteSpace(thietBiId))
+        {
+            var tb = await _repo.FindEquipmentAsync(thietBiId.Trim());
+            nhomThietBiId = tb?.NhomThietBiId;
+        }
+
+        var suggestions = await _knowledgeBasePort.SuggestFaultCodesAsync(moTaTrieuChung.Trim(), nhomThietBiId);
+        return ApiResponse<IReadOnlyList<FaultCodeDetailDto>>.Ok(suggestions);
     }
 
     private async Task RestoreMachineIfNoOtherStoppageAsync(THIET_BI tb, string excludeYeuCauId)

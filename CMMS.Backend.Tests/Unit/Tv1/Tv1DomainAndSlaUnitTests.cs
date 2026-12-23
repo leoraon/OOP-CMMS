@@ -1,5 +1,8 @@
 using CMMS.Backend.Entities;
 using CMMS.Backend.Helpers;
+using CMMS.Backend.Repositories.Implementations;
+using CMMS.Backend.Services.Contracts;
+using CMMS.Backend.Services.Events;
 using CMMS.Backend.Services.Implementations;
 using CMMS.Backend.Tests.Fixtures;
 using CMMS.Backend.Tests.Unit.Tv2;
@@ -306,5 +309,80 @@ public sealed class Tv1DomainAndSlaUnitTests
         Assert.Equal(7, part.SoLuongTonHienCo);
         Assert.Equal(10, part.SoLuongDangDuTru);
         Assert.Equal(-3, part.TonKhoKhaDung);
+    }
+
+    private sealed class FakeKnowledgeBaseQueryPort : IKnowledgeBaseQueryPort
+    {
+        public string? LastQuery { get; private set; }
+        public string? LastNhomThietBiId { get; private set; }
+
+        public Task<IReadOnlyList<FaultCodeDetailDto>> SuggestFaultCodesAsync(
+            string naturalQuery, string? nhomThietBiId = null, CancellationToken ct = default)
+        {
+            LastQuery = naturalQuery;
+            LastNhomThietBiId = nhomThietBiId;
+            IReadOnlyList<FaultCodeDetailDto> list =
+            [
+                new FaultCodeDetailDto
+                {
+                    MaLoiId = "LOI-QUA-NHIET",
+                    TenLoaiSuCo = "Quá nhiệt động cơ",
+                    MoTaDauHieu = "Nhiệt độ tăng cao bất thường"
+                }
+            ];
+            return Task.FromResult(list);
+        }
+    }
+
+    private sealed class CapturingDomainEventBus : IDomainEventBus
+    {
+        public List<IDomainEvent> PublishedEvents { get; } = [];
+
+        public Task PublishAsync<TEvent>(TEvent domainEvent, CancellationToken ct = default)
+            where TEvent : IDomainEvent
+        {
+            PublishedEvents.Add(domainEvent);
+            return Task.CompletedTask;
+        }
+    }
+
+    // 10. Cổng 4.5: YeuCauService.GoiYMaLoiAsync giao tiếp chéo TV2 qua IKnowledgeBaseQueryPort
+    [Fact]
+    public async Task YeuCauService_GoiYMaLoiAsync_DelegatesToKnowledgeBaseQueryPort()
+    {
+        using var handle = new TestDbContextHandle();
+        var fakeKb = new FakeKnowledgeBaseQueryPort();
+        var files = new FileStorageHelper(new DummyWebHostEnvironment());
+        var svc = new YeuCauService(handle.Db, files, null, null, fakeKb);
+
+        var res = await svc.GoiYMaLoiAsync("Động cơ nóng quá mức", "TB-CNC-01");
+
+        Assert.True(res.Success);
+        Assert.NotNull(res.Data);
+        Assert.Single(res.Data!);
+        Assert.Equal("LOI-QUA-NHIET", res.Data![0].MaLoiId);
+        Assert.Equal("Động cơ nóng quá mức", fakeKb.LastQuery);
+        Assert.False(string.IsNullOrWhiteSpace(fakeKb.LastNhomThietBiId));
+    }
+
+    // 11. Cổng 4.5: ThietBiService phát EquipmentDecommissionedEvent qua IDomainEventBus khi ngừng sử dụng
+    [Fact]
+    public async Task ThietBiService_UpdateTrangThaiToNgungSuDung_PublishesEquipmentDecommissionedEvent()
+    {
+        using var handle = new TestDbContextHandle();
+        var eventBus = new CapturingDomainEventBus();
+        var files = new FileStorageHelper(new DummyWebHostEnvironment());
+        var svc = new ThietBiService(
+            new EfThietBiRepository(handle.Db),
+            new EfUnitOfWork(handle.Db),
+            eventBus,
+            files,
+            []);
+
+        var res = await svc.UpdateTrangThaiAsync("TB-CNC-01", CmmsConstants.TrangThaiThietBi.NgungSuDung);
+
+        Assert.True(res.Success, res.Message);
+        var ev = Assert.Single(eventBus.PublishedEvents.OfType<EquipmentDecommissionedEvent>());
+        Assert.Equal("TB-CNC-01", ev.ThietBiId);
     }
 }

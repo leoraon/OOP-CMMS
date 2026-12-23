@@ -93,4 +93,9 @@ public class YeuCauController(IYeuCauService svc) : ApiControllerBase
             ? File(res.Bytes, res.ContentType, res.FileName)
             : NotFound(ApiResponse<object>.Fail("Không tìm thấy ảnh sự cố."));
     }
+
+    [HttpGet("yeucau/goi-y-ma-loi")]
+    [RequirePermission(MaQuyen.REQUEST_CREATE, MaQuyen.REQUEST_APPROVE)]
+    public async Task<IActionResult> GoiYMaLoi([FromQuery] string moTaTrieuChung, [FromQuery] string? thietBiId = null)
+        => FromResult(await svc.GoiYMaLoiAsync(moTaTrieuChung, thietBiId));
 }
