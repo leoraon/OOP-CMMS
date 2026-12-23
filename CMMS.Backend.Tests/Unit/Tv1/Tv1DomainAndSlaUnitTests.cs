@@ -29,6 +29,7 @@ public sealed class Tv1DomainAndSlaUnitTests
     }
 
     // 1. CriticalMachineStopSlaPolicy: CanHandle (MayDangDung = true/false) & boundary cases (base < 15, base = 30, base = 60)
+    [Trait("Category", "Unit")]
     [Theory]
     [InlineData(false, 60, false)]
     [InlineData(true, 60, true)]
@@ -41,6 +42,7 @@ public sealed class Tv1DomainAndSlaUnitTests
         Assert.Equal(expectedCanHandle, policy.CanHandle(ctx));
     }
 
+    [Trait("Category", "Unit")]
     [Theory]
     [InlineData(10, 10)] // Ca biên base < 15: không được đẩy lên 15 phút
     [InlineData(14, 14)] // Ca biên base < 15: giữ nguyên base
@@ -61,6 +63,7 @@ public sealed class Tv1DomainAndSlaUnitTests
     }
 
     // 2. PHU_TUNG invariants: ValidateInvariants, AdjustStock, Consume never allow negative available stock or over-release
+    [Trait("Category", "Unit")]
     [Fact]
     public void PhuTung_Create_BlocksReservedExceedingStock()
     {
@@ -71,6 +74,7 @@ public sealed class Tv1DomainAndSlaUnitTests
                 soLuongDangDuTru: 6));
     }
 
+    [Trait("Category", "Unit")]
     [Fact]
     public void PhuTung_AdjustStock_BlocksReducingBelowReservedQuantity()
     {
@@ -90,6 +94,7 @@ public sealed class Tv1DomainAndSlaUnitTests
         Assert.Equal(0, part.TonKhoKhaDung);
     }
 
+    [Trait("Category", "Unit")]
     [Fact]
     public void PhuTung_Consume_BlocksOverReleaseAndNegativeAvailableStock()
     {
@@ -157,6 +162,7 @@ public sealed class Tv1DomainAndSlaUnitTests
     }
 
     // 4. YEU_CAU_BAO_TRI invariants: MarkCompleted blocks ChoTiepNhan & Approve blocks thoiDiemDuyet < ThoiDiemGui
+    [Trait("Category", "Unit")]
     [Fact]
     public void YeuCauBaoTri_StateAndTimeInvariants_Enforced()
     {
@@ -180,6 +186,7 @@ public sealed class Tv1DomainAndSlaUnitTests
     }
 
     // 5. PHIEU_CAP_NHAT_TON_KHO requires at least 1 detail line
+    [Trait("Category", "Unit")]
     [Fact]
     public void PhieuCapNhatTonKho_Create_BlocksEmptyDetails()
     {
@@ -194,6 +201,7 @@ public sealed class Tv1DomainAndSlaUnitTests
     }
 
     // 6. PHU_TUNG.UpdateInfo vẫn cho sửa metadata sau backorder hoặc kiểm kê giảm tồn dưới mức giữ chỗ
+    [Trait("Category", "Unit")]
     [Fact]
     public void PhuTung_UpdateInfo_SucceedsAfterBackorderOrStockCountReduction()
     {
@@ -278,6 +286,7 @@ public sealed class Tv1DomainAndSlaUnitTests
     }
 
     // 8. PHIEU_CAP_NHAT_TON_KHO chặn thời điểm xác nhận / từ chối nhỏ hơn thời điểm lập phiếu
+    [Trait("Category", "Unit")]
     [Fact]
     public void PhieuCapNhatTonKho_ConfirmAndReject_BlockTimestampBeforeCreated()
     {
@@ -296,6 +305,7 @@ public sealed class Tv1DomainAndSlaUnitTests
     }
 
     // 9. PHU_TUNG.AdjustStock cho phép nhập bổ sung (+delta) ngay cả khi sau khi nhập tồn vẫn < đang giữ chỗ
+    [Trait("Category", "Unit")]
     [Fact]
     public void PhuTung_AdjustStock_AllowsPositiveReplenishmentWhileStillBelowReserved()
     {
@@ -384,5 +394,133 @@ public sealed class Tv1DomainAndSlaUnitTests
         Assert.True(res.Success, res.Message);
         var ev = Assert.Single(eventBus.PublishedEvents.OfType<EquipmentDecommissionedEvent>());
         Assert.Equal("TB-CNC-01", ev.ThietBiId);
+    }
+
+    // 12. Hồi quy rollback giao dịch KhoService khi dòng thứ 2 lỗi (không rò rỉ transaction, không bẩn ChangeTracker)
+    [Fact]
+    public async Task KhoService_XacNhanCapNhatTonKhoAsync_RollsBackAndKeepsFirstPartClean_WhenSecondLineInvalid()
+    {
+        using var handle = new TestDbContextHandle();
+        var now = new DateTime(2026, 6, 1, 9, 0, 0);
+        var db = handle.Db;
+
+        var slip = PHIEU_CAP_NHAT_TON_KHO.Create(
+            "CNK-RB-01",
+            CmmsConstants.LoaiCapNhatKho.DieuChinhKiemKe,
+            null,
+            now.AddMinutes(-10),
+            "NV002",
+            "Test rollback kiểm kê",
+            [
+                new CHI_TIET_CAP_NHAT_TON_KHO { PhuTungId = "PT-VB-6205", SoLuongThayDoi = -1 },
+                new CHI_TIET_CAP_NHAT_TON_KHO { PhuTungId = "PT-DAU-VG68", SoLuongThayDoi = -999 }
+            ]);
+        db.PHIEU_CAP_NHAT_TON_KHO.Add(slip);
+        await db.SaveChangesAsync();
+
+        var kho = new KhoService(db, new AuditLogHelper(db), new FixedTimeProvider(now));
+        var res = await kho.XacNhanCapNhatTonKhoAsync(slip.PhieuCapNhatId, true, "NV001", 1);
+
+        Assert.False(res.Success);
+        Assert.Null(db.Database.CurrentTransaction);
+        Assert.Equal(10, db.PHU_TUNG.Find("PT-VB-6205")!.SoLuongTonHienCo);
+        Assert.Equal(CmmsConstants.TrangThaiCapNhatKho.ChoXacNhan, slip.TrangThaiPhieu);
+
+        db.ChangeTracker.Clear();
+        Assert.Equal(10, db.PHU_TUNG.Find("PT-VB-6205")!.SoLuongTonHienCo);
+        Assert.Equal(50, db.PHU_TUNG.Find("PT-DAU-VG68")!.SoLuongTonHienCo);
+        Assert.Equal(CmmsConstants.TrangThaiCapNhatKho.ChoXacNhan, db.PHIEU_CAP_NHAT_TON_KHO.Find(slip.PhieuCapNhatId)!.TrangThaiPhieu);
+    }
+
+    [Theory]
+    [InlineData(0, "PT-DAU-VG68")]
+    [InlineData(2, "PT-KHONG-TON-TAI")]
+    public async Task KhoService_TaoPhieuDuTruAsync_RollsBackAndKeepsFirstPartClean_WhenSecondLineInvalid(
+        decimal secondQty, string secondPartId)
+    {
+        using var handle = new TestDbContextHandle();
+        var now = new DateTime(2026, 6, 1, 9, 0, 0);
+        var db = handle.Db;
+
+        var yc = YEU_CAU_BAO_TRI.Create(
+            "YC-RB-01", "TB-CNC-01", "NV013", now.AddHours(-2),
+            "Test rollback dự trù", null, false, 2, now.AddHours(-1));
+        db.YEU_CAU_BAO_TRI.Add(yc);
+
+        var wo = LENH_BAO_TRI.CreateIncident(
+            "LBT-RB-01", "TB-CNC-01", yc.YeuCauId, "Test rollback dự trù",
+            2, now.AddHours(-1), now.AddHours(2), "NV002");
+        db.LENH_BAO_TRI.Add(wo);
+        await db.SaveChangesAsync();
+
+        var kho = new KhoService(db, new AuditLogHelper(db), new FixedTimeProvider(now));
+        var res = await kho.TaoPhieuDuTruAsync(new TaoPhieuDuTruReq
+        {
+            LenhBaoTriId = wo.LenhBaoTriId,
+            GhiChu = "Phiếu 2 dòng có dòng 2 lỗi",
+            ChiTiet =
+            [
+                new ChiTietDuTruItemReq { PhuTungId = "PT-VB-6205", SoLuongDuTru = 2 },
+                new ChiTietDuTruItemReq { PhuTungId = secondPartId, SoLuongDuTru = secondQty }
+            ]
+        }, "NV002");
+
+        Assert.False(res.Success);
+        Assert.Null(db.Database.CurrentTransaction);
+        Assert.Equal(0, db.PHU_TUNG.Find("PT-VB-6205")!.SoLuongDangDuTru);
+
+        db.ChangeTracker.Clear();
+        Assert.Equal(0, db.PHU_TUNG.Find("PT-VB-6205")!.SoLuongDangDuTru);
+        Assert.Empty(db.PHIEU_DU_TRU_XUAT_DUNG.Where(p => p.LenhBaoTriId == wo.LenhBaoTriId));
+    }
+
+    [Fact]
+    public async Task KhoService_XacNhanXuatDungAsync_RollsBackAndKeepsFirstPartClean_WhenSecondLineExceedsStock()
+    {
+        using var handle = new TestDbContextHandle();
+        var now = new DateTime(2026, 6, 1, 9, 0, 0);
+        var db = handle.Db;
+
+        var p1 = db.PHU_TUNG.Find("PT-VB-6205")!;
+        var p2 = db.PHU_TUNG.Find("PT-DAU-VG68")!;
+        p1.Reserve(2);
+        p2.Reserve(3);
+
+        var yc = YEU_CAU_BAO_TRI.Create(
+            "YC-RB-02", "TB-CNC-01", "NV013", now.AddHours(-3),
+            "Test rollback xuất dùng", null, false, 2, now.AddHours(-1));
+        db.YEU_CAU_BAO_TRI.Add(yc);
+
+        var wo = LENH_BAO_TRI.CreateIncident(
+            "LBT-RB-02", "TB-CNC-01", yc.YeuCauId, "Test rollback xuất dùng",
+            2, now.AddHours(-2), now.AddHours(2), "NV002");
+        wo.ForceStateForAuditSeed(CmmsConstants.TrangThaiLenh.DaHoanThanh);
+        db.LENH_BAO_TRI.Add(wo);
+
+        var ktvId = db.NHAN_VIEN.Select(n => n.NhanVienId).First();
+        var slip = PHIEU_DU_TRU_XUAT_DUNG.Create(
+            "PX-RB-01", wo.LenhBaoTriId, ktvId, now.AddHours(-1), "Test rollback xuất",
+            [
+                new CHI_TIET_PHIEU_XUAT { PhieuXuatId = "PX-RB-01", PhuTungId = p1.PhuTungId, SoLuongDuTru = 2, SoLuongThucDung = 2 },
+                new CHI_TIET_PHIEU_XUAT { PhieuXuatId = "PX-RB-01", PhuTungId = p2.PhuTungId, SoLuongDuTru = 3, SoLuongThucDung = 999 }
+            ]);
+        slip.ForceStateForAuditSeed(CmmsConstants.TrangThaiPhieuXuat.DaKhaiBaoThucDung, ktvId, now.AddMinutes(-10));
+        db.PHIEU_DU_TRU_XUAT_DUNG.Add(slip);
+        await db.SaveChangesAsync();
+
+        var kho = new KhoService(db, new AuditLogHelper(db), new FixedTimeProvider(now));
+        var res = await kho.XacNhanXuatDungAsync(slip.PhieuXuatId, "NV002", 3);
+
+        Assert.False(res.Success);
+        Assert.Null(db.Database.CurrentTransaction);
+        Assert.Equal(10, p1.SoLuongTonHienCo);
+        Assert.Equal(2, p1.SoLuongDangDuTru);
+        Assert.Equal(CmmsConstants.TrangThaiPhieuXuat.DaKhaiBaoThucDung, slip.TrangThaiPhieu);
+
+        db.ChangeTracker.Clear();
+        var p1After = db.PHU_TUNG.Find("PT-VB-6205")!;
+        Assert.Equal(10, p1After.SoLuongTonHienCo);
+        Assert.Equal(2, p1After.SoLuongDangDuTru);
+        Assert.Equal(CmmsConstants.TrangThaiPhieuXuat.DaKhaiBaoThucDung, db.PHIEU_DU_TRU_XUAT_DUNG.Find(slip.PhieuXuatId)!.TrangThaiPhieu);
     }
 }

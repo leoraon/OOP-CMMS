@@ -274,13 +274,25 @@ public class KhoService : IKhoService
             }
 
             var warnings = new List<string>();
+            var pendingAdjustments = new List<(CHI_TIET_CAP_NHAT_TON_KHO Detail, PHU_TUNG Part)>();
             foreach (var ct in phieu.ChiTiets)
             {
                 var pt = await _repo.FindPartAsync(ct.PhuTungId);
-                if (pt == null) return ApiResponse<bool>.Fail($"Không tìm thấy phụ tùng '{ct.PhuTungId}'.");
+                if (pt == null)
+                {
+                    await _uow.RollbackAsync();
+                    return ApiResponse<bool>.Fail($"Không tìm thấy phụ tùng '{ct.PhuTungId}'.");
+                }
                 if (pt.SoLuongTonHienCo + ct.SoLuongThayDoi < 0)
+                {
+                    await _uow.RollbackAsync();
                     return ApiResponse<bool>.Fail($"Phụ tùng '{pt.TenPhuTung}' không thể điều chỉnh làm tồn kho bị âm.");
+                }
+                pendingAdjustments.Add((ct, pt));
+            }
 
+            foreach (var (ct, pt) in pendingAdjustments)
+            {
                 pt.AdjustStock(
                     ct.SoLuongThayDoi,
                     allowBelowReserved: phieu.LoaiCapNhat == CmmsConstants.LoaiCapNhatKho.DieuChinhKiemKe);
@@ -345,15 +357,27 @@ public class KhoService : IKhoService
             var warnings = new List<string>();
             var maPhieu = await _repo.NextIssueSlipCodeAsync(now);
             var chiTiets = new List<CHI_TIET_PHIEU_XUAT>();
+            var pendingReservations = new List<(ChiTietDuTruItemReq Item, PHU_TUNG Part)>();
 
             foreach (var item in req.ChiTiet)
             {
                 if (item.SoLuongDuTru <= 0)
+                {
+                    await _uow.RollbackAsync();
                     return ApiResponse<PhieuDuTruXuatDto>.Fail("Số lượng dự trù phải > 0.");
+                }
 
                 var pt = await _repo.FindPartAsync(item.PhuTungId);
-                if (pt == null) return ApiResponse<PhieuDuTruXuatDto>.Fail($"Không tìm thấy phụ tùng '{item.PhuTungId}'.");
+                if (pt == null)
+                {
+                    await _uow.RollbackAsync();
+                    return ApiResponse<PhieuDuTruXuatDto>.Fail($"Không tìm thấy phụ tùng '{item.PhuTungId}'.");
+                }
+                pendingReservations.Add((item, pt));
+            }
 
+            foreach (var (item, pt) in pendingReservations)
+            {
                 var khaDung = pt.SoLuongTonHienCo - pt.SoLuongDangDuTru;
                 if (item.SoLuongDuTru > khaDung)
                     warnings.Add($"Thiếu tồn khả dụng: {pt.TenPhuTung} (Cần: {item.SoLuongDuTru}, Khả dụng: {khaDung}).");
@@ -536,15 +560,27 @@ public class KhoService : IKhoService
         try
         {
             var warnings = new List<string>();
+            var pendingConsumptions = new List<(CHI_TIET_PHIEU_XUAT Detail, PHU_TUNG Part, decimal ActualUsed)>();
             foreach (var ct in phieu.ChiTiets)
             {
                 var pt = await _repo.FindPartAsync(ct.PhuTungId);
-                if (pt == null) return ApiResponse<PhieuDuTruXuatDto>.Fail($"Không tìm thấy phụ tùng '{ct.PhuTungId}'.");
+                if (pt == null)
+                {
+                    await _uow.RollbackAsync();
+                    return ApiResponse<PhieuDuTruXuatDto>.Fail($"Không tìm thấy phụ tùng '{ct.PhuTungId}'.");
+                }
 
                 decimal thucDung = ct.SoLuongThucDung ?? 0;
                 if (pt.SoLuongTonHienCo < thucDung)
+                {
+                    await _uow.RollbackAsync();
                     return ApiResponse<PhieuDuTruXuatDto>.Fail($"Không đủ tồn kho thực tế cho '{pt.TenPhuTung}' (Hiện có: {pt.SoLuongTonHienCo}, Cần xuất: {thucDung}).");
+                }
+                pendingConsumptions.Add((ct, pt, thucDung));
+            }
 
+            foreach (var (ct, pt, thucDung) in pendingConsumptions)
+            {
                 pt.Consume(thucDung, ct.SoLuongDuTru, allowBelowReserved: true);
 
                 if (pt.SoLuongTonHienCo <= pt.MucTonToiThieu)
