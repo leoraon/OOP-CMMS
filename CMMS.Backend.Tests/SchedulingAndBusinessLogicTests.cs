@@ -877,6 +877,204 @@ public class SchedulingAndBusinessLogicTests
         Assert.Equal(2.25m, h2.Db.PHAN_CONG_KTV.Find(pc2Id)!.SoGioCongThucTe);
     }
 
+    [Fact]
+    public async Task PreemptedAndUnassignedWorkOrder_ReassignDifferentOrSameKtv_AccumulatesHoursInDetailBc1AndBc5()
+    {
+        var clock = new MutableTimeProvider(new DateTime(2026, 12, 10, 7, 30, 0));
+        using var h = new TestDbContextHandle();
+
+        // Thêm KTV thứ 2 (NV004 - Ca 1) và KTV thứ 3 (NV005 - Ca 2) có chuyên môn NHOM-TIEN-CNC
+        h.Db.NHAN_VIEN.AddRange(
+            NHAN_VIEN.Create("NV004", "Phạm Minh Đức", "0900000004", "duc@cmms.vn", "BP-BAOTRI", "KTV Cơ khí 2", chuyenNganh: "Cơ khí", bacTho: "5/7", caLamViec: CmmsConstants.CaLamViec.Ca1),
+            NHAN_VIEN.Create("NV005", "Hoàng Tuấn Kiệt", "0900000005", "kiet@cmms.vn", "BP-BAOTRI", "KTV Cơ khí Ca 2", chuyenNganh: "Cơ khí", bacTho: "5/7", caLamViec: CmmsConstants.CaLamViec.Ca2)
+        );
+        h.Db.CHUYEN_MON_KTV.AddRange(
+            CHUYEN_MON_KTV.Create("NV004", "NHOM-TIEN-CNC", "Phụ trách thay ca"),
+            CHUYEN_MON_KTV.Create("NV005", "NHOM-TIEN-CNC", "Phụ trách Ca 2")
+        );
+        await h.Db.SaveChangesAsync();
+
+        var audit = new AuditLogHelper(h.Db, clock);
+        var lenhSvc = new LenhBaoTriService(h.Db, audit, clock);
+        var ycSvc = new YeuCauService(h.Db, new FileStorageHelper(new DummyEnv(Path.GetTempPath())), clock);
+        var bcSvc = new BaoCaoService(h.Db, [new ExcelReportExporter(), new PdfReportExporter()], clock);
+
+        // === KỊCH BẢN A: KTV cũ (NV003) bị chen ngang sau 2.00h -> Quản lý giao KTV khác (NV005 Ca 2) làm tiếp 3.00h ===
+        var slotStart = new DateTime(2026, 12, 10, 8, 0, 0);
+        var slotEnd = new DateTime(2026, 12, 10, 12, 0, 0);
+
+        var yc1 = (await ycSvc.TaoYeuCauAsync(new TaoSuaYeuCauReq
+        {
+            ThietBiId = "TB-CNC-01", MoTaTrieuChung = "Rung trục chính nhẹ", MayDangDung = false, MucUuTienDeXuatId = 2
+        }, "NV013")).Data!;
+        Assert.True((await ycSvc.DuyetHoacTuChoiAsync(yc1.YeuCauId, new DuyetYeuCauReq
+        {
+            LaPheDuyet = true, MaLoiId = "LOI-QUA-NHIET", MucUuTienChinhThucId = 2, HuongXuLy = CmmsConstants.HuongXuLy.SuaChuaTheoKeHoach
+        }, "NV002")).Success);
+        var wo1 = (await lenhSvc.TaoLenhTuYeuCauAsync(new TaoLenhTuYeuCauReq
+        {
+            YeuCauId = yc1.YeuCauId, NoiDungCongViec = "Việc 1 - Cân chỉnh trục chính",
+            ThoiGianDuKienBatDau = slotStart, ThoiGianDuKienKetThuc = slotEnd
+        }, "NV002", 3)).Data!;
+
+        // Phân công NV003 & NV004 cùng làm Việc 1 để kiểm tra luôn refresh readiness cho đồng đội khi bị chen ngang
+        Assert.True((await lenhSvc.PhanCongKtvAsync(wo1.LenhBaoTriId, new PhanCongKtvReq
+        {
+            KyThuatVienId = "NV003", KhungGioBatDau = slotStart, KhungGioKetThuc = slotEnd, VaiTroTrongLenh = CmmsConstants.VaiTroTrongLenh.ThoChinh
+        }, "NV002")).Success);
+        var pc4 = (await lenhSvc.PhanCongKtvAsync(wo1.LenhBaoTriId, new PhanCongKtvReq
+        {
+            KyThuatVienId = "NV004", KhungGioBatDau = slotStart, KhungGioKetThuc = slotEnd, VaiTroTrongLenh = CmmsConstants.VaiTroTrongLenh.ThoPhu
+        }, "NV002")).Data!;
+
+        clock.SetLocalTime(new DateTime(2026, 12, 10, 8, 0, 0));
+        Assert.True((await lenhSvc.BatDauLenhAsync(wo1.LenhBaoTriId, "NV003", 4)).Success);
+        Assert.Equal(CmmsConstants.TrangThaiSanSang.DangBan, h.Db.NHAN_VIEN.Find("NV003")!.TrangThaiSanSang);
+        Assert.Equal(CmmsConstants.TrangThaiSanSang.DangBan, h.Db.NHAN_VIEN.Find("NV004")!.TrangThaiSanSang);
+
+        // Sau 2.00h (10:00): phát sinh sự cố khẩn cấp chen ngang rút NV003 khỏi Việc 1
+        clock.AdvanceHours(2);
+        var ycUrg = (await ycSvc.TaoYeuCauAsync(new TaoSuaYeuCauReq
+        {
+            ThietBiId = "TB-CNC-01", MoTaTrieuChung = "Sự cố khẩn cấp dừng máy", MayDangDung = true, MucUuTienDeXuatId = 1
+        }, "NV013")).Data!;
+        Assert.True((await ycSvc.DuyetHoacTuChoiAsync(ycUrg.YeuCauId, new DuyetYeuCauReq
+        {
+            LaPheDuyet = true, MaLoiId = "LOI-QUA-NHIET", MucUuTienChinhThucId = 1, HuongXuLy = CmmsConstants.HuongXuLy.SuaChuaKhanCap
+        }, "NV002")).Success);
+        var woUrg = (await lenhSvc.TaoLenhTuYeuCauAsync(new TaoLenhTuYeuCauReq
+        {
+            YeuCauId = ycUrg.YeuCauId, NoiDungCongViec = "Xử lý khẩn cấp",
+            ThoiGianDuKienBatDau = new DateTime(2026, 12, 10, 10, 0, 0), ThoiGianDuKienKetThuc = new DateTime(2026, 12, 10, 11, 0, 0)
+        }, "NV002", 3)).Data!;
+
+        Assert.True((await lenhSvc.PhanCongKtvAsync(woUrg.LenhBaoTriId, new PhanCongKtvReq
+        {
+            KyThuatVienId = "NV003",
+            KhungGioBatDau = new DateTime(2026, 12, 10, 10, 0, 0),
+            KhungGioKetThuc = new DateTime(2026, 12, 10, 11, 0, 0),
+            ChoPhepChenNgang = true,
+            LyDoTamDung = "Điều chuyển NV003 sang sự cố khẩn cấp"
+        }, "NV002")).Success);
+
+        // Đồng đội NV004 cũng phải được giải phóng về SanSang khi Việc 1 chuyển TamDung; gỡ NV004 để giao hẳn cho NV005 Ca 2
+        Assert.Equal(CmmsConstants.TrangThaiLenh.TamDung, h.Db.LENH_BAO_TRI.Find(wo1.LenhBaoTriId)!.TrangThaiLenh);
+        Assert.Equal(CmmsConstants.TrangThaiSanSang.SanSang, h.Db.NHAN_VIEN.Find("NV004")!.TrangThaiSanSang);
+        Assert.True((await lenhSvc.HuyPhanCongKtvAsync(pc4.PhanCongId)).Success);
+
+        // Quản lý giao NV005 (Ca 2: 14:00-22:00) vào Việc 1
+        Assert.True((await lenhSvc.PhanCongKtvAsync(wo1.LenhBaoTriId, new PhanCongKtvReq
+        {
+            KyThuatVienId = "NV005",
+            KhungGioBatDau = new DateTime(2026, 12, 10, 14, 0, 0),
+            KhungGioKetThuc = new DateTime(2026, 12, 10, 17, 0, 0),
+            VaiTroTrongLenh = CmmsConstants.VaiTroTrongLenh.ThoChinh
+        }, "NV002")).Success);
+
+        // Lúc 10:00 (chưa đến Ca 2) -> NV005 mới được giao không được bấm Tiếp tục sớm
+        Assert.False((await lenhSvc.TiepTucLenhAsync(wo1.LenhBaoTriId, "NV005", 5)).Success);
+
+        // Đến 14:00 (vào Ca 2) -> NV005 bấm Tiếp tục và làm 3.00h đến 17:00
+        clock.SetLocalTime(new DateTime(2026, 12, 10, 14, 0, 0));
+        Assert.True((await lenhSvc.TiepTucLenhAsync(wo1.LenhBaoTriId, "NV005", 5)).Success);
+        clock.AdvanceHours(3);
+        Assert.True((await lenhSvc.KetThucLenhAsync(wo1.LenhBaoTriId, new KetThucLenhReq(), "NV005", 5)).Success);
+
+        // Kiểm tra Detail trả TongGioCongThucTe = 2.00 (NV003) + 2.00 (NV004) + 3.00 (NV005) = 7.00h
+        var detail1 = (await lenhSvc.GetDetailAsync(wo1.LenhBaoTriId)).Data!;
+        Assert.Equal(7.00m, detail1.TongGioCongThucTe);
+
+        // Lập báo cáo sự cố, nghiệm thu & đóng Việc 1
+        Assert.True((await lenhSvc.LuuBaoCaoSuCoAsync(wo1.LenhBaoTriId, new BaoCaoSuCoUpsertReq
+        {
+            MaLoiChinhThucId = "LOI-QUA-NHIET", CoDungMay = false,
+            MoTaHuHong = "Đảo nhẹ", NguyenNhanGocRe = "Lỏng bulong", BienPhapKhacPhuc = "Xiết lại & cân chỉnh"
+        }, "NV005")).Success);
+        Assert.True((await lenhSvc.NghiemThuLenhAsync(wo1.LenhBaoTriId, new NghiemThuLenhReq
+        {
+            NguoiBanGiaoId = "NV005", NguoiKyNhanId = "NV013", TinhTrangSauBaoTri = CmmsConstants.TinhTrangSauBaoTri.DatChuan
+        })).Success);
+        Assert.True((await lenhSvc.DongLenhAsync(wo1.LenhBaoTriId, "NV002", 3)).Success);
+
+        // === KỊCH BẢN B: Gỡ KTV đang làm trực tiếp -> chốt 1.50h & tự động TamDung -> giao lại CHÍNH KTV cũ làm tiếp 2.00h ===
+        var day2Start = new DateTime(2026, 12, 11, 8, 0, 0);
+        var day2End = new DateTime(2026, 12, 11, 12, 0, 0);
+        clock.SetLocalTime(new DateTime(2026, 12, 11, 7, 45, 0));
+
+        var yc2 = (await ycSvc.TaoYeuCauAsync(new TaoSuaYeuCauReq
+        {
+            ThietBiId = "TB-CNC-01", MoTaTrieuChung = "Kiểm tra áp dầu bôi trơn", MayDangDung = false, MucUuTienDeXuatId = 3
+        }, "NV013")).Data!;
+        Assert.True((await ycSvc.DuyetHoacTuChoiAsync(yc2.YeuCauId, new DuyetYeuCauReq
+        {
+            LaPheDuyet = true, MaLoiId = "LOI-RO-RI-DAU", MucUuTienChinhThucId = 3, HuongXuLy = CmmsConstants.HuongXuLy.SuaChuaTheoKeHoach
+        }, "NV002")).Success);
+        var wo2 = (await lenhSvc.TaoLenhTuYeuCauAsync(new TaoLenhTuYeuCauReq
+        {
+            YeuCauId = yc2.YeuCauId, NoiDungCongViec = "Việc 2 - Thay gioăng bơm dầu",
+            ThoiGianDuKienBatDau = day2Start, ThoiGianDuKienKetThuc = day2End
+        }, "NV002", 3)).Data!;
+        var pc2First = (await lenhSvc.PhanCongKtvAsync(wo2.LenhBaoTriId, new PhanCongKtvReq
+        {
+            KyThuatVienId = "NV004", KhungGioBatDau = day2Start, KhungGioKetThuc = day2End
+        }, "NV002")).Data!;
+
+        clock.SetLocalTime(day2Start);
+        Assert.True((await lenhSvc.BatDauLenhAsync(wo2.LenhBaoTriId, "NV004", 4)).Success);
+
+        // Sau 1.50h (09:30): quản lý gỡ NV004 đang làm -> chốt 1.50h và tự động chuyển TamDung
+        clock.AdvanceHours(1.5);
+        var unassignActiveRes = await lenhSvc.HuyPhanCongKtvAsync(pc2First.PhanCongId);
+        Assert.True(unassignActiveRes.Success, unassignActiveRes.Message);
+        Assert.Equal(CmmsConstants.TrangThaiLenh.TamDung, h.Db.LENH_BAO_TRI.Find(wo2.LenhBaoTriId)!.TrangThaiLenh);
+        Assert.Equal(1.50m, h.Db.PHAN_CONG_KTV.Find(pc2First.PhanCongId)!.SoGioCongThucTe);
+        Assert.Equal(CmmsConstants.TrangThaiSanSang.SanSang, h.Db.NHAN_VIEN.Find("NV004")!.TrangThaiSanSang);
+
+        // Quản lý giao lại CHÍNH NV004 lúc 10:00 -> làm tiếp 2.00h đến 12:00 -> tổng 3.50h
+        clock.SetLocalTime(new DateTime(2026, 12, 11, 10, 0, 0));
+        Assert.True((await lenhSvc.PhanCongKtvAsync(wo2.LenhBaoTriId, new PhanCongKtvReq
+        {
+            KyThuatVienId = "NV004",
+            KhungGioBatDau = new DateTime(2026, 12, 11, 10, 0, 0),
+            KhungGioKetThuc = new DateTime(2026, 12, 11, 12, 0, 0)
+        }, "NV002")).Success);
+        Assert.True((await lenhSvc.TiepTucLenhAsync(wo2.LenhBaoTriId, "NV004", 4)).Success);
+
+        clock.AdvanceHours(2);
+        Assert.True((await lenhSvc.KetThucLenhAsync(wo2.LenhBaoTriId, new KetThucLenhReq(), "NV004", 4)).Success);
+        var detail2 = (await lenhSvc.GetDetailAsync(wo2.LenhBaoTriId)).Data!;
+        Assert.Equal(3.50m, detail2.TongGioCongThucTe);
+
+        Assert.True((await lenhSvc.LuuBaoCaoSuCoAsync(wo2.LenhBaoTriId, new BaoCaoSuCoUpsertReq
+        {
+            MaLoiChinhThucId = "LOI-RO-RI-DAU", CoDungMay = false,
+            MoTaHuHong = "Rỉ dầu nhẹ", NguyenNhanGocRe = "Lão hóa gioăng", BienPhapKhacPhuc = "Thay gioăng mới"
+        }, "NV004")).Success);
+        Assert.True((await lenhSvc.NghiemThuLenhAsync(wo2.LenhBaoTriId, new NghiemThuLenhReq
+        {
+            NguoiBanGiaoId = "NV004", NguoiKyNhanId = "NV013", TinhTrangSauBaoTri = CmmsConstants.TinhTrangSauBaoTri.DatChuan
+        })).Success);
+        Assert.True((await lenhSvc.DongLenhAsync(wo2.LenhBaoTriId, "NV002", 3)).Success);
+
+        // === KIỂM CHỨNG BC1 & BC5: KHÔNG MẤT GIỜ CÔNG ĐOẠN TRƯỚC & KHÔNG ĐẾM TRÙNG SỐ LỆNH ===
+        var range = new ReportFilterReq { TuNgay = new DateTime(2026, 12, 1), DenNgay = new DateTime(2026, 12, 31) };
+        var bc1 = (await bcSvc.GetBc1TongHopAsync(range)).Data!;
+        Assert.Equal(10.50m, bc1.TongGioCongKtv); // Việc 1 (7.00h) + Việc 2 (3.50h)
+
+        var bc5 = (await bcSvc.GetBc5KhoiLuongKtvAsync(range)).Data!;
+        var statNv3 = Assert.Single(bc5.TheoKyThuatVien, x => x.NhanVienId == "NV003");
+        Assert.Equal(1, statNv3.SoLenhThamGia);
+        Assert.Equal(2.00m, statNv3.TongGioCong);
+
+        var statNv4 = Assert.Single(bc5.TheoKyThuatVien, x => x.NhanVienId == "NV004");
+        Assert.Equal(2, statNv4.SoLenhThamGia); // Việc 1 (2.00h) + Việc 2 (1.50h + 2.00h = 3.50h) -> 2 lệnh, không phải 3!
+        Assert.Equal(5.50m, statNv4.TongGioCong);
+
+        var statNv5 = Assert.Single(bc5.TheoKyThuatVien, x => x.NhanVienId == "NV005");
+        Assert.Equal(1, statNv5.SoLenhThamGia);
+        Assert.Equal(3.00m, statNv5.TongGioCong);
+    }
+
     private sealed class DummyEnv(string root) : IWebHostEnvironment
     {
         public string WebRootPath { get; set; } = root;

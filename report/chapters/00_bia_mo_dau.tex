@@ -1,0 +1,158 @@
+% ==============================================================================
+% 00_bia_mo_dau.tex - Trang bìa chuẩn HUST - FaMI, Lời cảm ơn & Lời mở đầu
+% ==============================================================================
+
+\begin{titlepage}
+  \thispagestyle{empty}
+  % --- Khung viền kép 3 nét (đen mảnh - xanh dương đậm dày - đen mảnh) + 4 ô vuông góc ---
+  \begin{tikzpicture}[remember picture, overlay]
+    % Viền ngoài mảnh (căn đối xứng theo tâm vùng chữ: left=3cm, right=2cm -> tâm 11cm)
+    \draw[color=black, line width=0.5pt]
+      ([xshift=2.05cm, yshift=-1.35cm]current page.north west)
+      rectangle
+      ([xshift=-1.05cm, yshift=1.35cm]current page.south east);
+
+    % Viền giữa dày màu xanh dương đậm
+    \draw[color=hustcoverblue, line width=3pt]
+      ([xshift=2.45cm, yshift=-1.75cm]current page.north west)
+      rectangle
+      ([xshift=-1.45cm, yshift=1.75cm]current page.south east);
+
+    % Viền trong mảnh
+    \draw[color=black, line width=0.5pt]
+      ([xshift=2.72cm, yshift=-2.02cm]current page.north west)
+      rectangle
+      ([xshift=-1.72cm, yshift=2.02cm]current page.south east);
+
+    % 4 ô vuông nhỏ trang trí tại 4 góc
+    \draw[color=black, line width=0.5pt]
+      ([xshift=2.05cm, yshift=-1.35cm]current page.north west) rectangle ++(0.67cm, -0.67cm);
+    \draw[color=black, line width=0.5pt]
+      ([xshift=-1.05cm, yshift=-1.35cm]current page.north east) rectangle ++(-0.67cm, -0.67cm);
+    \draw[color=black, line width=0.5pt]
+      ([xshift=2.05cm, yshift=1.35cm]current page.south west) rectangle ++(0.67cm, 0.67cm);
+    \draw[color=black, line width=0.5pt]
+      ([xshift=-1.05cm, yshift=1.35cm]current page.south east) rectangle ++(-0.67cm, 0.67cm);
+  \end{tikzpicture}
+
+  \vspace*{0.55cm}
+
+  % --- Phần đầu trang: Tên trường và Khoa căn giữa ---
+  \begin{center}
+    {\fontsize{17}{22}\selectfont\bfseries ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\[6pt]
+    {\fontsize{15}{19}\selectfont KHOA TOÁN -- TIN}
+
+    \vspace{1.05cm}
+
+    % --- Hai logo đặt cạnh nhau, căn giữa ngang và thẳng tâm dọc ---
+    \begin{minipage}{0.82\textwidth}
+      \centering
+      \raisebox{-0.5\height}{%
+        \IfFileExists{figures/logo_hust.png}{%
+          \includegraphics[height=4.5cm, keepaspectratio]{figures/logo_hust.png}%
+        }{%
+          \IfFileExists{figures/logo_hust.jpg}{%
+            \includegraphics[height=4.5cm, keepaspectratio]{figures/logo_hust.jpg}%
+          }{%
+            \IfFileExists{figures/logo_hust.pdf}{%
+              \includegraphics[height=4.5cm, keepaspectratio]{figures/logo_hust.pdf}%
+            }{%
+              \begin{tikzpicture}
+                \draw[dashed, black!45, line width=0.5pt] (0,0) rectangle (3.0cm, 4.5cm);
+                \node[align=center, font=\scriptsize\color{black!55}] at (1.5cm, 2.25cm)
+                  {Logo HUST\\[2pt]\texttt{logo\_hust}};
+              \end{tikzpicture}%
+            }%
+          }%
+        }%
+      }%
+      \hspace{1.6cm}%
+      \raisebox{-0.5\height}{%
+        \IfFileExists{figures/logo_fami.png}{%
+          \includegraphics[height=4.75cm, keepaspectratio]{figures/logo_fami.png}%
+        }{%
+          \IfFileExists{figures/logo_fami.jpg}{%
+            \includegraphics[height=4.75cm, keepaspectratio]{figures/logo_fami.jpg}%
+          }{%
+            \IfFileExists{figures/logo_fami.pdf}{%
+              \includegraphics[height=4.75cm, keepaspectratio]{figures/logo_fami.pdf}%
+            }{%
+              \begin{tikzpicture}
+                \draw[dashed, black!45, line width=0.5pt] (0,0) rectangle (3.0cm, 4.75cm);
+                \node[align=center, font=\scriptsize\color{black!55}] at (1.5cm, 2.375cm)
+                  {Logo FaMI 1956\\[2pt]\texttt{logo\_fami}};
+              \end{tikzpicture}%
+            }%
+          }%
+        }%
+      }%
+    \end{minipage}
+
+    \vspace{1.15cm}
+
+    % --- Tiêu đề báo cáo ---
+    {\fontsize{18}{24}\selectfont\bfseries BÁO CÁO BÀI TẬP LỚN}\\[10pt]
+    {\fontsize{17}{22}\selectfont\bfseries MÔN: LẬP TRÌNH HƯỚNG ĐỐI TƯỢNG}\\[14pt]
+    {\fontsize{15}{21}\selectfont\bfseries CHỦ ĐỀ: HỆ THỐNG THÔNG TIN QUẢN LÝ BẢO TRÌ THIẾT BỊ}\\[4pt]
+    {\fontsize{15}{21}\selectfont\bfseries CHO NHÀ MÁY GIA CÔNG CƠ KHÍ}
+
+    \vspace{1.45cm}
+
+    % --- Thông tin giảng viên hướng dẫn & nhóm thực hiện (bảng không viền) ---
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{@{}l@{\hspace{0.9cm}}l@{\hspace{1.1cm}}l@{}}
+      \textbf{Giảng viên hướng dẫn:}    & \multicolumn{2}{l}{\GiangVienHD} \\
+      \textbf{Mã học phần:}             & \multicolumn{2}{l}{MI4090} \\
+      \textbf{Nhóm sinh viên thực hiện:} & Trịnh Thị Thanh Loan & 202418936 \\
+                                        & Lê Thị Thùy Dung     & 202418876 \\
+    \end{tabular}
+
+    \vfill
+
+    % --- Thời gian và địa điểm cuối trang bìa ---
+    {\fontsize{12}{15}\selectfont\bfseries Hà Nội, Tháng 12 năm 2026}
+    \vspace*{0.4cm}
+  \end{center}
+\end{titlepage}
+
+% Bắt đầu đánh số trang La Mã cho toàn bộ khối Mở đầu & Mục lục
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+% ==============================================================================
+% LỜI CẢM ƠN
+% ==============================================================================
+\phantomsection
+\chapter*{Lời cảm ơn}
+\addcontentsline{toc}{chapter}{Lời cảm ơn}
+\markboth{Lời cảm ơn}{Lời cảm ơn}
+
+Nhóm xin gửi lời cảm ơn chân thành tới giảng viên hướng dẫn cùng các thầy cô Khoa Toán -- Tin, Đại học Bách khoa Hà Nội đã tận tình giảng dạy, định hướng và góp ý trong suốt học phần \textit{Lập trình hướng đối tượng} (MI4090). Những nhận xét về cách tổ chức lớp miền, phân tách trách nhiệm giữa các phân hệ và kiểm chứng chất lượng phần mềm đã giúp nhóm hoàn thiện báo cáo và sản phẩm sát với thực tế hơn.
+
+Trong quá trình thực hiện bài tập lớn, việc kết nối đồng bộ các nghiệp vụ bảo trì thiết bị từ khâu báo hỏng, điều phối lệnh, kiểm soát phụ tùng đến kho tri thức sự cố đòi hỏi sự rà soát kỹ lưỡng cả về mô hình hướng đối tượng lẫn quy trình làm việc nhóm. Do thời gian và kinh nghiệm thực tế còn hạn chế, báo cáo khó tránh khỏi thiếu sót; nhóm rất mong nhận được ý kiến đóng góp của thầy cô để tiếp tục hoàn thiện hệ thống.
+
+\clearpage
+
+% ==============================================================================
+% LỜI MỞ ĐẦU
+% ==============================================================================
+\phantomsection
+\chapter*{Lời mở đầu}
+\addcontentsline{toc}{chapter}{Lời mở đầu}
+\markboth{Lời mở đầu}{Lời mở đầu}
+
+Tại các nhà máy gia công cơ khí, độ sẵn sàng của máy móc như máy CNC, máy ép thủy lực, robot hàn, hệ thống khí nén và lò hơi ảnh hưởng trực tiếp tới tiến độ sản xuất. Khi việc theo dõi lý lịch thiết bị, báo hỏng, lập lịch bảo dưỡng định kỳ và xuất dùng phụ tùng còn thực hiện rời rạc bằng sổ sách hoặc bảng tính, thông tin dễ bị thất lạc và khó kiểm soát chênh lệch vật tư.
+
+Nhóm xây dựng \textit{Hệ thống thông tin quản lý bảo trì thiết bị cho nhà máy gia công cơ khí} theo kiến trúc web tập trung (Web CMMS), sử dụng ASP.NET Core kết hợp Entity Framework Core ở tầng máy chủ, React/TypeScript ở giao diện web và cơ sở dữ liệu MySQL 8.0 gồm 27 bảng chuẩn 3NF. Hệ thống phân chia theo 6 phân hệ chức năng BFD, áp dụng phân quyền RBAC với 5 vai trò và 22 mã quyền, đồng thời tách biệt vùng tra cứu công khai cho công nhân tại xưởng với vùng tác nghiệp nội bộ.
+
+Phần đầu báo cáo trình bày các danh mục tra cứu, bảng phân công công việc và \textbf{Bảng đối chiếu checklist bài tập lớn} nhằm thuận tiện cho việc theo dõi và chấm điểm. Nội dung chính gồm 6 chương:
+\begin{itemize}
+  \item \textbf{Chương~\ref{chap:khaosat} -- Khảo sát hiện trạng và xác định bài toán:} Trình bày bối cảnh theo mô hình 4W+1H, ánh xạ bộ 6 biểu mẫu thực tế, sơ đồ BFD 6 phân hệ và các giải pháp cải tiến nghiệp vụ.
+  \item \textbf{Chương~\ref{chap:phantich} -- Phân tích hệ thống và mô hình nghiệp vụ:} Đặc tả các ca sử dụng cốt lõi, mô hình dữ liệu miền 27 bảng 3NF, 11 quy tắc nghiệp vụ và ma trận phân quyền RBAC.
+  \item \textbf{Chương~\ref{chap:thietke} -- Thiết kế kiến trúc, hướng đối tượng và thuật toán:} Mô tả kiến trúc phân tầng, sơ đồ lớp UML, bốn trụ cột OOP, năm nguyên lý SOLID, các mẫu thiết kế GoF, sơ đồ hành vi và ba thuật toán cốt lõi.
+  \item \textbf{Chương~\ref{chap:caidat} -- Cài đặt, giao diện và triển khai hệ thống:} Trình bày tầng giao tiếp HTTP với 17 bộ điều khiển, giao diện web React SPA, cơ chế kiểm tra dữ liệu hai lớp, kịch bản khởi chạy sạch và quy trình Git cộng tác.
+  \item \textbf{Chương~\ref{chap:kiemthu} -- Kiểm thử tự động và đối chứng dữ liệu:} Giới thiệu bộ kiểm thử hai tầng với 74 ca kiểm thử, ma trận truy vết, kết quả đối chứng dữ liệu mẫu và kịch bản diễn tập bảo vệ.
+  \item \textbf{Chương~\ref{chap:ketluan} -- Kết luận và hướng phát triển:} Đánh giá kết quả đạt được, các hạng mục bàn giao cần hoàn thiện trước khi chốt sản phẩm và định hướng mở rộng.
+\end{itemize}
+
+\clearpage

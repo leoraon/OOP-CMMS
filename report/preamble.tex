@@ -1,0 +1,206 @@
+% ==============================================================================
+% preamble.tex - Cấu hình định dạng báo cáo BTL HUST (MI4090)
+% Biên dịch bằng XeLaTeX
+% ==============================================================================
+
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=3.0cm, right=2.0cm, headheight=23pt, headsep=0.7cm, footskip=1.2cm]{geometry}
+
+% --- Ngôn ngữ & Font chữ tiếng Việt (XeLaTeX) ---
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Calibri}
+\setmonofont{Consolas}[Scale=0.88]
+
+% --- Toán học & Đồ họa ---
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage[table,xcdraw]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows.meta,positioning,fit,backgrounds,calc,shadows}
+
+% --- Bảng màu ---
+\definecolor{hustcoverblue}{HTML}{000099}
+\definecolor{cklhead}{HTML}{D9E2F3}  % nền tiêu đề bảng checklist
+\definecolor{cklgroup}{HTML}{EDEDED} % nền dòng nhóm
+\definecolor{cklzebra}{HTML}{F7F9FC} % nền xen kẽ dòng chẵn
+
+% --- Màu sắc cho mã nguồn ---
+\definecolor{codebg}{RGB}{248, 250, 252}
+\definecolor{codeframe}{RGB}{203, 213, 225}
+\definecolor{codekw}{RGB}{30, 58, 138}
+\definecolor{codecmt}{RGB}{71, 85, 105}
+\definecolor{codestr}{RGB}{15, 118, 110}
+
+% --- Giãn dòng & Đoạn văn ---
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parindent}{1.0cm}
+\setlength{\parskip}{4pt}
+\usepackage{indentfirst}
+\sloppy
+\emergencystretch=3em
+
+% --- Bảng biểu, danh sách, ký hiệu ---
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{enumitem}
+\usepackage{float}
+\renewcommand{\arraystretch}{1.2}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% --- Chú thích hình & bảng ---
+\usepackage{caption}
+\captionsetup{
+  font=small,
+  labelfont=bf,
+  justification=centering,
+  skip=6pt
+}
+
+% --- Hiển thị mã nguồn (Listings) ---
+\usepackage{listings}
+\lstdefinelanguage{CSharp}{
+  morekeywords={public,private,protected,internal,class,interface,abstract,sealed,virtual,override,static,readonly,async,await,return,if,else,throw,new,using,namespace,try,catch,var,void,bool,int,decimal,double,string,DateTime,DateOnly,Task,IReadOnlyCollection,IReadOnlyList,IEnumerable,List,switch,case,record,partial},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]"
+}
+
+\lstset{
+  extendedchars=true,
+  keepspaces=true,
+  showstringspaces=false,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecmt}\itshape,
+  stringstyle=\color{codestr},
+  breaklines=true,
+  tabsize=4,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  captionpos=b,
+  literate=
+    {à}{{à}}1 {á}{{á}}1 {ả}{{ả}}1 {ã}{{ã}}1 {ạ}{{ạ}}1
+    {ă}{{ă}}1 {ằ}{{ằ}}1 {ắ}{{ắ}}1 {ẳ}{{ẳ}}1 {ẵ}{{ẵ}}1 {ặ}{{ặ}}1
+    {â}{{â}}1 {ầ}{{ầ}}1 {ấ}{{ấ}}1 {ẩ}{{ẩ}}1 {ẫ}{{ẫ}}1 {ậ}{{ậ}}1
+    {đ}{{đ}}1
+    {è}{{è}}1 {é}{{é}}1 {ẻ}{{ẻ}}1 {ẽ}{{ẽ}}1 {ẹ}{{ẹ}}1
+    {ê}{{ê}}1 {ề}{{ề}}1 {ế}{{ế}}1 {ể}{{ể}}1 {ễ}{{ễ}}1 {ệ}{{ệ}}1
+    {ì}{{ì}}1 {í}{{í}}1 {ỉ}{{ỉ}}1 {ĩ}{{ĩ}}1 {ị}{{ị}}1
+    {ò}{{ò}}1 {ó}{{ó}}1 {ỏ}{{ỏ}}1 {õ}{{õ}}1 {ọ}{{ọ}}1
+    {ô}{{ô}}1 {ồ}{{ồ}}1 {ố}{{ố}}1 {ổ}{{ổ}}1 {ỗ}{{ỗ}}1 {ộ}{{ộ}}1
+    {ơ}{{ơ}}1 {ờ}{{ờ}}1 {ớ}{{ớ}}1 {ở}{{ở}}1 {ỡ}{{ỡ}}1 {ợ}{{ợ}}1
+    {ù}{{ù}}1 {ú}{{ú}}1 {ủ}{{ủ}}1 {ũ}{{ũ}}1 {ụ}{{ụ}}1
+    {ư}{{ư}}1 {ừ}{{ừ}}1 {ứ}{{ứ}}1 {ử}{{ử}}1 {ữ}{{ữ}}1 {ự}{{ự}}1
+    {ỳ}{{ỳ}}1 {ý}{{ý}}1 {ỷ}{{ỷ}}1 {ỹ}{{ỹ}}1 {ỵ}{{ỵ}}1
+    {À}{{À}}1 {Á}{{Á}}1 {Ả}{{Ả}}1 {Ã}{{Ã}}1 {Ạ}{{Ạ}}1
+    {Ă}{{Ă}}1 {Ằ}{{Ằ}}1 {Ắ}{{Ắ}}1 {Ẳ}{{Ẳ}}1 {Ẵ}{{Ẵ}}1 {Ặ}{{Ặ}}1
+    {Â}{{Â}}1 {Ầ}{{Ầ}}1 {Ấ}{{Ấ}}1 {Ẩ}{{Ẩ}}1 {Ẫ}{{Ẫ}}1 {Ậ}{{Ậ}}1
+    {Đ}{{Đ}}1
+    {È}{{È}}1 {É}{{É}}1 {Ẻ}{{Ẻ}}1 {Ẽ}{{Ẽ}}1 {Ẹ}{{Ẹ}}1
+    {Ê}{{Ê}}1 {Ề}{{Ề}}1 {Ế}{{Ế}}1 {Ể}{{Ể}}1 {Ễ}{{Ễ}}1 {Ệ}{{Ệ}}1
+    {Ì}{{Ì}}1 {Í}{{Í}}1 {Ỉ}{{Ỉ}}1 {Ĩ}{{Ĩ}}1 {Ị}{{Ị}}1
+    {Ò}{{Ò}}1 {Ó}{{Ó}}1 {Ỏ}{{Ỏ}}1 {Õ}{{Õ}}1 {Ọ}{{Ọ}}1
+    {Ô}{{Ô}}1 {Ồ}{{Ồ}}1 {Ố}{{Ố}}1 {Ổ}{{Ổ}}1 {Ỗ}{{Ỗ}}1 {Ộ}{{Ộ}}1
+    {Ơ}{{Ơ}}1 {Ờ}{{Ờ}}1 {Ớ}{{Ớ}}1 {Ở}{{Ở}}1 {Ỡ}{{Ỡ}}1 {Ợ}{{Ợ}}1
+    {Ù}{{Ù}}1 {Ú}{{Ú}}1 {Ủ}{{Ủ}}1 {Ũ}{{Ũ}}1 {Ụ}{{Ụ}}1
+    {Ư}{{Ư}}1 {Ừ}{{Ừ}}1 {Ứ}{{Ứ}}1 {Ử}{{Ử}}1 {Ữ}{{Ữ}}1 {Ự}{{Ự}}1
+    {Ỳ}{{Ỳ}}1 {Ý}{{Ý}}1 {Ỷ}{{Ỷ}}1 {Ỹ}{{Ỹ}}1 {Ỵ}{{Ỵ}}1
+}
+
+% --- Tiêu đề chương & các cấp mục ---
+\usepackage[explicit]{titlesec}
+
+\makeatletter
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\centering\color{black}}
+  {\Large\MakeUppercase{\@chapapp}\ \thechapter}
+  {10pt}
+  {\LARGE\MakeUppercase{#1}}
+\titlespacing*{\chapter}{0pt}{10pt}{22pt}
+\makeatother
+
+% Chương không đánh số (Lời cảm ơn, Lời mở đầu, Mục lục, Danh mục, Bảng phân công, Checklist, Tài liệu tham khảo)
+\titleformat{name=\chapter,numberless}[display]
+  {\normalfont\bfseries\centering\color{black}}
+  {}
+  {0pt}
+  {\LARGE\MakeUppercase{#1}}
+\titlespacing*{name=\chapter,numberless}{0pt}{10pt}{20pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\raggedright\color{black}}
+  {\thesection}{0.6em}{#1}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\raggedright\color{black}}
+  {\thesubsection}{0.6em}{#1}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\raggedright\color{black}}
+  {\thesubsubsection}{0.6em}{#1}
+\titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
+
+% --- Đầu trang & Chân trang ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+
+\makeatletter
+\renewcommand{\@pnumwidth}{2.2em}
+\renewcommand{\@tocrmarg}{2.8em}
+\makeatother
+
+\renewcommand{\chaptermark}[1]{\markboth{\chaptername\ \thechapter.\ #1}{}}
+\fancyhead[L]{\fontsize{9}{11}\selectfont MI4090 - Lập trình hướng đối tượng}
+\fancyhead[R]{\fontsize{9}{11}\selectfont\MakeUppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Trang đầu chương (plain): giữ đầy đủ header và số trang giữa bottom
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyhead[L]{\fontsize{9}{11}\selectfont MI4090 - Lập trình hướng đối tượng}%
+  \fancyhead[R]{\fontsize{9}{11}\selectfont\MakeUppercase{\leftmark}}%
+  \fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+% --- Thông tin bìa ---
+\newcommand{\GiangVienHD}{TS. Trần Ngọc Thăng}
+
+% --- Siêu liên kết & Mục lục ---
+\usepackage{xurl}
+\usepackage[unicode]{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=hustcoverblue,
+  pdftitle={Báo cáo BTL MI4090 - Hệ thống thông tin quản lý bảo trì thiết bị}
+}
+
+% --- Tên tiếng Việt cho các thành phần chuẩn ---
+\renewcommand{\chaptername}{Chương}
+\renewcommand{\appendixname}{Phụ lục}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh mục hình vẽ}
+\renewcommand{\listtablename}{Danh mục bảng biểu}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\bibname}{Tài liệu tham khảo}
+\renewcommand{\lstlistingname}{Đoạn mã}

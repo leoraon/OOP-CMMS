@@ -1,30 +1,18 @@
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
-using Microsoft.EntityFrameworkCore;
 
 namespace CMMS.Backend.Services.Implementations;
 
 /// <summary>
-/// Phần B (TV B): Báo cáo BC2, BC3, BC6, BC7 (tính động chênh lệch dự trù - thực dùng &amp; tồn khả dụng).
+/// Phần B (TV1): Báo cáo BC2, BC3, BC6, BC7 (tính động chênh lệch dự trù - thực dùng &amp; tồn khả dụng).
+/// Sử dụng ITv1ReportQueryRepository để hoàn toàn tách biệt EF Core khỏi Service TV1.
 /// </summary>
 public partial class BaoCaoService
 {
     public async Task<ApiResponse<List<ThietBiListDto>>> GetBc2DanhSachThietBiAsync(ReportFilterReq filter)
     {
-        var q = db.THIET_BI.AsNoTracking()
-            .Include(t => t.ThietBiCha)
-            .Include(t => t.NhomThietBi)
-            .Include(t => t.ViTriLapDat)
-            .Include(t => t.BoPhanQuanLy)
-            .AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(filter.ViTriLapDatId)) q = q.Where(t => t.ViTriLapDatId == filter.ViTriLapDatId);
-        if (!string.IsNullOrWhiteSpace(filter.BoPhanQuanLyId)) q = q.Where(t => t.BoPhanQuanLyId == filter.BoPhanQuanLyId);
-        if (!string.IsNullOrWhiteSpace(filter.NhomThietBiId)) q = q.Where(t => t.NhomThietBiId == filter.NhomThietBiId);
-        if (!string.IsNullOrWhiteSpace(filter.TrangThaiVanHanh)) q = q.Where(t => t.TrangThaiVanHanh == filter.TrangThaiVanHanh);
-
-        var items = await q.OrderBy(t => t.ThietBiId).ToListAsync();
+        var items = await _tv1ReportRepo.GetBc2EquipmentsAsync(filter);
         return ApiResponse<List<ThietBiListDto>>.Ok(items.Select(ThietBiService.MapDto).ToList());
     }
 
@@ -37,11 +25,7 @@ public partial class BaoCaoService
         var endDate = DateOnly.FromDateTime(end);
         var today = DateOnly.FromDateTime(LocalNow);
 
-        var plans = await db.KE_HOACH_BAO_TRI.AsNoTracking()
-            .Include(k => k.ThietBi)
-            .Include(k => k.LenhBaoTris)
-            .Where(k => k.TrangThaiKeHoach != CmmsConstants.TrangThaiKeHoach.NgungApDung)
-            .ToListAsync();
+        var plans = await _tv1ReportRepo.GetBc3ActiveAndPausedPlansAsync();
 
         var result = new List<Bc3TienDoPmItemDto>();
         foreach (var kh in plans)
@@ -117,11 +101,7 @@ public partial class BaoCaoService
 
     public async Task<ApiResponse<List<PhuTungDto>>> GetBc6TonKhoToiThieuAsync(ReportFilterReq filter)
     {
-        var q = db.PHU_TUNG.AsNoTracking().AsQueryable();
-        if (filter.ChiDuoiToiThieu)
-            q = q.Where(p => p.SoLuongTonHienCo <= p.MucTonToiThieu);
-
-        var items = await q.OrderBy(p => p.SoLuongTonHienCo - p.MucTonToiThieu).ToListAsync();
+        var items = await _tv1ReportRepo.GetBc6PartsAsync(filter.ChiDuoiToiThieu);
         return ApiResponse<List<PhuTungDto>>.Ok(items.Select(KhoService.MapPhuTungDto).ToList());
     }
 
@@ -130,22 +110,9 @@ public partial class BaoCaoService
         if (!TryNormalizeRange(filter, out var start, out var end, out var rangeErr))
             return ApiResponse<Bc7XuatTonDoiChieuDto>.Fail(rangeErr!);
 
-        var parts = await db.PHU_TUNG.AsNoTracking().ToListAsync();
-
-        var stockAdds = await db.CHI_TIET_CAP_NHAT_TON_KHO.AsNoTracking()
-            .Where(c => c.PhieuCapNhat.TrangThaiPhieu == CmmsConstants.TrangThaiCapNhatKho.DaXacNhan
-                     && c.PhieuCapNhat.ThoiDiemXacNhan.HasValue
-                     && c.PhieuCapNhat.ThoiDiemXacNhan.Value >= start && c.PhieuCapNhat.ThoiDiemXacNhan.Value <= end)
-            .Select(c => new { c.PhuTungId, c.SoLuongThayDoi })
-            .ToListAsync();
-
-        var issuedDetails = await db.CHI_TIET_PHIEU_XUAT.AsNoTracking()
-            .Include(c => c.PhuTung)
-            .Include(c => c.PhieuXuat).ThenInclude(p => p.NguoiKhaiBao)
-            .Where(c => c.PhieuXuat.TrangThaiPhieu == CmmsConstants.TrangThaiPhieuXuat.DaXacNhanTruTon
-                     && c.PhieuXuat.ThoiDiemXacNhan.HasValue
-                     && c.PhieuXuat.ThoiDiemXacNhan.Value >= start && c.PhieuXuat.ThoiDiemXacNhan.Value <= end)
-            .ToListAsync();
+        var parts = await _tv1ReportRepo.GetAllPartsReadOnlyAsync();
+        var stockAdds = await _tv1ReportRepo.GetConfirmedStockAdditionsInRangeAsync(start, end);
+        var issuedDetails = await _tv1ReportRepo.GetConfirmedIssueDetailsInRangeAsync(start, end);
 
         var addByPart = stockAdds.GroupBy(x => x.PhuTungId).ToDictionary(g => g.Key, g => g.Sum(x => x.SoLuongThayDoi));
         var outByPart = issuedDetails.GroupBy(x => x.PhuTungId).ToDictionary(g => g.Key, g => g.Sum(x => x.SoLuongThucDung ?? 0));

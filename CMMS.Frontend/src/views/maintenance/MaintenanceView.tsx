@@ -1152,6 +1152,41 @@ export const MaintenanceView: React.FC = () => {
 
   const canActAsAssignedKtv = isAssignedToCurrentWo;
 
+  const isMyAssignmentNotStarted = useMemo(() => {
+    if (!woDetail || !currentNhanVienId) return false;
+    return woDetail.phanCong.some(
+      (p) =>
+        p.kyThuatVienId === currentNhanVienId &&
+        p.trangThaiPhanCong === 'DaGiao'
+    );
+  }, [woDetail, currentNhanVienId]);
+
+  const woHasActiveAssignments = useMemo(() => {
+    if (!woDetail) return false;
+    return woDetail.phanCong.some(
+      (p) => p.trangThaiPhanCong === 'DaGiao' || p.trangThaiPhanCong === 'DangLam'
+    );
+  }, [woDetail]);
+
+  const woTotalActualHours = useMemo(() => {
+    if (!woDetail) return 0;
+    if (typeof woDetail.tongGioCongThucTe === 'number') {
+      return woDetail.tongGioCongThucTe;
+    }
+    return Number(
+      woDetail.phanCong
+        .reduce((acc, p) => acc + (p.soGioCongThucTe || 0), 0)
+        .toFixed(2)
+    );
+  }, [woDetail]);
+
+  const woHasTransferredHours = useMemo(() => {
+    if (!woDetail) return false;
+    return woDetail.phanCong.some(
+      (p) => p.trangThaiPhanCong === 'HuyDieuChuyen' && (p.soGioCongThucTe || 0) > 0
+    );
+  }, [woDetail]);
+
   const isWithinShiftClient = (
     ca?: string | null,
     start?: Dayjs,
@@ -1691,8 +1726,9 @@ export const MaintenanceView: React.FC = () => {
     try {
       const res = await maintenanceApi.huyPhanCongKtv(phanCongId);
       if (res.success) {
-        message.success('Đã gỡ phân công kỹ thuật viên.');
+        message.success(res.message || 'Đã gỡ phân công kỹ thuật viên.');
         await refreshWoDetail(woDetail.lenhBaoTriId);
+        loadWorkOrdersData();
       } else {
         message.error(res.message || 'Không thể gỡ phân công.');
       }
@@ -4421,16 +4457,35 @@ export const MaintenanceView: React.FC = () => {
 
                   {canExecuteWo &&
                     canActAsAssignedKtv &&
-                    woDetail.trangThaiLenh === 'TamDung' && (
-                      <Button
-                        type="primary"
-                        icon={<PlayCircleOutlined />}
-                        style={{ backgroundColor: '#008080', borderColor: '#008080' }}
-                        onClick={handleResumeWo}
-                      >
-                        Tiếp tục thực hiện
-                      </Button>
-                    )}
+                    woDetail.trangThaiLenh === 'TamDung' && (() => {
+                      const resumeBlockedByShift =
+                        isMyAssignmentNotStarted && !ktvStartShiftGate.canStartNow;
+                      return (
+                        <Tooltip
+                          title={
+                            resumeBlockedByShift
+                              ? ktvStartShiftGate.reason
+                              : 'Tiếp tục thực hiện lệnh bảo trì; giờ công thực tế sẽ được cộng nối tiếp với đoạn trước đã chốt.'
+                          }
+                        >
+                          <span>
+                            <Button
+                              type="primary"
+                              icon={<PlayCircleOutlined />}
+                              disabled={resumeBlockedByShift}
+                              style={
+                                resumeBlockedByShift
+                                  ? undefined
+                                  : { backgroundColor: '#008080', borderColor: '#008080' }
+                              }
+                              onClick={handleResumeWo}
+                            >
+                              Tiếp tục thực hiện
+                            </Button>
+                          </span>
+                        </Tooltip>
+                      );
+                    })()}
 
                   {canExecuteWo &&
                     canActAsAssignedKtv &&
@@ -4481,7 +4536,8 @@ export const MaintenanceView: React.FC = () => {
               )}
               {canExecuteWo &&
                 canActAsAssignedKtv &&
-                ['MoiTao', 'DaPhanCong'].includes(woDetail.trangThaiLenh) &&
+                (['MoiTao', 'DaPhanCong'].includes(woDetail.trangThaiLenh) ||
+                  (woDetail.trangThaiLenh === 'TamDung' && isMyAssignmentNotStarted)) &&
                 !ktvStartShiftGate.canStartNow && (
                   <Alert
                     type="info"
@@ -4507,6 +4563,14 @@ export const MaintenanceView: React.FC = () => {
                   ),
                   children: (
                     <Space direction="vertical" size={16} style={{ width: '100%' }}>
+                      {woDetail.trangThaiLenh === 'TamDung' && !woHasActiveAssignments && (
+                        <Alert
+                          type="warning"
+                          showIcon
+                          message="Lệnh đang tạm dừng và chưa có KTV phụ trách hiện tại"
+                          description="Quản lý có thể điều phối lại cho chính KTV cũ hoặc KTV khác đang rảnh ở biểu mẫu bên dưới. Khi KTV được giao bấm 'Tiếp tục thực hiện', giờ công thực tế của lệnh sẽ được cộng nối tiếp với đoạn trước đã chốt."
+                        />
+                      )}
                       {canDispatchWo &&
                         !['DaHoanThanh', 'DaNghiemThu', 'DaDong', 'DaHuy'].includes(
                           woDetail.trangThaiLenh
@@ -4658,6 +4722,26 @@ export const MaintenanceView: React.FC = () => {
                         size="small"
                         pagination={false}
                         dataSource={woDetail.phanCong}
+                        footer={() => (
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              flexWrap: 'wrap',
+                              gap: 8,
+                            }}
+                          >
+                            <Text type="secondary" style={{ fontSize: 12 }}>
+                              {woHasTransferredHours
+                                ? 'Tổng giờ công tích lũy của lệnh đã bao gồm giờ công chốt của đoạn trước khi điều chuyển/gỡ phân công.'
+                                : 'Tổng giờ công thực tế của toàn bộ lượt phân công trên lệnh này.'}
+                            </Text>
+                            <Text strong style={{ color: '#008080' }}>
+                              Tổng giờ công thực tế tích lũy: {woTotalActualHours} giờ
+                            </Text>
+                          </div>
+                        )}
                         columns={[
                           {
                             title: 'Kỹ thuật viên',

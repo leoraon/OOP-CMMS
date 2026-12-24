@@ -1,6 +1,6 @@
-\chapter{Kiểm thử Tự động \& Đối chứng Dữ liệu Hệ thống}
+\chapter{Kiểm thử tự động và đối chứng dữ liệu}\label{chap:kiemthu}
 
-\section{Kiến trúc Bộ kiểm thử Hai tầng (\texttt{CMMS.Backend.Tests})}
+\section{Kiến trúc bộ kiểm thử hai tầng}\label{sec:testarch}
 
 Bộ kiểm thử tự động được xây dựng trên nền tảng \textbf{xUnit}, \textbf{SQLite In-Memory Relational Engine} và \textbf{WebApplicationFactory<Program>} với tổng cộng \textbf{54 khai báo \texttt{[Fact]/[Theory]}} tương ứng \textbf{74 ca kiểm thử thực thi} (tất cả đạt \textbf{74/74 PASS} sau lần biên tập cuối ngày 21/12/2026):
 
@@ -8,7 +8,7 @@ Bộ kiểm thử tự động được xây dựng trên nền tảng \textbf{x
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Thống kê kết quả thực thi kiểm thử theo từng bộ test trong CMMS.Backend.Tests}
+\caption[Thống kê kết quả thực thi kiểm thử theo từng bộ test]{Thống kê kết quả thực thi kiểm thử theo từng bộ test trong CMMS.Backend.Tests}
 \begin{tabularx}{\textwidth}{|p{4.6cm}|c|c|X|}
 \hline
 \textbf{Tệp kiểm thử} & \textbf{Khai báo} & \textbf{Kết quả} & \textbf{Phạm vi kiểm chứng chính} \\
@@ -24,7 +24,7 @@ Bộ kiểm thử tự động được xây dựng trên nền tảng \textbf{x
 \end{tabularx}
 \end{table}
 
-\section{Ma trận Truy vết Ca kiểm thử Trọng tâm (A $\leftrightarrow$ TC $\leftrightarrow$ B)}
+\section{Ma trận truy vết ca kiểm thử trọng tâm}\label{sec:truyvet}
 
 \begin{table}[htbp]
 \centering
@@ -58,7 +58,7 @@ TC-I04 & TV1\&2 & Integration & Seed Parity & Nạp toàn bộ \texttt{seed\_dat
 \end{tabularx}
 \end{table}
 
-\section{Đối chứng Số liệu Toàn văn \texttt{seed\_data.sql} (1.793 dòng SQL)}
+\section{Đối chứng số liệu trên dữ liệu mẫu}\label{sec:doichung}
 
 Bài kiểm thử \texttt{CrossModuleRollbackAndParityTests} nạp trực tiếp toàn bộ \texttt{Database/seed\_data.sql} vào CSDL quan hệ SQLite (kỳ 01/01/2026 -- 30/11/2026) và xác nhận 100\% chỉ số sinh ra từ \texttt{BaoCaoService} và \texttt{KnowledgeBaseService} khớp với bảng đối chứng tính tay tại \texttt{Database/bang-doi-chung-bao-cao.md}:
 
@@ -66,7 +66,7 @@ Bài kiểm thử \texttt{CrossModuleRollbackAndParityTests} nạp trực tiếp
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Bảng đối chứng chỉ số kỳ vọng vs kết quả truy vấn tự động trên toàn bộ Seed Data}
+\caption[Đối chứng chỉ số kỳ vọng và kết quả truy vấn trên dữ liệu mẫu]{Bảng đối chứng chỉ số kỳ vọng vs kết quả truy vấn tự động trên toàn bộ Seed Data}
 \begin{tabularx}{\textwidth}{|c|X|c|c|c|}
 \hline
 \textbf{Báo cáo} & \textbf{Chỉ tiêu đối chứng} & \textbf{Kỳ vọng} & \textbf{Hệ thống} & \textbf{Sai lệch} \\
@@ -94,7 +94,7 @@ Bài kiểm thử \texttt{CrossModuleRollbackAndParityTests} nạp trực tiếp
 \end{tabularx}
 \end{table}
 
-\section{Chuẩn bị Diễn tập Thực nghiệm \& Kiểm chứng Bảo vệ (Mục 5.3)}
+\section{Chuẩn bị diễn tập thực nghiệm và bảo vệ}\label{sec:dientap}
 \begin{enumerate}[leftmargin=1.0cm]
     \item \textbf{Kịch bản Tiêm lỗi trực tiếp (\textit{Live Fault-Injection}):} Đổi điều kiện ngưỡng trong \texttt{MaintenanceScheduleHelper} hoặc bỏ \texttt{RollbackAsync()} trong giao dịch đóng lệnh $\rightarrow$ chạy ngay \texttt{dotnet test} để chứng minh test tự động phát hiện tức thì (FAIL đỏ).
     \item \textbf{Kịch bản Mở rộng sống (\textit{Live OCP}):} Phía TV2 cài thêm chiến lược tìm kiếm mới thực thi \texttt{ISearchScoringStrategy} hoặc định dạng xuất CSV mới thực thi \texttt{IReportExporter} trong $\le 3$ phút mà không chạm vào \texttt{BaoCaoService}/\texttt{KnowledgeBaseService}; phía TV1 cài thêm \texttt{SafetyHazardSlaPolicy : IIncidentSlaPolicy}.

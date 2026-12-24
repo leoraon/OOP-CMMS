@@ -318,4 +318,144 @@ public sealed class KnowledgeBaseConcurrencyAndSecurityTests
         Assert.Equal(409, stState409);
         Assert.Equal(422, st422);
     }
+
+    [Fact]
+    public async Task FallbackFaultCode_EndToEnd_ReviewCounter_BlockTypical_ReassignUpdatesBc4_AndAuthGuards()
+    {
+        using var factory = new CmmsWebPortalFactory();
+        using var opClient = await CreateAuthenticatedClientAsync(factory, "op.cuong");
+        using var leadClient = await CreateAuthenticatedClientAsync(factory, "lead.trong");
+        using var ktvClient = await CreateAuthenticatedClientAsync(factory, "ktv.bale");
+
+        // 1. Tạo mã lỗi dự phòng hệ thống LOI-CHUA-PHAN-LOAI (giống seed_data.sql)
+        var seedFallback = await leadClient.PostAsJsonAsync("/api/maloi", new FaultCodeProposeReq
+        {
+            MaLoiId = CmmsConstants.MaLoiHeThong.ChuaPhanLoai,
+            TenLoaiSuCo = "Sự cố phát sinh mới (Chưa phân loại)",
+            MoTaDauHieu = "Lỗi mới phát sinh tại hiện trường chưa có trong danh mục chuẩn",
+            PhanHeKyThuat = CmmsConstants.PhanHeKyThuat.Chung,
+            NguonGocMaLoi = CmmsConstants.NguonGocMaLoi.ThucTeXuong
+        });
+        Assert.Equal(HttpStatusCode.OK, seedFallback.StatusCode);
+
+        // 2. Báo hỏng -> duyệt -> tạo lệnh -> phân công NV003 -> bắt đầu -> lập báo cáo sự cố dùng LOI-CHUA-PHAN-LOAI
+        var ycRes = await opClient.PostAsJsonAsync("/api/yeucau", new TaoSuaYeuCauReq
+        {
+            ThietBiId = "TB-CNC-01",
+            MoTaTrieuChung = "Tiếng rít lạ ở bộ kẹp thủy lực mới phát sinh",
+            MayDangDung = true,
+            MucUuTienDeXuatId = 2
+        });
+        ycRes.EnsureSuccessStatusCode();
+        var ycId = (await ycRes.Content.ReadFromJsonAsync<ApiResponse<YeuCauBaoTriDto>>())!.Data!.YeuCauId;
+
+        (await leadClient.PutAsJsonAsync($"/api/yeucau/{ycId}/duyet", new DuyetYeuCauReq
+        {
+            LaPheDuyet = true,
+            MucUuTienChinhThucId = 2,
+            HuongXuLy = CmmsConstants.HuongXuLy.SuaChuaKhanCap
+        })).EnsureSuccessStatusCode();
+
+        var woStart = factory.Now.AddMinutes(-30);
+        var woEnd = factory.Now.AddHours(2);
+        var woRes = await leadClient.PostAsJsonAsync("/api/lenh/tu-yeu-cau", new TaoLenhTuYeuCauReq
+        {
+            YeuCauId = ycId,
+            NoiDungCongViec = "Kiểm tra tiếng rít bộ kẹp thủy lực",
+            ThoiGianDuKienBatDau = woStart,
+            ThoiGianDuKienKetThuc = woEnd
+        });
+        woRes.EnsureSuccessStatusCode();
+        var woId = (await woRes.Content.ReadFromJsonAsync<ApiResponse<LenhBaoTriDto>>())!.Data!.LenhBaoTriId;
+
+        (await leadClient.PostAsJsonAsync($"/api/lenh/{woId}/phan-cong", new PhanCongKtvReq
+        {
+            KyThuatVienId = "NV003",
+            KhungGioBatDau = woStart,
+            KhungGioKetThuc = woEnd,
+            VaiTroTrongLenh = CmmsConstants.VaiTroTrongLenh.ThoChinh
+        })).EnsureSuccessStatusCode();
+        (await ktvClient.PutAsync($"/api/lenh/{woId}/bat-dau", null)).EnsureSuccessStatusCode();
+
+        var reportRes = await ktvClient.PostAsJsonAsync($"/api/lenh/{woId}/baocao-suco", new BaoCaoSuCoUpsertReq
+        {
+            MaLoiChinhThucId = CmmsConstants.MaLoiHeThong.ChuaPhanLoai,
+            CoDungMay = true,
+            ThoiDiemXayRa = factory.Now.AddMinutes(-30),
+            ThoiDiemKhoiPhuc = factory.Now.AddMinutes(-5),
+            MoTaHuHong = "Bộ kẹp thủy lực phát tiếng rít và tụt lực kẹp",
+            NguyenNhanGocRe = "Hở van một chiều cấp dầu bộ kẹp phôi",
+            MucDoAnhHuongPhanTram = 100,
+            BienPhapKhacPhuc = "Thay cụm van một chiều mới và hiệu chỉnh áp kẹp"
+        });
+        Assert.Equal(HttpStatusCode.OK, reportRes.StatusCode);
+        var savedReport = (await reportRes.Content.ReadFromJsonAsync<ApiResponse<BaoCaoSuCoDto>>())!.Data!;
+
+        // 3. Ngay cả trước khi đóng lệnh: Dashboard báo SoBaoCaoChuaPhanLoai = 1 và tab rà soát lọc LOI-CHUA-PHAN-LOAI thấy phiếu này
+        var dashBefore = await leadClient.GetFromJsonAsync<ApiResponse<DashboardSummaryDto>>("/api/dashboard/summary");
+        Assert.True(dashBefore!.Success);
+        Assert.Equal(1, dashBefore.Data!.SoBaoCaoChuaPhanLoai);
+
+        var reviewBeforeClose = await leadClient.GetFromJsonAsync<ApiResponse<KnowledgeSearchResponseDto>>(
+            $"/api/trithuc/ra-soat-bao-cao?maLoiId={CmmsConstants.MaLoiHeThong.ChuaPhanLoai}");
+        Assert.True(reviewBeforeClose!.Success);
+        Assert.Equal(1, reviewBeforeClose.Data!.UnclassifiedCount);
+        Assert.Contains(reviewBeforeClose.Data.Items, x => x.BaoCaoSuCoId == savedReport.BaoCaoSuCoId && x.LenhBaoTriId == woId);
+
+        // Hoàn thành -> Nghiệm thu -> Đóng lệnh
+        (await ktvClient.PutAsJsonAsync($"/api/lenh/{woId}/ket-thuc", new KetThucLenhReq())).EnsureSuccessStatusCode();
+        (await opClient.PostAsJsonAsync($"/api/lenh/{woId}/nghiem-thu", new NghiemThuLenhReq
+        {
+            NguoiBanGiaoId = "NV003",
+            NguoiKyNhanId = "NV013",
+            TinhTrangSauBaoTri = CmmsConstants.TinhTrangSauBaoTri.DatChuan
+        })).EnsureSuccessStatusCode();
+        (await leadClient.PostAsync($"/api/lenh/{woId}/dong-lenh", null)).EnsureSuccessStatusCode();
+
+        // 4. Sau khi đóng lệnh: chặn đưa phiếu mang LOI-CHUA-PHAN-LOAI vào Bài học tiêu biểu (400) & chặn KTV gán lại mã lỗi (403)
+        var blockTypicalRes = await leadClient.PutAsJsonAsync(
+            $"/api/trithuc/baocao-suco/{savedReport.BaoCaoSuCoId}/tieu-bieu",
+            new MarkTypicalLessonReq { LaBaiHocTieuBieu = true });
+        Assert.Equal(HttpStatusCode.BadRequest, blockTypicalRes.StatusCode);
+
+        var ktvReassignRes = await ktvClient.PutAsJsonAsync(
+            $"/api/trithuc/baocao-suco/{savedReport.BaoCaoSuCoId}/gan-ma-loi",
+            new ReassignIncidentFaultCodeReq { MaLoiMoiId = "LOI-RO-RI-DAU" });
+        Assert.Equal(HttpStatusCode.Forbidden, ktvReassignRes.StatusCode);
+
+        // 5. Trưởng BP tạo mã lỗi chuẩn hóa mới -> quay lại gán lại mã lỗi cho phiếu -> bộ đếm về 0, BC4 cập nhật đúng, cho đưa vào Cơ sở tri thức
+        var createNewFaultRes = await leadClient.PostAsJsonAsync("/api/maloi", new FaultCodeProposeReq
+        {
+            MaLoiId = "LOI-VAN-KEP-PHOI",
+            TenLoaiSuCo = "Hở van một chiều bộ kẹp phôi",
+            MoTaDauHieu = "Bộ kẹp thủy lực phát tiếng rít và tụt lực kẹp",
+            NhomThietBiId = "NHOM-TIEN-CNC",
+            PhanHeKyThuat = CmmsConstants.PhanHeKyThuat.ThuyLuc,
+            NguonGocMaLoi = CmmsConstants.NguonGocMaLoi.ThucTeXuong
+        });
+        Assert.Equal(HttpStatusCode.OK, createNewFaultRes.StatusCode);
+
+        var reassignOkRes = await leadClient.PutAsJsonAsync(
+            $"/api/trithuc/baocao-suco/{savedReport.BaoCaoSuCoId}/gan-ma-loi",
+            new ReassignIncidentFaultCodeReq
+            {
+                MaLoiMoiId = "LOI-VAN-KEP-PHOI",
+                GhiChu = "Ánh xạ sang mã lỗi mới chuẩn hóa"
+            });
+        Assert.Equal(HttpStatusCode.OK, reassignOkRes.StatusCode);
+
+        var dashAfter = await leadClient.GetFromJsonAsync<ApiResponse<DashboardSummaryDto>>("/api/dashboard/summary");
+        Assert.Equal(0, dashAfter!.Data!.SoBaoCaoChuaPhanLoai);
+
+        var bc4Res = await leadClient.GetFromJsonAsync<ApiResponse<List<Bc4SuCoMaLoiDto>>>(
+            $"/api/baocao/bc4?tuNgay={factory.Now.AddDays(-1):yyyy-MM-dd}&denNgay={factory.Now.AddDays(1):yyyy-MM-dd}");
+        Assert.True(bc4Res!.Success);
+        Assert.Contains(bc4Res.Data!, x => x.MaLoiId == "LOI-VAN-KEP-PHOI" && x.SoLanXayRa == 1);
+        Assert.DoesNotContain(bc4Res.Data!, x => x.MaLoiId == CmmsConstants.MaLoiHeThong.ChuaPhanLoai);
+
+        var allowTypicalRes = await leadClient.PutAsJsonAsync(
+            $"/api/trithuc/baocao-suco/{savedReport.BaoCaoSuCoId}/tieu-bieu",
+            new MarkTypicalLessonReq { LaBaiHocTieuBieu = true });
+        Assert.Equal(HttpStatusCode.OK, allowTypicalRes.StatusCode);
+    }
 }

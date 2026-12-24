@@ -68,18 +68,20 @@ public sealed class EfDashboardQueryRepository(CmmsDbContext db) : IDashboardQue
             .Where(l => l.ThoiGianDuKienBatDau >= start && l.ThoiGianDuKienBatDau <= end)
             .ToListAsync();
 
-    public async Task<List<(string Id, decimal ActualHours, string? UnitId, string? UnitName, string? EmpName)>> GetCompletedAssignmentsInRangeAsync(DateTime start, DateTime end)
+    public async Task<List<(string Id, string LenhBaoTriId, decimal ActualHours, string? UnitId, string? UnitName, string? EmpName)>> GetCompletedAssignmentsInRangeAsync(DateTime start, DateTime end)
     {
         var list = await db.PHAN_CONG_KTV.AsNoTracking()
             .Include(p => p.KyThuatVien).ThenInclude(n => n.DonVi)
             .Include(p => p.LenhBaoTri)
-            .Where(p => p.TrangThaiPhanCong == CmmsConstants.TrangThaiPhanCong.HoanThanh
+            .Where(p => (p.TrangThaiPhanCong == CmmsConstants.TrangThaiPhanCong.HoanThanh
+                         || (p.TrangThaiPhanCong == CmmsConstants.TrangThaiPhanCong.HuyDieuChuyen && p.SoGioCongThucTe > 0))
                      && p.LenhBaoTri.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DaDong
                      && p.LenhBaoTri.ThoiGianDuKienBatDau >= start
                      && p.LenhBaoTri.ThoiGianDuKienBatDau <= end)
             .Select(p => new
             {
                 p.KyThuatVienId,
+                p.LenhBaoTriId,
                 p.SoGioCongThucTe,
                 UnitId = p.KyThuatVien.DonViId,
                 UnitName = p.KyThuatVien.DonVi.TenDonVi,
@@ -87,7 +89,7 @@ public sealed class EfDashboardQueryRepository(CmmsDbContext db) : IDashboardQue
             })
             .ToListAsync();
 
-        return list.Select(x => (x.KyThuatVienId, x.SoGioCongThucTe, (string?)x.UnitId, (string?)x.UnitName, (string?)x.EmpName)).ToList();
+        return list.Select(x => (x.KyThuatVienId, x.LenhBaoTriId, x.SoGioCongThucTe, (string?)x.UnitId, (string?)x.UnitName, (string?)x.EmpName)).ToList();
     }
 
     public async Task<decimal> GetConfirmedPartUsageTotalInRangeAsync(DateTime start, DateTime end)
@@ -114,4 +116,9 @@ public sealed class EfDashboardQueryRepository(CmmsDbContext db) : IDashboardQue
                      && (b.ThoiDiemXayRa ?? b.LenhBaoTri.ThoiGianDuKienBatDau) >= start
                      && (b.ThoiDiemXayRa ?? b.LenhBaoTri.ThoiGianDuKienBatDau) <= end)
             .ToListAsync();
+
+    public Task<int> CountUnclassifiedIncidentReportsAsync()
+        => db.BAO_CAO_SU_CO.AsNoTracking()
+            .CountAsync(b => b.MaLoiChinhThucId == CmmsConstants.MaLoiHeThong.ChuaPhanLoai
+                          && b.LenhBaoTri.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaHuy);
 }

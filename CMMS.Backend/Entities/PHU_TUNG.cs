@@ -68,7 +68,7 @@ public class PHU_TUNG
         DonViTinh = donViTinh?.Trim() ?? string.Empty;
         MucTonToiThieu = mucTonToiThieu;
         MoTa = string.IsNullOrWhiteSpace(moTa) ? null : moTa.Trim();
-        ValidateInvariants();
+        ValidateMetadataInvariants();
     }
 
     public void Reserve(decimal quantity, bool allowBackorder = false)
@@ -91,7 +91,7 @@ public class PHU_TUNG
         SoLuongDangDuTru = Math.Max(0, SoLuongDangDuTru - quantity);
     }
 
-    public void Consume(decimal actualUsed, decimal reservedToRelease)
+    public void Consume(decimal actualUsed, decimal reservedToRelease, bool allowBelowReserved = false)
     {
         if (actualUsed < 0 || reservedToRelease < 0)
             throw new ValidationException("Số lượng xuất dùng và số lượng dự trù giải phóng không được âm.");
@@ -103,7 +103,7 @@ public class PHU_TUNG
 
         var newTon = SoLuongTonHienCo - actualUsed;
         var newDuTru = SoLuongDangDuTru - reservedToRelease;
-        if (newDuTru > newTon)
+        if (!allowBelowReserved && newDuTru > newTon)
             throw new BusinessRuleException(
                 $"Xuất dùng {actualUsed} cho '{TenPhuTung}' sẽ làm tồn kho còn lại ({newTon}) thấp hơn số lượng đang giữ chỗ ({newDuTru}).");
 
@@ -116,7 +116,7 @@ public class PHU_TUNG
         var newTon = SoLuongTonHienCo + delta;
         if (newTon < 0)
             throw new BusinessRuleException($"Phụ tùng '{TenPhuTung}' không thể điều chỉnh làm tồn kho bị âm.");
-        if (!allowBelowReserved && newTon < SoLuongDangDuTru)
+        if (!allowBelowReserved && delta < 0 && newTon < SoLuongDangDuTru)
             throw new BusinessRuleException(
                 $"Phụ tùng '{TenPhuTung}' không thể điều chỉnh tồn kho ({newTon}) thấp hơn số lượng đang giữ chỗ ({SoLuongDangDuTru}).");
 
@@ -131,7 +131,7 @@ public class PHU_TUNG
         SoLuongDangDuTru = dangDuTru;
     }
 
-    private void ValidateInvariants()
+    private void ValidateMetadataInvariants()
     {
         if (string.IsNullOrWhiteSpace(PhuTungId))
             throw new ValidationException("Mã phụ tùng không được để trống.");
@@ -141,6 +141,11 @@ public class PHU_TUNG
             throw new ValidationException("Loại phụ tùng không được để trống.");
         if (SoLuongTonHienCo < 0 || SoLuongDangDuTru < 0 || MucTonToiThieu < 0)
             throw new ValidationException("Số lượng tồn, dự trù và mức tồn tối thiểu không được âm.");
+    }
+
+    private void ValidateInvariants()
+    {
+        ValidateMetadataInvariants();
         if (SoLuongDangDuTru > SoLuongTonHienCo)
             throw new BusinessRuleException(
                 $"Phụ tùng '{TenPhuTung}' không thể có số lượng đang giữ chỗ ({SoLuongDangDuTru}) lớn hơn tồn kho hiện có ({SoLuongTonHienCo}).");

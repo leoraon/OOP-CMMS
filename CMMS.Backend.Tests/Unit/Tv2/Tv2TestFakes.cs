@@ -263,14 +263,30 @@ internal sealed class FakeKnowledgeBaseRepository : IKnowledgeBaseRepository
         string? maLoiId,
         bool? curatedFilter,
         DateTime? fromDate = null,
-        DateTime? toDate = null)
+        DateTime? toDate = null,
+        bool includeNonClosedWorkOrders = false)
         => Task.FromResult(ClosedKnowledgeRows
+            .Where(r => includeNonClosedWorkOrders ? r.TrangThaiLenh != "DaHuy" : r.TrangThaiLenh == "DaDong")
             .Where(r => string.IsNullOrWhiteSpace(nhomThietBiId) || r.NhomThietBiId == nhomThietBiId)
             .Where(r => string.IsNullOrWhiteSpace(maLoiId) || r.MaLoiId == maLoiId)
             .Where(r => !curatedFilter.HasValue || r.LaBaiHocTieuBieu == curatedFilter.Value)
             .Where(r => !fromDate.HasValue || (r.ThoiDiemHoanThanh ?? DateTime.MinValue) >= fromDate.Value.Date)
             .Where(r => !toDate.HasValue || (r.ThoiDiemHoanThanh ?? DateTime.MinValue) < toDate.Value.Date.AddDays(1))
             .ToList());
+
+    public Task<int> CountUnclassifiedIncidentReportsAsync()
+    {
+        if (IncidentReports.Count > 0)
+        {
+            return Task.FromResult(IncidentReports.Values.Count(x =>
+                string.Equals(x.Report.MaLoiChinhThucId, "LOI-CHUA-PHAN-LOAI", StringComparison.OrdinalIgnoreCase)
+                && x.WoStatus != "DaHuy"));
+        }
+
+        return Task.FromResult(ClosedKnowledgeRows.Count(r =>
+            string.Equals(r.MaLoiId, "LOI-CHUA-PHAN-LOAI", StringComparison.OrdinalIgnoreCase)
+            && r.TrangThaiLenh != "DaHuy"));
+    }
 
     public Task<(BAO_CAO_SU_CO? Report, string? WorkOrderStatus)> GetIncidentReportWithWoStatusAsync(long baoCaoSuCoId)
         => Task.FromResult(IncidentReports.TryGetValue(baoCaoSuCoId, out var x) ? (x.Report, x.WoStatus) : (null, null));
@@ -329,6 +345,9 @@ internal sealed class FakeDashboardQueryRepository : IDashboardQueryRepository
     public List<BAO_CAO_SU_CO> DowntimeReports { get; set; } = [];
     public decimal ConfirmedPartUsageTotal { get; set; }
 
+    public List<(string Id, string LenhBaoTriId, decimal ActualHours, string? UnitId, string? UnitName, string? EmpName)> CompletedAssignments { get; set; } = [];
+    public int UnclassifiedIncidentCount { get; set; }
+
     public Task<List<THIET_BI>> GetAllEquipmentsWithRelationsAsync() => Task.FromResult(Equipments);
     public Task<List<LENH_BAO_TRI>> GetAllWorkOrdersInRangeOrOpenAsync(DateTime monthStart) => Task.FromResult(WorkOrders);
     public Task<List<YEU_CAU_BAO_TRI>> GetPendingRequestsWithDetailsAsync() => Task.FromResult(PendingRequests);
@@ -338,8 +357,9 @@ internal sealed class FakeDashboardQueryRepository : IDashboardQueryRepository
     public Task<List<string>> GetEquipmentStatusesAsync() => Task.FromResult(Equipments.Select(e => e.TrangThaiVanHanh).ToList());
     public Task<List<string>> GetRequestStatusesInRangeAsync(DateTime start, DateTime end) => Task.FromResult(PendingRequests.Select(r => r.TrangThaiYeuCau).ToList());
     public Task<List<LENH_BAO_TRI>> GetWorkOrdersInRangeAsync(DateTime start, DateTime end) => Task.FromResult(WorkOrders);
-    public Task<List<(string Id, decimal ActualHours, string? UnitId, string? UnitName, string? EmpName)>> GetCompletedAssignmentsInRangeAsync(DateTime start, DateTime end) => Task.FromResult(new List<(string, decimal, string?, string?, string?)>());
+    public Task<List<(string Id, string LenhBaoTriId, decimal ActualHours, string? UnitId, string? UnitName, string? EmpName)>> GetCompletedAssignmentsInRangeAsync(DateTime start, DateTime end) => Task.FromResult(CompletedAssignments);
     public Task<decimal> GetConfirmedPartUsageTotalInRangeAsync(DateTime start, DateTime end) => Task.FromResult(ConfirmedPartUsageTotal);
     public Task<List<KE_HOACH_BAO_TRI>> GetAllPlansWithEquipmentAndOrdersAsync() => Task.FromResult(ActivePlans);
     public Task<List<BAO_CAO_SU_CO>> GetIncidentReportsInRangeWithFaultAndWoAsync(DateTime start, DateTime end) => Task.FromResult(DowntimeReports);
+    public Task<int> CountUnclassifiedIncidentReportsAsync() => Task.FromResult(UnclassifiedIncidentCount);
 }

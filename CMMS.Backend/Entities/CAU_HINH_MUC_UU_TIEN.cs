@@ -4,13 +4,13 @@ namespace CMMS.Backend.Entities;
 
 public class CAU_HINH_MUC_UU_TIEN
 {
-    internal CAU_HINH_MUC_UU_TIEN() { }
+    private CAU_HINH_MUC_UU_TIEN() { }
 
-    public int MucUuTienId { get; internal set; }
-    public string TenMucUuTien { get; internal set; } = string.Empty;
-    public int ThuTuUuTien { get; internal set; }
-    public string MaMauHienThi { get; internal set; } = string.Empty;
-    public int ThoiHanPhanHoiPhut { get; internal set; }
+    public int MucUuTienId { get; private set; }
+    public string TenMucUuTien { get; private set; } = string.Empty;
+    public int ThuTuUuTien { get; private set; }
+    public string MaMauHienThi { get; private set; } = string.Empty;
+    public int ThoiHanPhanHoiPhut { get; private set; }
 
     public static CAU_HINH_MUC_UU_TIEN Create(
         int mucUuTienId,

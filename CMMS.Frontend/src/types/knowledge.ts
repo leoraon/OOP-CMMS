@@ -76,6 +76,7 @@ export interface FaultCodeApproveReq {
 export interface KnowledgeArticleDto {
   baoCaoSuCoId: number;
   lenhBaoTriId: string;
+  trangThaiLenh?: string;
   thietBiId: string;
   tenThietBi: string;
   nhomThietBiId?: string | null;
@@ -103,9 +104,15 @@ export interface KnowledgeSearchResponseDto {
   extractedKeywords: string[];
   totalMatched: number;
   typicalCount: number;
+  unclassifiedCount?: number;
   items: KnowledgeArticleDto[];
 }
 
 export interface MarkTypicalLessonReq {
   laBaiHocTieuBieu: boolean;
+}
+
+export interface ReassignIncidentFaultCodeReq {
+  maLoiMoiId: string;
+  ghiChu?: string | null;
 }

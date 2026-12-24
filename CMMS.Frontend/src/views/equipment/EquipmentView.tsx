@@ -1593,7 +1593,7 @@ export const EquipmentView: React.FC = () => {
                             </Text>
                           </Descriptions.Item>
                           <Descriptions.Item label="Chu kỳ bảo dưỡng khuyến nghị">
-                            {deviceCard.thongTinChung.chuKyBaoTriKhuyenNghiNgay} ngày
+                            {deviceCard.thongTinChung.chuKyBaoTriKhuyenNghiNgay.toLocaleString('vi-VN')} ngày
                           </Descriptions.Item>
                           <Descriptions.Item label="Trạng thái vận hành" span={2}>
                             {(() => {

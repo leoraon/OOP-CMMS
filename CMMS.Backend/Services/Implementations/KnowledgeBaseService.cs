@@ -74,7 +74,10 @@ public sealed class KnowledgeBaseService(
             phanHeKyThuat: null,
             trangThaiDuyet: CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet);
 
-        return res.Data?.Take(5).ToList() ?? [];
+        return res.Data?
+            .Where(x => !string.Equals(x.MaLoiId, CmmsConstants.MaLoiHeThong.ChuaPhanLoai, StringComparison.OrdinalIgnoreCase))
+            .Take(5)
+            .ToList() ?? [];
     }
 
     public Task<ApiResponse<FaultCodeDetailDto>> CreateApprovedFaultCodeAsync(
@@ -108,17 +111,16 @@ public sealed class KnowledgeBaseService(
         string code;
         if (string.IsNullOrWhiteSpace(req.MaLoiId))
         {
-            code = BuildStandardFaultCode(tenSuCo);
+            code = await ResolveUniqueAutoFaultCodeAsync(tenSuCo);
         }
         else
         {
             code = req.MaLoiId.Trim().ToUpperInvariant();
             if (code.Length > 20)
                 return ApiResponse<FaultCodeDetailDto>.Fail("Mã lỗi chuẩn hóa tối đa 20 ký tự.");
+            if (await repo.FaultCodeExistsAsync(code))
+                return ApiResponse<FaultCodeDetailDto>.Fail($"Mã lỗi '{code}' đã tồn tại trong danh mục.");
         }
-
-        if (await repo.FaultCodeExistsAsync(code))
-            return ApiResponse<FaultCodeDetailDto>.Fail($"Mã lỗi '{code}' đã tồn tại trong danh mục.");
 
         if (!string.IsNullOrWhiteSpace(req.NhomThietBiId) && !await repo.EquipmentGroupExistsAsync(req.NhomThietBiId.Trim()))
             return ApiResponse<FaultCodeDetailDto>.Fail($"Nhóm thiết bị '{req.NhomThietBiId}' không tồn tại.");
@@ -208,6 +210,9 @@ public sealed class KnowledgeBaseService(
         if (!string.IsNullOrWhiteSpace(req.NhomThietBiId) && !await repo.EquipmentGroupExistsAsync(req.NhomThietBiId.Trim()))
             return ApiResponse<FaultCodeDetailDto>.Fail($"Nhóm thiết bị '{req.NhomThietBiId}' không tồn tại.");
 
+        if (req.MucUuTienMacDinhId < 0)
+            return ApiResponse<FaultCodeDetailDto>.Fail($"Mức ưu tiên '{req.MucUuTienMacDinhId}' không hợp lệ.");
+
         if (req.MucUuTienMacDinhId is > 0 && !await repo.PriorityExistsAsync(req.MucUuTienMacDinhId.Value))
             return ApiResponse<FaultCodeDetailDto>.Fail($"Mức ưu tiên '{req.MucUuTienMacDinhId}' không tồn tại.");
 
@@ -277,15 +282,30 @@ public sealed class KnowledgeBaseService(
         DateTime? fromDate = null,
         DateTime? toDate = null)
     {
-        bool? curatedFilter = curationStatus?.Trim().ToLowerInvariant() switch
+        var normalizedStatus = curationStatus?.Trim().ToLowerInvariant();
+        bool isFallbackFilter = string.Equals(
+            maLoiId?.Trim(),
+            CmmsConstants.MaLoiHeThong.ChuaPhanLoai,
+            StringComparison.OrdinalIgnoreCase);
+
+        bool? curatedFilter = normalizedStatus switch
         {
             "curated" or "approved" => true,
             "all" => null,
-            _ => false // Mặc định chỉ hiện các báo cáo đã đóng CHƯA đưa vào Cơ sở tri thức để rà soát
+            _ => isFallbackFilter ? null : false // Khi lọc mã dự phòng LOI-CHUA-PHAN-LOAI: không bỏ sót phiếu bất kể cờ LaBaiHocTieuBieu
         };
 
+        bool includeNonClosedWorkOrders = isFallbackFilter && curatedFilter != true;
+
         return ApiResponse<KnowledgeSearchResponseDto>.Ok(
-            await BuildKnowledgeSearchResultAsync(query, nhomThietBiId, maLoiId, curatedFilter, fromDate, toDate));
+            await BuildKnowledgeSearchResultAsync(
+                query,
+                nhomThietBiId,
+                maLoiId,
+                curatedFilter,
+                fromDate,
+                toDate,
+                includeNonClosedWorkOrders));
     }
 
     private async Task<KnowledgeSearchResponseDto> BuildKnowledgeSearchResultAsync(
@@ -294,9 +314,17 @@ public sealed class KnowledgeBaseService(
         string? maLoiId,
         bool? curatedFilter,
         DateTime? fromDate = null,
-        DateTime? toDate = null)
+        DateTime? toDate = null,
+        bool includeNonClosedWorkOrders = false)
     {
-        var rawRows = await repo.QueryClosedKnowledgeRowsAsync(nhomThietBiId, maLoiId, curatedFilter, fromDate, toDate);
+        var rawRows = await repo.QueryClosedKnowledgeRowsAsync(
+            nhomThietBiId,
+            maLoiId,
+            curatedFilter,
+            fromDate,
+            toDate,
+            includeNonClosedWorkOrders);
+        var unclassifiedCount = await repo.CountUnclassifiedIncidentReportsAsync();
         var tokens = searchStrategy.ExtractTokens(query);
         bool hasQuery = tokens.Count > 0;
 
@@ -324,6 +352,7 @@ public sealed class KnowledgeBaseService(
             {
                 BaoCaoSuCoId = row.BaoCaoSuCoId,
                 LenhBaoTriId = row.LenhBaoTriId,
+                TrangThaiLenh = row.TrangThaiLenh,
                 ThietBiId = row.ThietBiId,
                 TenThietBi = row.TenThietBi,
                 NhomThietBiId = row.NhomThietBiId,
@@ -359,6 +388,7 @@ public sealed class KnowledgeBaseService(
             ExtractedKeywords = tokens.ToList(),
             TotalMatched = ordered.Count,
             TypicalCount = ordered.Count(a => a.LaBaiHocTieuBieu),
+            UnclassifiedCount = unclassifiedCount,
             Items = ordered
         };
     }
@@ -377,6 +407,13 @@ public sealed class KnowledgeBaseService(
         if (woStatus != CmmsConstants.TrangThaiLenh.DaDong)
             return ApiResponse<bool>.Fail("Chỉ có thể đưa báo cáo từ Lệnh bảo trì đã hoàn tất nghiệm thu & đóng lệnh (DaDong) vào Cơ sở tri thức.");
 
+        if (laBaiHocTieuBieu
+            && string.Equals(report.MaLoiChinhThucId, CmmsConstants.MaLoiHeThong.ChuaPhanLoai, StringComparison.OrdinalIgnoreCase))
+        {
+            return ApiResponse<bool>.Fail(
+                $"Báo cáo sự cố #{baoCaoSuCoId} ({report.LenhBaoTriId}) đang gắn mã dự phòng '{CmmsConstants.MaLoiHeThong.ChuaPhanLoai}'. Vui lòng gán lại mã lỗi chuẩn hóa trước khi đưa vào Cơ sở tri thức chính thức.");
+        }
+
         repo.SetTypicalLessonFlag(report, laBaiHocTieuBieu);
         await uow.SaveChangesAsync();
 
@@ -393,6 +430,65 @@ public sealed class KnowledgeBaseService(
             laBaiHocTieuBieu
                 ? "Đã đưa báo cáo sự cố vào Cơ sở tri thức chính thức."
                 : "Đã gỡ báo cáo khỏi Cơ sở tri thức chính thức.");
+    }
+
+    public async Task<ApiResponse<bool>> ReassignIncidentFaultCodeAsync(
+        long baoCaoSuCoId,
+        ReassignIncidentFaultCodeReq req,
+        string actorNhanVienId,
+        int actorTaiKhoanId)
+    {
+        if (string.IsNullOrWhiteSpace(req.MaLoiMoiId))
+            return ApiResponse<bool>.Fail("Vui lòng chọn mã lỗi chuẩn hóa mới để gán lại.");
+
+        var targetCode = req.MaLoiMoiId.Trim().ToUpperInvariant();
+        if (string.Equals(targetCode, CmmsConstants.MaLoiHeThong.ChuaPhanLoai, StringComparison.OrdinalIgnoreCase))
+            return ApiResponse<bool>.Fail(
+                $"Vui lòng chọn mã lỗi chuẩn hóa cụ thể thay vì mã dự phòng hệ thống '{CmmsConstants.MaLoiHeThong.ChuaPhanLoai}'.");
+
+        var targetFault = await repo.GetFaultCodeDetailedAsync(targetCode);
+        if (targetFault is null)
+            return ApiResponse<bool>.Fail($"Mã lỗi '{targetCode}' không tồn tại trong danh mục.");
+
+        if (targetFault.TrangThaiDuyet != CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet)
+            return ApiResponse<bool>.Fail(
+                $"Mã lỗi '{targetCode}' đang ở trạng thái '{targetFault.TrangThaiDuyet}', chỉ được gán lại sang mã lỗi đã phê duyệt (DaDuyet).");
+
+        var (report, woStatus) = await repo.GetIncidentReportWithWoStatusAsync(baoCaoSuCoId);
+        if (report is null)
+            return ApiResponse<bool>.Fail($"Không tìm thấy báo cáo sự cố ID={baoCaoSuCoId}.");
+
+        if (woStatus == CmmsConstants.TrangThaiLenh.DaHuy)
+            return ApiResponse<bool>.Fail("Không thể gán lại mã lỗi cho báo cáo thuộc lệnh bảo trì đã hủy.");
+
+        var oldCode = report.MaLoiChinhThucId;
+        if (string.Equals(oldCode, targetCode, StringComparison.OrdinalIgnoreCase))
+            return ApiResponse<bool>.Fail($"Báo cáo sự cố #{baoCaoSuCoId} đã mang mã lỗi '{targetCode}' rồi.");
+
+        // Dùng phương thức UpdateReport có sẵn của BAO_CAO_SU_CO (bảo toàn 100% trường dữ liệu khác, không chỉnh sửa POCO TV1)
+        report.UpdateReport(
+            targetCode,
+            report.CoDungMay,
+            report.ThoiDiemXayRa,
+            report.ThoiDiemKhoiPhuc,
+            report.MoTaHuHong,
+            report.NguyenNhanGocRe,
+            report.MucDoAnhHuongPhanTram,
+            report.BienPhapKhacPhuc,
+            report.NguoiLapBaoCaoId);
+
+        await uow.SaveChangesAsync();
+
+        var notePart = string.IsNullOrWhiteSpace(req.GhiChu) ? string.Empty : $" Ghi chú: {req.GhiChu.Trim()}";
+        await audit.WriteAsync(
+            actorTaiKhoanId > 0 ? actorTaiKhoanId : null,
+            CmmsConstants.LoaiThaoTacLog.PheDuyetMaLoi,
+            $"BAO_CAO_SU_CO:{baoCaoSuCoId}",
+            $"Gán lại mã lỗi báo cáo sự cố #{baoCaoSuCoId} ({report.LenhBaoTriId}) bởi {actorNhanVienId}: {oldCode} → {targetCode}.{notePart}");
+
+        return ApiResponse<bool>.Ok(
+            true,
+            $"Đã gán lại mã lỗi cho báo cáo #{baoCaoSuCoId} ({report.LenhBaoTriId}): {oldCode} → {targetCode}.");
     }
 
     public async Task<(bool Success, byte[] Bytes, string ContentType, string FileName, string ErrorMessage)> ExportKnowledgeReportAsync(
@@ -433,6 +529,25 @@ public sealed class KnowledgeBaseService(
         var bytes = exporter.Export(title, subtitle, headers, rows);
         var fileName = $"Co_So_Tri_Thuc_Bao_Tri_{LocalNow:yyyyMMdd_HHmm}.{exporter.FileExtension}";
         return (true, bytes, exporter.ContentType, fileName, string.Empty);
+    }
+
+    private async Task<string> ResolveUniqueAutoFaultCodeAsync(string tenLoaiSuCo)
+    {
+        var baseCode = BuildStandardFaultCode(tenLoaiSuCo);
+        if (!await repo.FaultCodeExistsAsync(baseCode))
+            return baseCode;
+
+        for (int suffix = 2; suffix <= 999; suffix++)
+        {
+            var tail = $"-{suffix}";
+            var maxPrefixLen = 20 - tail.Length;
+            var prefix = baseCode.Length > maxPrefixLen ? baseCode[..maxPrefixLen].TrimEnd('-') : baseCode;
+            var candidate = $"{prefix}{tail}";
+            if (!await repo.FaultCodeExistsAsync(candidate))
+                return candidate;
+        }
+
+        return $"LOI-{Guid.NewGuid():N}"[..20].ToUpperInvariant();
     }
 
     private static string BuildStandardFaultCode(string tenLoaiSuCo)

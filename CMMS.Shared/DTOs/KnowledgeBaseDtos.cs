@@ -58,6 +58,7 @@ public class KnowledgeArticleDto
 {
     public long BaoCaoSuCoId { get; set; }
     public string LenhBaoTriId { get; set; } = string.Empty;
+    public string TrangThaiLenh { get; set; } = string.Empty;
     public string ThietBiId { get; set; } = string.Empty;
     public string TenThietBi { get; set; } = string.Empty;
     public string? NhomThietBiId { get; set; }
@@ -86,10 +87,17 @@ public class KnowledgeSearchResponseDto
     public List<string> ExtractedKeywords { get; set; } = [];
     public int TotalMatched { get; set; }
     public int TypicalCount { get; set; }
+    public int UnclassifiedCount { get; set; }
     public List<KnowledgeArticleDto> Items { get; set; } = [];
 }
 
 public class MarkTypicalLessonReq
 {
     public bool LaBaiHocTieuBieu { get; set; }
+}
+
+public class ReassignIncidentFaultCodeReq
+{
+    public string MaLoiMoiId { get; set; } = string.Empty;
+    public string? GhiChu { get; set; }
 }

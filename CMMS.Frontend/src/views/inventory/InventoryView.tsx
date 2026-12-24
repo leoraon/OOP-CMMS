@@ -800,7 +800,7 @@ export const InventoryView: React.FC = () => {
               <Text type="secondary" style={{ fontSize: 12 }}>
                 Duyệt bởi: <Text strong>{record.tenNguoiXacNhan}</Text> (
                 {record.thoiDiemXacNhan
-                  ? dayjs(record.thoiDiemXacNhan).format('DD/MM HH:mm')
+                  ? dayjs(record.thoiDiemXacNhan).format('DD/MM/YYYY HH:mm')
                   : ''}
                 )
               </Text>
@@ -2331,7 +2331,7 @@ export const InventoryView: React.FC = () => {
                   dataIndex: 'soLuongDuTru',
                   width: 105,
                   align: 'right',
-                  render: (val: number) => <Text strong>{val}</Text>,
+                  render: (val: number) => <Text strong>{val.toLocaleString('vi-VN')}</Text>,
                 },
                 {
                   title: 'SL Thực dùng',
@@ -2341,7 +2341,7 @@ export const InventoryView: React.FC = () => {
                   render: (val?: number | null) =>
                     val !== null && val !== undefined ? (
                       <Text strong style={{ color: '#008080' }}>
-                        {val}
+                        {val.toLocaleString('vi-VN')}
                       </Text>
                     ) : (
                       <Text type="secondary">Chưa nhập</Text>
@@ -2366,7 +2366,11 @@ export const InventoryView: React.FC = () => {
                         }
                         style={{ fontWeight: 600, margin: 0 }}
                       >
-                        {diff > 0 ? `+${diff} (Vượt)` : diff === 0 ? '0 (Khớp)' : `${diff} (Tiết kiệm)`}
+                        {diff > 0
+                          ? `+${diff.toLocaleString('vi-VN')} (Vượt)`
+                          : diff === 0
+                            ? '0 (Khớp)'
+                            : `${diff.toLocaleString('vi-VN')} (Tiết kiệm)`}
                       </Tag>
                     );
                   },
@@ -2376,6 +2380,7 @@ export const InventoryView: React.FC = () => {
                   dataIndex: 'tonKhoHienCo',
                   width: 105,
                   align: 'right',
+                  render: (val: number) => val.toLocaleString('vi-VN'),
                 },
                 {
                   title: 'Giải trình chênh lệch',
@@ -2428,7 +2433,7 @@ export const InventoryView: React.FC = () => {
                       <Text strong>{ct.tenPhuTung}</Text>
                       <div style={{ fontSize: 12, color: '#64748b' }}>
                         {ct.phuTungId} ({ct.donViTinh}) • Tồn hiện có:{' '}
-                        {ct.tonKhoHienCo}
+                        {ct.tonKhoHienCo.toLocaleString('vi-VN')}
                       </div>
                     </div>
                   ),
@@ -2438,7 +2443,7 @@ export const InventoryView: React.FC = () => {
                   dataIndex: 'soLuongDuTru',
                   width: 100,
                   align: 'right',
-                  render: (val: number) => <Tag color="blue">{val}</Tag>,
+                  render: (val: number) => <Tag color="blue">{val.toLocaleString('vi-VN')}</Tag>,
                 },
                 {
                   title: 'SL Thực dùng',
@@ -2546,12 +2551,12 @@ export const InventoryView: React.FC = () => {
                 .map((c) => (
                   <div key={c.chiTietId} style={{ marginBottom: 6 }}>
                     <Text strong>{c.tenPhuTung}</Text>: Dự trù{' '}
-                    <Tag color="blue">{c.soLuongDuTru}</Tag> → Thực dùng{' '}
-                    <Tag color="volcano">{c.soLuongThucDung}</Tag> (Vượt{' '}
+                    <Tag color="blue">{c.soLuongDuTru.toLocaleString('vi-VN')}</Tag> → Thực dùng{' '}
+                    <Tag color="volcano">{(c.soLuongThucDung || 0).toLocaleString('vi-VN')}</Tag> (Vượt{' '}
                     <Text type="danger" strong>
-                      +{(c.soLuongThucDung || 0) - c.soLuongDuTru} {c.donViTinh}
+                      +{((c.soLuongThucDung || 0) - c.soLuongDuTru).toLocaleString('vi-VN')} {c.donViTinh}
                     </Text>{' '}
-                    | Tồn hiện có: {c.tonKhoHienCo})
+                    | Tồn hiện có: {c.tonKhoHienCo.toLocaleString('vi-VN')})
                     <div style={{ fontSize: 12, color: '#d46b08' }}>
                       Giải trình của KTV: {c.ghiChuGiaiTrinh || '—'}
                     </div>

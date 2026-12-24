@@ -182,7 +182,7 @@ public sealed class EfLenhBaoTriRepository(CmmsDbContext db) : ILenhBaoTriReposi
 
     public Task<List<PHAN_CONG_KTV>> GetOverlappingAssignmentsOtherWosAsync(string excludeWoId, string ktvId, DateTime start, DateTime end)
         => db.PHAN_CONG_KTV
-            .Include(p => p.LenhBaoTri)
+            .Include(p => p.LenhBaoTri).ThenInclude(l => l.PhanCongKtvs)
             .Where(p => p.KyThuatVienId == ktvId
                      && p.LenhBaoTriId != excludeWoId
                      && (p.TrangThaiPhanCong == CmmsConstants.TrangThaiPhanCong.DaGiao

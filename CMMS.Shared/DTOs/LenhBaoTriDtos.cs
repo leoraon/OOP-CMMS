@@ -99,6 +99,7 @@ public class LenhBaoTriDetailDto : LenhBaoTriDto
     public string? MaLoiSoBoId { get; set; }
     public string? TenLoaiSuCoSoBo { get; set; }
     public DateTime? ThoiDiemBaoHong { get; set; }
+    public decimal TongGioCongThucTe { get; set; }
     public List<PhanCongKtvDto> PhanCong { get; set; } = [];
     public List<KetQuaChecklistDto> KetQuaChecklist { get; set; } = [];
     public BaoCaoSuCoDto? BaoCaoSuCo { get; set; }

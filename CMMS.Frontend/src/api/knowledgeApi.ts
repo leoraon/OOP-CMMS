@@ -6,6 +6,7 @@ import {
   FaultCodeProposeReq,
   KnowledgeSearchResponseDto,
   MarkTypicalLessonReq,
+  ReassignIncidentFaultCodeReq,
 } from '../types/knowledge';
 
 export const knowledgeApi = {
@@ -77,6 +78,17 @@ export const knowledgeApi = {
     const res = await client.put<ApiResponse<boolean>>(
       `/api/trithuc/baocao-suco/${baoCaoSuCoId}/tieu-bieu`,
       body
+    );
+    return res.data;
+  },
+
+  async reassignIncidentFaultCode(
+    baoCaoSuCoId: number,
+    req: ReassignIncidentFaultCodeReq
+  ): Promise<ApiResponse<boolean>> {
+    const res = await client.put<ApiResponse<boolean>>(
+      `/api/trithuc/baocao-suco/${baoCaoSuCoId}/gan-ma-loi`,
+      req
     );
     return res.data;
   },

@@ -16,4 +16,5 @@ public interface IYeuCauService
     Task<ApiResponse<YeuCauBaoTriDto>> DuyetHoacTuChoiAsync(string yeuCauId, DuyetYeuCauReq req, string nguoiDuyetId);
     Task<ApiResponse<string>> UploadAnhSuCoAsync(IFormFile file);
     Task<(bool Found, byte[] Bytes, string ContentType, string FileName)> DownloadAnhSuCoAsync(string yeuCauId);
+    Task<ApiResponse<IReadOnlyList<FaultCodeDetailDto>>> GoiYMaLoiAsync(string moTaTrieuChung, string? thietBiId = null);
 }

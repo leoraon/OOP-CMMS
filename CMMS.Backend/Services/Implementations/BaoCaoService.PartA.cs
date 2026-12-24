@@ -16,23 +16,23 @@ namespace CMMS.Backend.Services.Implementations;
 /// </summary>
 public partial class BaoCaoService : IBaoCaoService
 {
-    private readonly CmmsDbContext db; // Giữ tham chiếu phục vụ partial BaoCaoService.PartB (TV1)
     private readonly IEnumerable<IReportExporter> exporters;
     private readonly IDashboardQueryRepository _queryRepo;
+    private readonly ITv1ReportQueryRepository _tv1ReportRepo;
     private readonly TimeProvider _timeProvider;
 
     private DateTime LocalNow => _timeProvider.GetLocalNow().DateTime;
 
     [ActivatorUtilitiesConstructor]
     public BaoCaoService(
-        CmmsDbContext db,
         IEnumerable<IReportExporter> exporters,
         IDashboardQueryRepository queryRepo,
+        ITv1ReportQueryRepository tv1ReportRepo,
         TimeProvider? timeProvider = null)
     {
-        this.db = db;
         this.exporters = exporters;
         _queryRepo = queryRepo;
+        _tv1ReportRepo = tv1ReportRepo;
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
@@ -40,13 +40,13 @@ public partial class BaoCaoService : IBaoCaoService
         CmmsDbContext db,
         IEnumerable<IReportExporter> exporters,
         TimeProvider? timeProvider = null)
-        : this(db, exporters, new EfDashboardQueryRepository(db), timeProvider) { }
+        : this(exporters, new EfDashboardQueryRepository(db), new EfTv1ReportQueryRepository(db), timeProvider) { }
 
     internal BaoCaoService(
         IEnumerable<IReportExporter> exporters,
         IDashboardQueryRepository queryRepo,
         TimeProvider? timeProvider = null)
-        : this(null!, exporters, queryRepo, timeProvider) { }
+        : this(exporters, queryRepo, null!, timeProvider) { }
 
     public async Task<ApiResponse<Bc1TongHopDto>> GetBc1TongHopAsync(ReportFilterReq filter)
     {
@@ -133,7 +133,7 @@ public partial class BaoCaoService : IBaoCaoService
                 NhanVienId = g.Key.Id,
                 HoTen = g.Key.EmpName,
                 TenDonVi = g.Key.UnitName,
-                SoLenhThamGia = g.Count(),
+                SoLenhThamGia = g.Select(x => x.LenhBaoTriId).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
                 TongGioCong = g.Sum(x => x.ActualHours)
             })
             .OrderByDescending(x => x.TongGioCong)
@@ -145,7 +145,7 @@ public partial class BaoCaoService : IBaoCaoService
             {
                 DonViId = g.Key.UnitId,
                 TenDonVi = g.Key.UnitName,
-                SoLuotThamGia = g.Count(),
+                SoLuotThamGia = g.Select(x => (Id: x.Id.ToUpperInvariant(), Wo: x.LenhBaoTriId.ToUpperInvariant())).Distinct().Count(),
                 TongGioCong = g.Sum(x => x.ActualHours)
             })
             .OrderByDescending(x => x.TongGioCong)
