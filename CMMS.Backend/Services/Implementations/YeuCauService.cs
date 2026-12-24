@@ -272,6 +272,8 @@ public class YeuCauService : IYeuCauService
         if (yc == null) return ApiResponse<bool>.Fail("Không tìm thấy yêu cầu báo hỏng.");
         if (yc.TrangThaiYeuCau != CmmsConstants.TrangThaiYeuCau.ChoTiepNhan)
             return ApiResponse<bool>.Fail("Chỉ được hủy yêu cầu đang ở trạng thái ChoTiepNhan.");
+        if (await _repo.HasLinkedWorkOrderAsync(yeuCauId))
+            return ApiResponse<bool>.Fail("Không thể hủy yêu cầu đã phát sinh lệnh bảo trì liên kết.");
         if (!laTruongBp && yc.NguoiBaoId != nguoiHuyId)
             return ApiResponse<bool>.Fail("Bạn chỉ được hủy yêu cầu do chính mình gửi.");
 
