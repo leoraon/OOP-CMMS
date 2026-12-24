@@ -3,6 +3,7 @@ using CMMS.Backend.Helpers;
 using CMMS.Backend.Repositories.Adapters;
 using CMMS.Backend.Repositories.Implementations;
 using CMMS.Backend.Repositories.Interfaces;
+using CMMS.Backend.Services.Contracts;
 using CMMS.Backend.Services.Interfaces;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
@@ -19,6 +20,7 @@ public class KhoService : IKhoService
     private readonly IAuditWriter _audit;
     private readonly TimeProvider _timeProvider;
     private readonly InventorySettings _settings;
+    private readonly IWorkOrderPort? _workOrderPort;
 
     private DateTime LocalNow => _timeProvider.GetLocalNow().DateTime;
 
@@ -28,13 +30,15 @@ public class KhoService : IKhoService
         IUnitOfWork uow,
         IAuditWriter audit,
         TimeProvider? timeProvider = null,
-        IOptions<InventorySettings>? invOptions = null)
+        IOptions<InventorySettings>? invOptions = null,
+        IWorkOrderPort? workOrderPort = null)
     {
         _repo = repo;
         _uow = uow;
         _audit = audit;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _settings = invOptions?.Value ?? new InventorySettings();
+        _workOrderPort = workOrderPort;
     }
 
     internal KhoService(
@@ -330,6 +334,18 @@ public class KhoService : IKhoService
 
     public async Task<ApiResponse<PhieuDuTruXuatDto>> TaoPhieuDuTruAsync(TaoPhieuDuTruReq req, string nguoiLapId)
     {
+        if (_workOrderPort != null)
+        {
+            var woStatus = await _workOrderPort.GetWorkOrderStatusAsync(req.LenhBaoTriId);
+            if (woStatus == null)
+                return ApiResponse<PhieuDuTruXuatDto>.Fail("Không tìm thấy lệnh bảo trì.");
+            if (woStatus is CmmsConstants.TrangThaiLenh.DaDong
+                or CmmsConstants.TrangThaiLenh.DaHuy
+                or CmmsConstants.TrangThaiLenh.DaNghiemThu
+                or CmmsConstants.TrangThaiLenh.DaHoanThanh)
+                return ApiResponse<PhieuDuTruXuatDto>.Fail("Không thể lập phiếu dự trù cho lệnh đã hoàn thành, đã nghiệm thu, đã đóng hoặc đã hủy.");
+        }
+
         var lenh = await _repo.GetWorkOrderWithAssignmentsAsync(req.LenhBaoTriId);
         if (lenh == null) return ApiResponse<PhieuDuTruXuatDto>.Fail("Không tìm thấy lệnh bảo trì.");
         if (lenh.TrangThaiLenh is CmmsConstants.TrangThaiLenh.DaDong
