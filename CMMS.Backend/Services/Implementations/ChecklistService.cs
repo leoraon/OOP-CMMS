@@ -2,6 +2,7 @@ using CMMS.Backend.Entities;
 using CMMS.Backend.Repositories.Implementations;
 using CMMS.Backend.Repositories.Interfaces;
 using CMMS.Backend.Services.Interfaces;
+using CMMS.Shared.Domain.Exceptions;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
@@ -112,6 +113,11 @@ public class ChecklistService : IChecklistService
             await _uow.SaveChangesAsync();
             await _uow.CommitAsync();
             return await GetByIdAsync(mauChecklistId);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
         }
         catch (Exception ex)
         {

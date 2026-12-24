@@ -332,10 +332,11 @@ erDiagram
     %% CÁC QUAN HỆ & BẢN SỐ (RELATIONSHIPS & CARDINALITIES)
     %% ============================================================
 
-    %% Phân hệ 1
+    %% Phân hệ 1 (1.0 Quản trị hệ thống & 2.1 Tổ chức - Nhân sự)
     PHAN_XUONG_BO_PHAN ||--o{ PHAN_XUONG_BO_PHAN : "DonViChaId (cha-con)"
     PHAN_XUONG_BO_PHAN ||--o{ NHAN_VIEN : "DonViId"
     NHAN_VIEN ||--o| TAI_KHOAN : "NhanVienId (1-0..1)"
+    NHAN_VIEN ||--o{ TAI_KHOAN : "NguoiDuyetId"
     VAI_TRO ||--o{ TAI_KHOAN : "VaiTroId"
     VAI_TRO ||--o{ VAI_TRO_QUYEN : "VaiTroId"
     TAI_KHOAN ||--o{ NHAT_KY_HE_THONG : "TaiKhoanId"

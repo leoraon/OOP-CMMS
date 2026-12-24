@@ -21,6 +21,12 @@ public sealed class EfKhoInventoryPort(CmmsDbContext db) : IKhoInventoryPort
             && p.TrangThaiPhieu != CmmsConstants.TrangThaiPhieuXuat.DaHuy,
             ct);
 
+    public Task<bool> HasConfirmedMaterialSlipAsync(string lenhBaoTriId, CancellationToken ct = default)
+        => db.PHIEU_DU_TRU_XUAT_DUNG.AnyAsync(p =>
+            p.LenhBaoTriId == lenhBaoTriId
+            && p.TrangThaiPhieu == CmmsConstants.TrangThaiPhieuXuat.DaXacNhanTruTon,
+            ct);
+
     public async Task ReleaseReservedPartsForCancelledWorkOrderAsync(string lenhBaoTriId, CancellationToken ct = default)
     {
         var pendingSlips = await db.PHIEU_DU_TRU_XUAT_DUNG

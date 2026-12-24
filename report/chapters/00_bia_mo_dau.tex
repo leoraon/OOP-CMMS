@@ -51,19 +51,10 @@
         \IfFileExists{figures/logo_hust.png}{%
           \includegraphics[height=4.5cm, keepaspectratio]{figures/logo_hust.png}%
         }{%
-          \IfFileExists{figures/logo_hust.jpg}{%
-            \includegraphics[height=4.5cm, keepaspectratio]{figures/logo_hust.jpg}%
-          }{%
-            \IfFileExists{figures/logo_hust.pdf}{%
-              \includegraphics[height=4.5cm, keepaspectratio]{figures/logo_hust.pdf}%
-            }{%
-              \begin{tikzpicture}
-                \draw[dashed, black!45, line width=0.5pt] (0,0) rectangle (3.0cm, 4.5cm);
-                \node[align=center, font=\scriptsize\color{black!55}] at (1.5cm, 2.25cm)
-                  {Logo HUST\\[2pt]\texttt{logo\_hust}};
-              \end{tikzpicture}%
-            }%
-          }%
+          \begin{tikzpicture}
+            \draw[dashed, black!45, line width=0.5pt] (0,0) rectangle (3.0cm, 4.5cm);
+            \node[align=center, font=\scriptsize\color{black!55}] at (1.5cm, 2.25cm) {Logo HUST};
+          \end{tikzpicture}%
         }%
       }%
       \hspace{1.6cm}%
@@ -71,19 +62,10 @@
         \IfFileExists{figures/logo_fami.png}{%
           \includegraphics[height=4.75cm, keepaspectratio]{figures/logo_fami.png}%
         }{%
-          \IfFileExists{figures/logo_fami.jpg}{%
-            \includegraphics[height=4.75cm, keepaspectratio]{figures/logo_fami.jpg}%
-          }{%
-            \IfFileExists{figures/logo_fami.pdf}{%
-              \includegraphics[height=4.75cm, keepaspectratio]{figures/logo_fami.pdf}%
-            }{%
-              \begin{tikzpicture}
-                \draw[dashed, black!45, line width=0.5pt] (0,0) rectangle (3.0cm, 4.75cm);
-                \node[align=center, font=\scriptsize\color{black!55}] at (1.5cm, 2.375cm)
-                  {Logo FaMI 1956\\[2pt]\texttt{logo\_fami}};
-              \end{tikzpicture}%
-            }%
-          }%
+          \begin{tikzpicture}
+            \draw[dashed, black!45, line width=0.5pt] (0,0) rectangle (3.0cm, 4.75cm);
+            \node[align=center, font=\scriptsize\color{black!55}] at (1.5cm, 2.375cm) {Logo FaMI 1956};
+          \end{tikzpicture}%
         }%
       }%
     \end{minipage}
@@ -127,9 +109,9 @@
 \addcontentsline{toc}{chapter}{Lời cảm ơn}
 \markboth{Lời cảm ơn}{Lời cảm ơn}
 
-Nhóm xin gửi lời cảm ơn chân thành tới giảng viên hướng dẫn cùng các thầy cô Khoa Toán -- Tin, Đại học Bách khoa Hà Nội đã tận tình giảng dạy, định hướng và góp ý trong suốt học phần \textit{Lập trình hướng đối tượng} (MI4090). Những nhận xét về cách tổ chức lớp miền, phân tách trách nhiệm giữa các phân hệ và kiểm chứng chất lượng phần mềm đã giúp nhóm hoàn thiện báo cáo và sản phẩm sát với thực tế hơn.
+Nhóm xin gửi lời cảm ơn chân thành tới giảng viên hướng dẫn \GiangVienHD{} cùng các thầy cô Khoa Toán -- Tin, Đại học Bách khoa Hà Nội đã tận tình giảng dạy, định hướng và góp ý trong suốt học phần \textit{Lập trình hướng đối tượng} (MI4090). Những nhận xét sâu sắc về cách thiết kế lớp miền giàu hành vi, phân tách trách nhiệm giữa các phân hệ, vận dụng mẫu thiết kế và kiểm định tính toàn vẹn dữ liệu đã giúp nhóm hoàn thiện báo cáo và sản phẩm sát với bài toán thực tế tại nhà máy.
 
-Trong quá trình thực hiện bài tập lớn, việc kết nối đồng bộ các nghiệp vụ bảo trì thiết bị từ khâu báo hỏng, điều phối lệnh, kiểm soát phụ tùng đến kho tri thức sự cố đòi hỏi sự rà soát kỹ lưỡng cả về mô hình hướng đối tượng lẫn quy trình làm việc nhóm. Do thời gian và kinh nghiệm thực tế còn hạn chế, báo cáo khó tránh khỏi thiếu sót; nhóm rất mong nhận được ý kiến đóng góp của thầy cô để tiếp tục hoàn thiện hệ thống.
+Trong quá trình thực hiện bài tập lớn, việc kết nối đồng bộ toàn bộ vòng đời bảo trì thiết bị từ hồ sơ tài sản, tiếp nhận sự cố, điều phối lệnh, kiểm soát phụ tùng đến kho tri thức sự cố đòi hỏi sự rà soát kỹ lưỡng cả về mô hình hướng đối tượng lẫn kỷ luật làm việc nhóm. Do thời gian và kinh nghiệm thực tiễn còn hạn chế, báo cáo khó tránh khỏi những điểm có thể tiếp tục cải thiện; nhóm rất mong nhận được ý kiến đóng góp của thầy cô để hoàn thiện hệ thống tốt hơn.
 
 \clearpage
 
@@ -141,18 +123,18 @@ Trong quá trình thực hiện bài tập lớn, việc kết nối đồng b�
 \addcontentsline{toc}{chapter}{Lời mở đầu}
 \markboth{Lời mở đầu}{Lời mở đầu}
 
-Tại các nhà máy gia công cơ khí, độ sẵn sàng của máy móc như máy CNC, máy ép thủy lực, robot hàn, hệ thống khí nén và lò hơi ảnh hưởng trực tiếp tới tiến độ sản xuất. Khi việc theo dõi lý lịch thiết bị, báo hỏng, lập lịch bảo dưỡng định kỳ và xuất dùng phụ tùng còn thực hiện rời rạc bằng sổ sách hoặc bảng tính, thông tin dễ bị thất lạc và khó kiểm soát chênh lệch vật tư.
+Tại các nhà máy gia công cơ khí, việc duy trì trạng thái vận hành ổn định cho các thiết bị chủ lực như máy CNC, máy ép thủy lực, robot hàn, hệ thống khí nén và lò hơi đòi hỏi sự phối hợp đồng bộ giữa bảo dưỡng phòng ngừa định kỳ và xử lý sự cố đột xuất. Khi công tác theo dõi lý lịch thiết bị, báo hỏng, điều phối kỹ thuật viên, cấp phát vật tư và tổng hợp lịch sử vẫn thực hiện rời rạc trên sổ giấy hoặc bảng tính phân tán, nhà máy gặp nhiều khó khăn trong việc kiểm soát tiến độ, thời gian dừng máy và sai lệch tồn kho.
 
-Nhóm xây dựng \textit{Hệ thống thông tin quản lý bảo trì thiết bị cho nhà máy gia công cơ khí} theo kiến trúc web tập trung (Web CMMS), sử dụng ASP.NET Core kết hợp Entity Framework Core ở tầng máy chủ, React/TypeScript ở giao diện web và cơ sở dữ liệu MySQL 8.0 gồm 27 bảng chuẩn 3NF. Hệ thống phân chia theo 6 phân hệ chức năng BFD, áp dụng phân quyền RBAC với 5 vai trò và 22 mã quyền, đồng thời tách biệt vùng tra cứu công khai cho công nhân tại xưởng với vùng tác nghiệp nội bộ.
+Nhằm giải quyết bài toán trên, nhóm nghiên cứu và xây dựng \textit{Hệ thống thông tin quản lý bảo trì thiết bị cho nhà máy gia công cơ khí} theo kiến trúc Web tập trung (Web CMMS), sử dụng nền tảng ASP.NET Core 10 kết hợp Entity Framework Core ở máy chủ, React/TypeScript/Ant Design ở giao diện người dùng và cơ sở dữ liệu MySQL 8.0 gồm 27 bảng chuẩn 3NF. Hệ thống bao phủ trọn vẹn 6 phân hệ chức năng (22 chức năng cấp 2, 58 chức năng lá), áp dụng cơ chế phân quyền RBAC gồm 5 vai trò với 22 mã quyền, đồng thời tách biệt vùng tra cứu thiết bị công khai cho công nhân tại xưởng với vùng quản trị -- tác nghiệp nội bộ có kiểm toán bất biến (\textit{Audit Trail}) phân biệt mạng LAN và Internet.
 
-Phần đầu báo cáo trình bày các danh mục tra cứu, bảng phân công công việc và \textbf{Bảng đối chiếu checklist bài tập lớn} nhằm thuận tiện cho việc theo dõi và chấm điểm. Nội dung chính gồm 6 chương:
-\begin{itemize}
-  \item \textbf{Chương~\ref{chap:khaosat} -- Khảo sát hiện trạng và xác định bài toán:} Trình bày bối cảnh theo mô hình 4W+1H, ánh xạ bộ 6 biểu mẫu thực tế, sơ đồ BFD 6 phân hệ và các giải pháp cải tiến nghiệp vụ.
-  \item \textbf{Chương~\ref{chap:phantich} -- Phân tích hệ thống và mô hình nghiệp vụ:} Đặc tả các ca sử dụng cốt lõi, mô hình dữ liệu miền 27 bảng 3NF, 11 quy tắc nghiệp vụ và ma trận phân quyền RBAC.
-  \item \textbf{Chương~\ref{chap:thietke} -- Thiết kế kiến trúc, hướng đối tượng và thuật toán:} Mô tả kiến trúc phân tầng, sơ đồ lớp UML, bốn trụ cột OOP, năm nguyên lý SOLID, các mẫu thiết kế GoF, sơ đồ hành vi và ba thuật toán cốt lõi.
-  \item \textbf{Chương~\ref{chap:caidat} -- Cài đặt, giao diện và triển khai hệ thống:} Trình bày tầng giao tiếp HTTP với 17 bộ điều khiển, giao diện web React SPA, cơ chế kiểm tra dữ liệu hai lớp, kịch bản khởi chạy sạch và quy trình Git cộng tác.
-  \item \textbf{Chương~\ref{chap:kiemthu} -- Kiểm thử tự động và đối chứng dữ liệu:} Giới thiệu bộ kiểm thử hai tầng với 74 ca kiểm thử, ma trận truy vết, kết quả đối chứng dữ liệu mẫu và kịch bản diễn tập bảo vệ.
-  \item \textbf{Chương~\ref{chap:ketluan} -- Kết luận và hướng phát triển:} Đánh giá kết quả đạt được, các hạng mục bàn giao cần hoàn thiện trước khi chốt sản phẩm và định hướng mở rộng.
+Phần mở đầu báo cáo trình bày các danh mục tra cứu, bảng phân công công việc và \textbf{Bảng đối chiếu checklist bài tập lớn} nhằm thuận tiện cho việc theo dõi và đánh giá. Nội dung chính được tổ chức thành 6 chương:
+\begin{itemize}[leftmargin=0.9cm]
+  \item \textbf{Chương~\ref{chap:khaosat} -- Khảo sát:} Trình bày bối cảnh, hai quy trình nghiệp vụ cốt lõi (bảo trì sự cố và bảo trì phòng ngừa), đánh giá hiện trạng, khảo sát các hệ thống CMMS tham khảo, phạm vi -- mục tiêu dự án và đầu ra khảo sát với bộ 6 biểu mẫu chuẩn.
+  \item \textbf{Chương~\ref{chap:phantich} -- Phân tích hệ thống:} Mô tả yêu cầu chức năng và phi chức năng, sơ đồ phân cấp chức năng BFD 6 phân hệ -- 22 chức năng cấp 2, đặc tả tác nhân kèm ma trận phân quyền 5 vai trò $\times$ 22 mã quyền, sơ đồ ca sử dụng, luồng nghiệp vụ chính và phân tích dữ liệu miền 27 bảng 3NF.
+  \item \textbf{Chương~\ref{chap:thietke} -- Thiết kế kiến trúc, hướng đối tượng và cơ sở dữ liệu:} Trình bày kiến trúc 5 tầng phân tách sạch ranh giới TV1 -- TV2, thiết kế lớp theo quy trình chuẩn (danh sách lớp, sơ đồ lớp UML đủ 6 quan hệ, bảng ánh xạ 4 tính chất OOP và 5 nguyên lý SOLID, 4 sơ đồ hành vi, các thuật toán cốt lõi), thiết kế CSDL 3NF và cơ chế lưu trữ, các mẫu Design Pattern GoF áp dụng và thiết kế giao diện Master -- Detail.
+  \item \textbf{Chương~\ref{chap:caidat} -- Cài đặt và triển khai hệ thống:} Trình bày môi trường cài đặt, cấu trúc dự án, quy ước lập trình -- đặt tên -- tổ chức giải pháp, mô tả cài đặt các chức năng chính kèm bảo mật tầng HTTP/dữ liệu và quy trình khởi chạy sạch.
+  \item \textbf{Chương~\ref{chap:kiemthu} -- Kiểm thử:} Trình bày phương pháp và kiến trúc bộ kiểm thử tự động hai tầng (139/139 ca PASS, trong đó 67 ca Unit thuần bộ nhớ không chạm CSDL), ma trận truy vết ca kiểm thử, đối chứng số liệu trên 1.794 dòng dữ liệu mẫu và kịch bản bảo vệ.
+  \item \textbf{Chương~\ref{chap:ketluan} -- Kết luận và hướng phát triển:} Đánh giá kết quả đạt được của cả hai thành viên, nhìn nhận thẳng thắn các hạn chế kỹ thuật còn tồn tại và đề xuất hướng phát triển mở rộng trong tương lai.
 \end{itemize}
 
 \clearpage

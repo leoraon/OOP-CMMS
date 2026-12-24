@@ -106,6 +106,16 @@ public sealed class EfNhanSuRepository(CmmsDbContext db) : INhanSuRepository
     public Task<VAI_TRO?> FindRoleAsync(int vaiTroId)
         => db.VAI_TRO.FindAsync(vaiTroId).AsTask();
 
+    public Task<bool> RoleHasPermissionAsync(int vaiTroId, string maQuyen)
+        => db.VAI_TRO_QUYEN.AnyAsync(q => q.VaiTroId == vaiTroId && q.MaQuyen == maQuyen);
+
+    public Task<bool> ExistsOtherActiveAdminWithPermissionAsync(int excludeTaiKhoanId, string maQuyen)
+        => db.TAI_KHOAN.AnyAsync(t =>
+            t.TaiKhoanId != excludeTaiKhoanId
+            && t.TrangThaiTaiKhoan == CmmsConstants.TrangThaiTaiKhoan.DangHoatDong
+            && t.NhanVien.TrangThai == CmmsConstants.TrangThaiNhanVien.DangLamViec
+            && db.VAI_TRO_QUYEN.Any(q => q.VaiTroId == t.VaiTroId && q.MaQuyen == maQuyen));
+
     public async Task AddAccountAsync(TAI_KHOAN tk) => await db.TAI_KHOAN.AddAsync(tk);
 }
 

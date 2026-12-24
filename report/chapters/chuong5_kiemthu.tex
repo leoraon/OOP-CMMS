@@ -1,102 +1,142 @@
-\chapter{Kiểm thử tự động và đối chứng dữ liệu}\label{chap:kiemthu}
+% ==============================================================================
+% chuong5_kiemthu.tex - Chương 5: Kiểm thử
+% ==============================================================================
 
-\section{Kiến trúc bộ kiểm thử hai tầng}\label{sec:testarch}
+\chapter{Kiểm thử}\label{chap:kiemthu}
 
-Bộ kiểm thử tự động được xây dựng trên nền tảng \textbf{xUnit}, \textbf{SQLite In-Memory Relational Engine} và \textbf{WebApplicationFactory<Program>} với tổng cộng \textbf{54 khai báo \texttt{[Fact]/[Theory]}} tương ứng \textbf{74 ca kiểm thử thực thi} (tất cả đạt \textbf{74/74 PASS} sau lần biên tập cuối ngày 21/12/2026):
+\section{Phương pháp và kiến trúc bộ kiểm thử tự động}\label{sec:testarch}
 
-\begin{table}[htbp]
+Hệ thống áp dụng chiến lược kiểm thử tự động hai tầng trên nền tảng \textbf{xUnit}, kết hợp \textbf{Fake/Mock Repositories \& Ports} cho kiểm thử đơn vị cô lập (không chạm CSDL thật), \textbf{SQLite In-Memory Relational Engine} cho kiểm thử tích hợp giao dịch ACID/đối chứng dữ liệu mẫu, và \textbf{\texttt{WebApplicationFactory<Program>}} cho kiểm thử E2E toàn chuỗi HTTP Pipeline (JWT, RBAC, Middleware, Static File Guard).
+
+Kết quả thực thi toàn bộ dự án \texttt{CMMS.Backend.Tests} đạt \textbf{139/139 ca kiểm thử PASS (0 FAIL, 0 SKIP)} trên \textbf{13 tệp kiểm thử} với \textbf{110 khai báo \texttt{[Fact]/[Theory]}}, trong đó lệnh lọc đơn vị thuần bộ nhớ \texttt{dotnet test --filter "Category=Unit"} chạy độc lập \textbf{67/67 ca PASS} (34 TV1 + 33 TV2) không chạm CSDL thật (Bảng~\ref{tab:test-summary}).
+
+\begin{table}[H]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\caption[Thống kê kết quả thực thi kiểm thử theo từng bộ test]{Thống kê kết quả thực thi kiểm thử theo từng bộ test trong CMMS.Backend.Tests}
-\begin{tabularx}{\textwidth}{|p{4.6cm}|c|c|X|}
+\setlength{\tabcolsep}{3.5pt}
+\caption[Thống kê kết quả thực thi kiểm thử theo từng bộ test]{Thống kê kết quả thực thi 13 tệp kiểm thử tự động trong \texttt{CMMS.Backend.Tests}}
+\label{tab:test-summary}
+\begin{tabularx}{\textwidth}{|L{4.4cm}|C{1.45cm}|C{1.3cm}|Y|}
 \hline
-\textbf{Tệp kiểm thử} & \textbf{Khai báo} & \textbf{Kết quả} & \textbf{Phạm vi kiểm chứng chính} \\
+\rowcolor{cklhead}
+\textbf{Bộ / Tệp kiểm thử} & \textbf{Khai báo / Ca} & \textbf{Kết quả} & \textbf{Phạm vi kiểm chứng trọng tâm} \\
 \hline
-\texttt{Unit/Tv2/Tv2CoreUnitTests.cs} & 18 & PASS & State Pattern, Mock \texttt{IKhoInventoryPort} \& \texttt{IEquipmentPort}, Observer, LSP (cả subclass ngoài), Strategy Search, Lockout 15p, PM Anchor (Theory 4 case), Rollback UoW, \texttt{CAU\_HINH\_MUC\_UU\_TIEN}, Excel \texttt{\#,\#\#0} \\
+\texttt{Unit/Tv1/\allowbreak Tv1CoreUnitTests} & 16 / 18 & PASS & 18/18 ca thuần bộ nhớ (\texttt{Category=Unit}, 0 DB) với \texttt{Tv1TestFakes}: bất biến \texttt{PHU\_TUNG}, cây 2 cấp \texttt{THIET\_BI} \& \texttt{EquipmentDecommissionedEvent}, Live OCP \texttt{SafetyHazardSlaPolicy}, khóa hủy yêu cầu đã có lệnh, Cross-Module LSP và Mock \texttt{IWorkOrderPort} + \texttt{IKnowledgeBaseQueryPort}. \\
 \hline
-\texttt{Integration/CrossModuleRollbackAndParityTests.cs} & 5 & PASS & 2 kịch bản Fault-Injection Rollback SQLite TV1$\leftrightarrow$TV2, Event \texttt{EquipmentDecommissionedEvent}, 2 kịch bản đối chứng toàn văn \texttt{seed\_data.sql} (1.793 dòng) \\
+\rowcolor{cklzebra}
+\texttt{Unit/Tv1/\allowbreak Tv1DomainAndSla\allowbreak UnitTests} & 18 / 25 & PASS & 16 ca thuần bộ nhớ (\texttt{Category=Unit}): \texttt{CriticalMachineStopSlaPolicy}, bất biến \texttt{PHU\_TUNG}, \texttt{YEU\_CAU}, \texttt{PHIEU\_CAP\_NHAT\_TON\_KHO}; 9 ca SQLite: Mock \texttt{IKnowledgeBaseQueryPort}, phát \texttt{EquipmentDecommissionedEvent}, Rollback \texttt{KhoService}, hồi quy B5 \& S1. \\
 \hline
-\texttt{KnowledgeBaseConcurrencyAndSecurityTests.cs} & 3 & PASS & Quy trình \texttt{QT-10}, \texttt{QT-11}, chặn thao tác khi lệnh chưa đóng \& kiểm soát \texttt{RowVersion} \\
+\texttt{Unit/Tv2/\allowbreak Tv2CoreUnitTests} & 31 / 33 & PASS & 33/33 ca thuần bộ nhớ (\texttt{Category=Unit}): State Pattern 8 trạng thái, Mock \texttt{IKhoInventoryPort} \& \texttt{IEquipmentPort}, Observer, Cross-Module LSP, Strategy Search, Decorator, Lockout 15p, PM Anchor, Gate 4.3 Reflection (0 EF trong 16 Service), hồi quy B3, B9--B11, S4 \& tên tệp xuất. \\
 \hline
-\texttt{AuthAndSystemTests.cs}, \texttt{EquipmentAndIncidentTests.cs}, \texttt{InventoryAndReportTests.cs}, \texttt{PreventiveAndWorkOrderTests.cs}, \texttt{SchedulingAndBusinessLogicTests.cs}, \texttt{WebPortalAndAuditTests.cs}, \texttt{StaticAssetsAndEndpointsTests.cs}, \texttt{ApiIntegrationTests.cs} & 28 & PASS & E2E API vòng đời báo hỏng $\rightarrow$ lệnh $\rightarrow$ kho $\rightarrow$ đóng lệnh, RBAC HTTP 403, chặn tĩnh HTTP 401, kiểm tra toàn bộ tệp ảnh/PDF \texttt{wwwroot} \\
+\rowcolor{cklzebra}
+\texttt{Integration/\allowbreak CrossModuleRollback\allowbreak AndParityTests} & 9 / 9 & PASS & 2 kịch bản tiêm lỗi Rollback ACID TV1$\leftrightarrow$TV2, \texttt{EquipmentDecommissionedEvent}, 2 kịch bản đối chứng 1.794 dòng \texttt{seed\_data.sql}, kiểm định EF mapping 7 Rich Entities TV1, DI Container Gate 4.3, \texttt{CAU\_HINH\_MUC\_UU\_TIEN}. \\
+\hline
+\texttt{Integration/\allowbreak KnowledgeBaseConcurrency\allowbreak AndSecurityTests} & 6 / 6 & PASS & \texttt{/health}, \texttt{QT-10}/\texttt{QT-11} E2E, \texttt{RowVersion} HTTP 409, vòng đời mã dự phòng \texttt{LOI-CHUA-PHAN-LOAI}, hồi quy giờ công B1--B2, Concurrency bubble B4, Dashboard B6, bảo mật leo thang/Admin cuối S2 \& IDOR ảnh sự cố S3. \\
+\hline
+\rowcolor{cklzebra}
+8 tệp E2E / API cấp gốc (\texttt{Api}, \texttt{Auth}, \texttt{Equipment}, \texttt{Inventory}, \texttt{Preventive}, \texttt{Scheduling}, \texttt{StaticAssets}, \texttt{WebPortal}) & 30 / 48 & PASS & Toàn luồng HTTP JWT 401 / RBAC 403 trên 5 vai trò, kiểm soát chéo kho, lịch PM 5 đơn vị chu kỳ (Theory 11 ca), tách giờ công đa ngày và điều chuyển KTV, Audit \texttt{LAN/Internet} \& che mật khẩu, kiểm tra sạch tệp tĩnh \texttt{wwwroot} (0 tệp JS/CSS cũ), \texttt{DateOnly} Converter. \\
+\hline
+\rowcolor{cklhead}
+\textbf{Tổng cộng (13 tệp)} & \textbf{110 / 139} & \textbf{139/139} & \textbf{67 Unit thuần bộ nhớ (\texttt{Category=Unit}: 34 TV1 + 33 TV2) + 72 SQLite/Integration/E2E} \\
 \hline
 \end{tabularx}
 \end{table}
 
-\section{Ma trận truy vết ca kiểm thử trọng tâm}\label{sec:truyvet}
+\section{Kịch bản và kết quả kiểm thử}\label{sec:truyvet}
 
-\begin{table}[htbp]
+\subsection{Ma trận truy vết các ca kiểm thử trọng tâm}
+Bảng~\ref{tab:test-trace} truy vết các ca kiểm thử tiêu biểu của cả TV1, TV2, tích hợp liên phân hệ và các ca hồi quy logic/bảo mật vừa bổ sung.
+
+\begin{table}[H]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\caption{Ma trận truy vết ca kiểm thử trọng tâm và kết quả kiểm chứng thực tế}
-\begin{tabularx}{\textwidth}{|c|c|p{1.6cm}|p{1.8cm}|X|c|}
+\setlength{\tabcolsep}{3.5pt}
+\caption{Ma trận truy vết các ca kiểm thử trọng tâm (Unit TV1, Unit TV2, Integration \& Hồi quy)}
+\label{tab:test-trace}
+\begin{tabularx}{\textwidth}{|C{1.2cm}|C{1.1cm}|C{1.65cm}|L{1.9cm}|Y|C{0.95cm}|}
 \hline
-\textbf{TC-ID} & \textbf{TV} & \textbf{Tầng} & \textbf{Kỹ thuật} & \textbf{Kịch bản \& Assertion thực tế} & \textbf{KQ} \\
+\rowcolor{cklhead}
+\textbf{TC-ID} & \textbf{TV} & \textbf{Tầng} & \textbf{Kỹ thuật} & \textbf{Kịch bản \& Kết quả khẳng định thực tế} & \textbf{KQ} \\
 \hline
-TC-U01 & TV2 & Unit & State Guard & \texttt{WorkOrderStateRegistry}: chuyển trạng thái sai luật ném \texttt{InvalidStateTransitionException} & PASS \\
+TC-U01 & TV1 & Unit & BVA (6 ca) & \texttt{CriticalMachineStopSlaPolicy}: biên $B < 15$, $B = 30$, $B = 60$, bất kể thứ tự đăng ký DI với \texttt{StandardSlaPolicy}. & PASS \\
 \hline
-TC-U02 & TV2 & Unit & Mock Port 1 & \texttt{DongLenhAsync} với \texttt{FakeKhoInventoryPort} báo còn phiếu treo $\rightarrow$ chặn đóng lệnh & PASS \\
+\rowcolor{cklzebra}
+TC-U02 & TV1 & Unit & Domain Inv. & \texttt{PHU\_TUNG}: chặn giữ chỗ vượt tồn/xuất âm, hỗ trợ backorder, nhập bổ sung khi tồn $<$ giữ chỗ và giữ nguyên metadata. & PASS \\
 \hline
-TC-U03 & TV2 & Unit & Mock Port 2 & \texttt{DashboardService.GetSummaryAsync} với \texttt{FakeEquipmentPort} giả lập đội máy không cần DB & PASS \\
+TC-U03 & TV1 & Unit & Mock Ports TV2 & \texttt{KhoService} giả lập \texttt{IWorkOrderPort} (chặn lệnh đóng/hủy), \texttt{YeuCauService} giả lập \texttt{IKnowledgeBaseQueryPort} \& Live OCP \texttt{SafetyHazardSlaPolicy}, \texttt{ThietBiService} phát \texttt{EquipmentDecommissionedEvent}. & PASS \\
 \hline
-TC-U04 & TV2 & Unit & Cross-LSP & \texttt{DocumentSubmissionValidator.ValidateBatch} xử lý đa hình cả lớp chứng từ mở rộng mới, 0 ép kiểu & PASS \\
+\rowcolor{cklzebra}
+TC-U04 & TV2 & Unit & State Guard & \texttt{WorkOrderStateRegistry}: sai luật ném \texttt{InvalidStateTransitionException}; \texttt{TamDung} $\rightarrow$ \texttt{DaHoanThanh} giữ nguyên lý do tạm dừng. & PASS \\
 \hline
-TC-U05 & TV2 & Unit & BVA (4 case) & \texttt{MaintenanceScheduleHelper}: 31/01 $\rightarrow$ 28/02 $\rightarrow$ 31/03 \& năm nhuận 29/02 & PASS \\
+TC-U05 & TV2 & Unit & Mock Port TV1 & \texttt{DongLenhAsync} với \texttt{FakeKhoInventoryPort} chặn đóng khi còn phiếu treo; \texttt{HuyLenhAsync} chặn hủy khi có phiếu \texttt{DaXacNhanTruTon}. & PASS \\
 \hline
-TC-U06 & TV2 & Unit & Fault UoW & Giả lập lỗi \texttt{FakeAuditWriter} khi sync PM $\rightarrow$ \texttt{RollbackCount == 1}, \texttt{CommitCount == 0} & PASS \\
+\rowcolor{cklzebra}
+TC-U06 & TV2 & Unit & Cross-LSP & \texttt{DocumentSubmissionValidator.ValidateBatch} kiểm định đa hình \texttt{YEU\_CAU\_BAO\_TRI} (TV1), \texttt{LENH\_BAO\_TRI} (TV2) và lớp mở rộng ngoài. & PASS \\
 \hline
-TC-I01 & TV1\&2 & Integration & Rollback DB 1 & Tiêm lỗi trước Commit khi đóng lệnh $\rightarrow$ SQLite hoàn nguyên cả \texttt{LENH\_BAO\_TRI}, \texttt{KE\_HOACH\_BAO\_TRI}, \texttt{THIET\_BI} \& \texttt{YEU\_CAU\_BAO\_TRI} & PASS \\
+TC-U07 & TV2 & Unit & Reflection & Gate 4.3: xác nhận \textbf{0/16} tệp Service import EF Core và \textbf{0/15} lớp Service nhận \texttt{CmmsDbContext} ở constructor công khai. & PASS \\
 \hline
-TC-I02 & TV1\&2 & Integration & Rollback DB 2 & Tiêm lỗi trước Commit khi hủy lệnh $\rightarrow$ giữ nguyên \texttt{SoLuongDangDuTru = 4} trên \texttt{PHU\_TUNG} \& \texttt{PHIEU\_DU\_TRU\_XUAT\_DUNG} & PASS \\
+\rowcolor{cklzebra}
+TC-I01 & TV1\&2 & Integration & Rollback ACID & Tiêm lỗi trước Commit khi đóng lệnh và hủy lệnh $\rightarrow$ SQLite hoàn nguyên sạch đồng thời các bảng TV1 và TV2. & PASS \\
 \hline
-TC-I03 & TV1\&2 & Integration & Observer & Phát \texttt{EquipmentDecommissionedEvent} $\rightarrow$ 2 kế hoạch PM (\texttt{DangApDung}/\texttt{TamDung}) về \texttt{NgungApDung} & PASS \\
+TC-I02 & TV1\&2 & Integration & Seed Parity & Nạp trọn vẹn 1.794 dòng \texttt{seed\_data.sql} đối chứng 0 sai lệch trên \texttt{BC1}, \texttt{BC7}, \texttt{QT-10} và \texttt{QT-11}. & PASS \\
 \hline
-TC-I04 & TV1\&2 & Integration & Seed Parity & Nạp toàn bộ \texttt{seed\_data.sql} (1.793 dòng) đối chứng \texttt{BC1} \& \texttt{BC7} \& Kho Tri thức & PASS \\
+\rowcolor{cklzebra}
+TC-R01 & TV1\&2 & Regress. & Logic B1--B2 & Gọi lặp \texttt{BatDauLenhAsync} không xóa giờ công; thêm KTV2 giữa lệnh tính đúng KTV1 = 2,00h, KTV2 = 1,00h (tổng 3,00h). & PASS \\
+\hline
+TC-R02 & TV1\&2 & Regress. & B4 / B5 / B6 & \texttt{ConcurrencyConflictException} nổi ra khỏi \texttt{KhoService} (HTTP 409); hàng đợi SLA ưu tiên quá hạn; Dashboard loại lệnh \texttt{DaHuy}. & PASS \\
+\hline
+\rowcolor{cklzebra}
+TC-R03 & TV1\&2 & Security & S1--S4 & Chặn xóa/chiếm dụng ảnh ngoài \texttt{/uploads/suco\_anh/}, chặn leo thang \texttt{USER\_MANAGE} \& khóa Admin cuối, chặn IDOR ảnh (403), chặn giả mạo IP proxy. & PASS \\
 \hline
 \end{tabularx}
 \end{table}
 
-\section{Đối chứng số liệu trên dữ liệu mẫu}\label{sec:doichung}
+\subsection{Đối chứng số liệu trên dữ liệu mẫu}\label{sec:doichung}
+Bài kiểm thử \texttt{CrossModuleRollbackAndParityTests} nạp trực tiếp toàn bộ \textbf{1.794 dòng SQL} của \texttt{Database/seed\_data.sql} (kỳ dữ liệu 01/01/2026 -- 30/11/2026) vào CSDL quan hệ SQLite và xác nhận 100\% chỉ tiêu do \texttt{BaoCaoService} và \texttt{KnowledgeBaseService} tính toán khớp tuyệt đối với bảng đối chứng tại \texttt{Database/bang-doi-chung-bao-cao.md} (Bảng~\ref{tab:seed-parity}).
 
-Bài kiểm thử \texttt{CrossModuleRollbackAndParityTests} nạp trực tiếp toàn bộ \texttt{Database/seed\_data.sql} vào CSDL quan hệ SQLite (kỳ 01/01/2026 -- 30/11/2026) và xác nhận 100\% chỉ số sinh ra từ \texttt{BaoCaoService} và \texttt{KnowledgeBaseService} khớp với bảng đối chứng tính tay tại \texttt{Database/bang-doi-chung-bao-cao.md}:
-
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption[Đối chứng chỉ số kỳ vọng và kết quả truy vấn trên dữ liệu mẫu]{Bảng đối chứng chỉ số kỳ vọng vs kết quả truy vấn tự động trên toàn bộ Seed Data}
-\begin{tabularx}{\textwidth}{|c|X|c|c|c|}
+\caption[Đối chứng chỉ tiêu kỳ vọng và kết quả truy vấn trên dữ liệu mẫu]{Bảng đối chứng số liệu kỳ vọng với kết quả truy vấn tự động trên 1.794 dòng \texttt{seed\_data.sql}}
+\label{tab:seed-parity}
+\begin{tabularx}{\textwidth}{|C{1.45cm}|Y|C{2.4cm}|C{2.4cm}|C{1.35cm}|}
 \hline
-\textbf{Báo cáo} & \textbf{Chỉ tiêu đối chứng} & \textbf{Kỳ vọng} & \textbf{Hệ thống} & \textbf{Sai lệch} \\
+\rowcolor{cklhead}
+\textbf{Báo cáo} & \textbf{Chỉ tiêu đối chứng trên bộ dữ liệu mẫu} & \textbf{Kỳ vọng} & \textbf{Hệ thống} & \textbf{Sai lệch} \\
 \hline
-\texttt{BC1} & Tổng số thiết bị (\texttt{DangHoatDong} / \texttt{DungDoSuCo}) & 25 (23 / 2) & 25 (23 / 2) & 0 \\
+\texttt{BC1/BC2} & Tổng thiết bị (\texttt{DangHoatDong} / \texttt{DungDoSuCo}) & 25 (23 / 2) & 25 (23 / 2) & 0 \\
 \hline
-\texttt{BC1} & Yêu cầu báo hỏng (\texttt{HoanThanh} / Tổng) & 88 / 90 & 88 / 90 & 0 \\
+\rowcolor{cklzebra}
+\texttt{BC1} & Phiếu yêu cầu báo hỏng (\texttt{HoanThanh} / Tổng) & 88 / 90 & 88 / 90 & 0 \\
 \hline
-\texttt{BC1} & Lệnh bảo trì (\texttt{PM} / \texttt{CM} -- đều \texttt{DaDong}) & 218 (130 / 88) & 218 (130 / 88) & 0 \\
+\texttt{BC1/BC3} & Lệnh bảo trì (\texttt{PM} / \texttt{CM} -- đều ở trạng thái \texttt{DaDong}) & 218 (130 / 88) & 218 (130 / 88) & 0 \\
 \hline
-\texttt{BC1} & Tỷ lệ PM hoàn thành đúng hạn SLA & 100,0\% (130/130) & 100,0\% (130/130) & 0 \\
+\rowcolor{cklzebra}
+\texttt{BC1/BC3} & Tỷ lệ hoàn thành PM đúng hạn & 100,0\% (130/130) & 100,0\% (130/130) & 0 \\
 \hline
-\texttt{BC1} & Tổng giờ công KTV thực tế & 291,94 giờ & 291,94 giờ & 0 \\
+\texttt{BC1/BC5} & Tổng giờ công KTV thực tế (306 lượt phân công) & 291,94 giờ & 291,94 giờ & 0 \\
 \hline
-\texttt{BC1} & Tổng thời gian dừng máy sự cố (\texttt{BC4} hợp nhất) & 71,63 giờ & 71,63 giờ & 0 \\
+\rowcolor{cklzebra}
+\texttt{BC1/BC4} & Tổng thời gian dừng máy sự cố (59/88 ca có dừng máy) & 71,63 giờ & 71,63 giờ & 0 \\
 \hline
-\texttt{BC7} & Danh mục phụ tùng / Số phiếu xuất dùng & 16 / 114 & 16 / 114 & 0 \\
+\texttt{BC6/BC7} & Danh mục phụ tùng / Số phiếu xuất dùng đã trừ tồn & 16 / 114 & 16 / 114 & 0 \\
 \hline
+\rowcolor{cklzebra}
 \texttt{BC7} & Tổng dự trù / Tổng thực dùng / Số dòng chênh lệch & 299 / 307 / 8 & 299 / 307 / 8 & 0 \\
 \hline
-\texttt{QT-11} & Tổng đóng lệnh / Đã duyệt tiêu biểu / Chờ rà soát & 88 / 8 / 80 & 88 / 8 / 80 & 0 \\
+\texttt{QT-11} & Tổng báo cáo lệnh đóng / Bài học tiêu biểu / Chờ rà soát & 88 / 8 / 80 & 88 / 8 / 80 & 0 \\
 \hline
-\texttt{QT-10} & Mã lỗi chuẩn (\texttt{DaDuyet} / \texttt{ChoDuyet}) & 14 (12 / 2) & 14 (12 / 2) & 0 \\
+\rowcolor{cklzebra}
+\texttt{QT-10} & Danh mục mã lỗi (\texttt{DaDuyet} gồm mã dự phòng / \texttt{ChoDuyet}) & 15 (13 / 2) & 15 (13 / 2) & 0 \\
 \hline
 \end{tabularx}
 \end{table}
 
-\section{Chuẩn bị diễn tập thực nghiệm và bảo vệ}\label{sec:dientap}
-\begin{enumerate}[leftmargin=1.0cm]
-    \item \textbf{Kịch bản Tiêm lỗi trực tiếp (\textit{Live Fault-Injection}):} Đổi điều kiện ngưỡng trong \texttt{MaintenanceScheduleHelper} hoặc bỏ \texttt{RollbackAsync()} trong giao dịch đóng lệnh $\rightarrow$ chạy ngay \texttt{dotnet test} để chứng minh test tự động phát hiện tức thì (FAIL đỏ).
-    \item \textbf{Kịch bản Mở rộng sống (\textit{Live OCP}):} Phía TV2 cài thêm chiến lược tìm kiếm mới thực thi \texttt{ISearchScoringStrategy} hoặc định dạng xuất CSV mới thực thi \texttt{IReportExporter} trong $\le 3$ phút mà không chạm vào \texttt{BaoCaoService}/\texttt{KnowledgeBaseService}; phía TV1 cài thêm \texttt{SafetyHazardSlaPolicy : IIncidentSlaPolicy}.
-    \item \textbf{Đọc Call Stack xuyên phân hệ:} Đặt Breakpoint tại \texttt{LenhBaoTriController.DongLenh} $\rightarrow$ \texttt{LenhBaoTriService.DongLenhAsync} $\rightarrow$ \texttt{EfKhoInventoryPort} $\rightarrow$ \texttt{InProcessDomainEventBus} $\rightarrow$ \texttt{WorkOrderLifecycleCrossModuleHandler} để chứng minh luồng điều khiển đa hình không có phụ thuộc cứng vòng.
+\subsection{Kịch bản diễn tập thực nghiệm và bảo vệ}\label{sec:dientap}
+Nhóm chuẩn bị sẵn ba kịch bản trình diễn trực tiếp tại buổi bảo vệ:
+\begin{enumerate}[leftmargin=0.9cm]
+    \item \textbf{Tiêm lỗi trực tiếp (\textit{Live Fault-Injection}):} Tạm sửa công thức neo cuối tháng trong \texttt{MaintenanceScheduleHelper} hoặc bỏ lời gọi \texttt{RollbackAsync()} khi đóng lệnh $\rightarrow$ chạy \texttt{dotnet test} để chứng minh bộ kiểm thử phát hiện sai lệch ngay lập tức.
+    \item \textbf{Mở rộng sống theo nguyên lý OCP (\textit{Live OCP}):} Phía TV1 thêm lớp \texttt{SafetyHazardSlaPolicy : IIncidentSlaPolicy} đăng ký vào \texttt{Program.cs} mà không sửa \texttt{YeuCauService}; phía TV2 thêm \texttt{CsvReportExporter : IReportExporter} mà không sửa \texttt{BaoCaoService}.
+    \item \textbf{Truy vết Call Stack xuyên ranh giới TV1 $\leftrightarrow$ TV2:} Đặt Breakpoint theo chuỗi \texttt{LenhBaoTriController.DongLenh} $\rightarrow$ \texttt{LenhBaoTriService.DongLenhAsync} $\rightarrow$ \texttt{EfKhoInventoryPort} $\rightarrow$ \texttt{InProcessDomainEventBus} $\rightarrow$ \texttt{WorkOrderLifecycleCrossModuleHandler} để minh chứng đa hình động và cơ chế đảo ngược phụ thuộc sạch hoàn toàn.
 \end{enumerate}

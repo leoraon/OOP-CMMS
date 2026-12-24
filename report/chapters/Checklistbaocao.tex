@@ -3,31 +3,32 @@
 % ==============================================================================
 
 \phantomsection
-\chapter*{Bảng đối chiếu checklist}
+\chapter*{Bảng đối chiếu checklist bài tập lớn}
 \addcontentsline{toc}{chapter}{Bảng đối chiếu checklist bài tập lớn}
-\markboth{Bảng đối chiếu checklist}{Bảng đối chiếu checklist}
+\markboth{Bảng đối chiếu checklist bài tập lớn}{Bảng đối chiếu checklist bài tập lớn}
 
-Báo cáo tuân thủ \textbf{Checklist\_BTL\_HTTTQL\_v2026} cho đề tài Hệ thống Thông tin Quản lý (nhóm 02 thành viên). Mọi số liệu được đối chiếu trực tiếp từ mã nguồn thực tế trên nhánh \texttt{develop}, kèm phân định minh bạch giữa phần \textbf{Shared + TV2} đã hoàn tất kiểm thử và phần \textbf{TV1} đang hoàn thiện theo bộ hợp đồng bàn giao trước hạn chót 27/12/2026.
+Báo cáo tuân thủ \textbf{Checklist\_BTL\_HTTTQL\_v2026} cho đề tài Hệ thống Thông tin Quản lý (nhóm 02 thành viên). Mọi số liệu được đối chiếu trực tiếp từ mã nguồn thực tế, kết quả thực thi kiểm thử tự động (\textbf{139/139 ca PASS}) và lịch sử Git hợp nhất của cả hai thành viên TV1 (\texttt{leoraon}) và TV2 (\texttt{lethuydung07120513}).
 
-\noindent\textbf{Cách đọc bảng:} Cột \textit{Vị trí} dẫn tới mục tương ứng trong báo cáo (có thể bấm trực tiếp trên tệp PDF). Ký hiệu $\checkmark$~\textbf{Đạt} biểu thị hạng mục đã hoàn tất theo định mức; trạng thái \textit{Đang hoàn thiện} chỉ phần việc thành viên 1 bổ sung trong tuần cuối theo hướng dẫn bàn giao.
+\noindent\textbf{Cách đọc bảng:} Cột \textit{Vị trí} dẫn tới mục tương ứng trong báo cáo (có thể bấm trực tiếp trên tệp PDF). Ký hiệu $\checkmark$~\textbf{Đạt} biểu thị hạng mục đã hoàn tất và được kiểm chứng thực tế trên cả hai phân hệ TV1 và TV2.
 
 \section*{A. Tự kê khai khối lượng}
 
+\begin{singlespace}
 {\footnotesize
 \setlength{\tabcolsep}{3.5pt}
 \setlength{\arrayrulewidth}{0.5pt}
-\begin{longtable}{|C{0.65cm}|L{2.15cm}|L{2.15cm}|L{2.55cm}|L{4.50cm}|C{2.00cm}|}
+\begin{longtable}{|C{0.65cm}|L{2.15cm}|L{2.15cm}|L{2.65cm}|L{4.50cm}|C{1.90cm}|}
 \caption[Tự kê khai khối lượng theo checklist]{Bảng tự kê khai khối lượng theo checklist MI4090 (Nhóm 02 người)} \\
 \hline
 \rowcolor{cklhead}
-\textbf{STT} & \textbf{Hạng mục} & \textbf{Định mức} & \textbf{Thực đạt tại \texttt{develop}} & \textbf{Phân công TV1 / TV2 \& trạng thái} & \textbf{Đánh giá} \\
+\textbf{STT} & \textbf{Hạng mục} & \textbf{Định mức} & \textbf{Thực đạt mã nguồn} & \textbf{Phân công TV1 / TV2 \& minh chứng} & \textbf{Đánh giá} \\
 \hline
 \endfirsthead
 
 \multicolumn{6}{c}{\small\itshape (Tiếp theo bảng tự kê khai khối lượng ở trang trước)} \\
 \hline
 \rowcolor{cklhead}
-\textbf{STT} & \textbf{Hạng mục} & \textbf{Định mức} & \textbf{Thực đạt tại \texttt{develop}} & \textbf{Phân công TV1 / TV2 \& trạng thái} & \textbf{Đánh giá} \\
+\textbf{STT} & \textbf{Hạng mục} & \textbf{Định mức} & \textbf{Thực đạt mã nguồn} & \textbf{Phân công TV1 / TV2 \& minh chứng} & \textbf{Đánh giá} \\
 \hline
 \endhead
 
@@ -38,53 +39,55 @@ Báo cáo tuân thủ \textbf{Checklist\_BTL\_HTTTQL\_v2026} cho đề tài Hệ
 \hline
 \endlastfoot
 
-1 & BFD cấp 2 & $\ge 6$ nhánh ($\ge 3$/TV) & 6 phân hệ / 21 chức năng & TV1: 3.0, 4.1, 5.0 (BC2,6,7)\newline TV2: 1.0, 2.0, 4.2, 4.3, 6.0 (BC1,3,4,5) & $\checkmark$ Đạt \\
+1 & BFD cấp 2 & $\ge 6$ nhánh ($\ge 3$/TV) & 6 phân hệ / 22 chức năng cấp 2 (58 lá) & TV1: 3.0, 4.1, 5.0 (\texttt{BC2, 3, 6, 7})\newline TV2: 1.0, 2.0, 4.2--4.5, 6.1, 6.4 (\texttt{BC1, 4, 5}) & $\checkmark$ Đạt \\
 \hline
 \rowcolor{cklzebra}
-2 & Use Case cốt lõi & $\ge 8$ UC ($\ge 2$ liên PH) & 11 UC ($\ge 4$ liên phân hệ) & Đủ chu trình khép kín Báo hỏng $\rightarrow$ Lệnh $\rightarrow$ Kho $\rightarrow$ Tri thức & $\checkmark$ Đạt \\
+2 & Use Case cốt lõi & $\ge 8$ UC ($\ge 2$ liên PH) & 11 UC ($\ge 4$ liên phân hệ) & Đủ chu trình khép kín Báo hỏng $\rightarrow$ Lệnh $\rightarrow$ Kho 4 bước $\rightarrow$ Tri thức & $\checkmark$ Đạt \\
 \hline
-3 & Màn hình / Form & $\ge 9$ Form ($\ge 4$ M-D) & 12 Views (\texttt{1} Main Shell) & Đã dọn 12 file JS/CSS tĩnh cũ; 4+ M-D thực chất & $\checkmark$ Đạt \\
-\hline
-\rowcolor{cklzebra}
-4 & Báo cáo thống kê & $\ge 5$ BC ($\ge 2$/TV + 1 TH) & 7 BC (\texttt{BC1--BC7}) + Dashboard & Đã chuẩn hóa \texttt{\#,\#\#0}, \texttt{dd/MM/yyyy} \& xuất Excel/PDF & $\checkmark$ Đạt \\
-\hline
-5 & Entity / Lớp UML & $\ge 13$ Ent / $\ge 20$ lớp & 27 Entity (15 Rich / 12 chờ TV1) & 15 Entity TV2 đạt Rich Domain; TV1 đang nâng 7+ Entity theo \texttt{TV1\_\allowbreak HANDOFF\_\allowbreak GUIDE.md} & TV2: $\checkmark$ Đạt\newline TV1: Đang hoàn thiện \\
+3 & Màn hình / Form & $\ge 9$ Form ($\ge 4$ M--D) & 12 Views (1 Main Shell + Public Portal) & 100\% React/TS; 4 cụm Master--Detail thực chất; 0 mã tĩnh thừa & $\checkmark$ Đạt \\
 \hline
 \rowcolor{cklzebra}
-6 & CSDL chuẩn 3NF & $\ge 11$ bảng ($\ge 3$ n-n) & 27 bảng (7 bảng n-n) & Đủ FK nối phân hệ TV1--TV2; \texttt{RowVersion}; Shadow Property & $\checkmark$ Đạt \\
+4 & Báo cáo thống kê & $\ge 5$ BC ($\ge 2$/TV + 1 TH) & 7 BC (\texttt{BC1}--\texttt{BC7}) + Dashboard & TV2: \texttt{BC1, BC4, BC5} + Export; TV1: \texttt{BC2, BC3, BC6, BC7}; chuẩn \texttt{\#,\#\#0}, \texttt{dd/MM/yyyy} & $\checkmark$ Đạt \\
 \hline
-7 & Quy tắc nghiệp vụ & $\ge 8$ QT ($\ge 3$ RBAC) & 11 QT (QT-01..QT-11) & RBAC 5 vai trò với 22 mã quyền kiểm soát tầng API/Service & $\checkmark$ Đạt \\
-\hline
-\rowcolor{cklzebra}
-8 & Mẫu GoF \& OCP & $\ge 3$ mẫu ($\ge 1$/TV) & 4 mẫu TV2/Chung + 1 khung TV1 & TV2: \texttt{State}, \texttt{Strategy} ($\times 2$), \texttt{Decorator}, \texttt{Observer}; TV1: hợp đồng \texttt{IIncident\allowbreak SlaPolicy} & TV2: $\checkmark$ Đạt\newline TV1: Đang hoàn thiện \\
-\hline
-9 & Seed Data & $\ge 120$ dòng & 1.793 dòng SQL (27 bảng) & Kỳ 01--11/2026, 25 máy, 218 lệnh, 88 ca sự cố, 114 phiếu & $\checkmark$ Đạt \\
+5 & Entity / Lớp UML & $\ge 13$ Ent / $\ge 20$ lớp & 27 Entity (22 Rich Domain / 6 \texttt{Cmms\allowbreak DocumentBase}) & 15 Rich Entities TV2 + 7 Rich Entities TV1 (3 TV2 + 3 TV1 kế thừa \texttt{Cmms\allowbreak DocumentBase}) & $\checkmark$ Đạt \\
 \hline
 \rowcolor{cklzebra}
-10 & Kiểm thử tự động & $\ge 18$ Unit + $\ge 8$ Int & 74 cases PASS (54 declarations) & TV2: 18 Unit + 5 Rollback/Parity + Integration; TV1: khung \texttt{Unit/Tv1/} bàn giao & TV2: $\checkmark$ Đạt\newline TV1: Đang hoàn thiện \\
+6 & CSDL chuẩn 3NF & $\ge 11$ bảng ($\ge 3$ $n$--$n$) & 27 bảng (7 bảng $n$--$n$) & Đủ FK nối phân hệ TV1--TV2; \texttt{RowVersion}; Shadow Property; Append-Only Audit & $\checkmark$ Đạt \\
 \hline
-11 & Clean-room \& Git & $\le 3$p / $\ge 24$ commits & 33 commits (TV1 14 / TV2 19) & Đã có \texttt{scripts/\allowbreak clean-room-start.ps1}; TV1 bổ sung commit tuần cuối & TV2: $\checkmark$ Đạt\newline TV1: Đang hoàn thiện \\
+7 & Quy tắc nghiệp vụ & $\ge 8$ QT ($\ge 3$ RBAC) & 11 QT (\texttt{QT-01..QT-11}) & RBAC 5 vai trò với 22 mã quyền kiểm soát tầng Controller/Service & $\checkmark$ Đạt \\
+\hline
+\rowcolor{cklzebra}
+8 & Mẫu GoF \& OCP & $\ge 3$ mẫu ($\ge 1$/TV) & 5 ứng dụng GoF (State, Strategy $\times 3$, Decorator, Observer) & TV2: \texttt{ILenhBaoTriState}, \texttt{IReportExporter}, \texttt{ISearchScoringStrategy}, \texttt{AuditDecorator}, \texttt{IDomainEventBus}; TV1: \texttt{CriticalMachine\allowbreak StopSlaPolicy} & $\checkmark$ Đạt \\
+\hline
+9 & Seed Data & $\ge 120$ dòng & 1.794 dòng SQL (27 bảng) & Kỳ 01--11/2026: 25 máy, 218 lệnh, 88 ca sự cố, 114 phiếu xuất, 15 mã lỗi & $\checkmark$ Đạt \\
+\hline
+\rowcolor{cklzebra}
+10 & Kiểm thử tự động & $\ge 18$ Unit + $\ge 8$ Int & 139/139 ca PASS (110 khai báo) & 67 Unit thuần bộ nhớ (TV1: 34, TV2: 33) + 9 TV1 SQLite + 15 Integration + 48 E2E/API & $\checkmark$ Đạt \\
+\hline
+11 & Clean-room \& Git & $\le 3$p / $\ge 24$ commits & 81 commits (TV1: 33 [40,7\%] / TV2: 48 [59,3\%]) & Đạt chuẩn cân bằng 40\%--60\%; có \texttt{clean-room-start.ps1} \& \texttt{/health} & $\checkmark$ Đạt \\
 \hline
 \end{longtable}
 }
+\end{singlespace}
 
 \section*{B. Truy vết chi tiết từng tiêu chí}
 
+\begin{singlespace}
 {\footnotesize
 \setlength{\tabcolsep}{3.5pt}
 \setlength{\arrayrulewidth}{0.5pt}
-\begin{longtable}{|C{0.75cm}|L{3.00cm}|L{1.85cm}|L{2.05cm}|L{4.55cm}|C{2.00cm}|}
+\begin{longtable}{|C{0.75cm}|L{3.00cm}|L{1.85cm}|L{2.10cm}|L{4.55cm}|C{1.75cm}|}
 \caption[Truy vết hai chiều checklist -- mã nguồn -- báo cáo]{Bảng truy vết hai chiều checklist -- mã nguồn -- báo cáo} \\
 \hline
 \rowcolor{cklhead}
-\textbf{Mã} & \textbf{Tiêu chí checklist} & \textbf{Phụ trách} & \textbf{Vị trí} & \textbf{Minh chứng (tệp / lớp)} & \textbf{Kết quả} \\
+\textbf{Mã} & \textbf{Tiêu chí checklist} & \textbf{Phụ trách} & \textbf{Vị trí} & \textbf{Minh chứng (tệp / lớp thực tế)} & \textbf{Kết quả} \\
 \hline
 \endfirsthead
 
 \multicolumn{6}{c}{\small\itshape (Tiếp theo bảng truy vết hai chiều ở trang trước)} \\
 \hline
 \rowcolor{cklhead}
-\textbf{Mã} & \textbf{Tiêu chí checklist} & \textbf{Phụ trách} & \textbf{Vị trí} & \textbf{Minh chứng (tệp / lớp)} & \textbf{Kết quả} \\
+\textbf{Mã} & \textbf{Tiêu chí checklist} & \textbf{Phụ trách} & \textbf{Vị trí} & \textbf{Minh chứng (tệp / lớp thực tế)} & \textbf{Kết quả} \\
 \hline
 \endhead
 
@@ -99,75 +102,75 @@ Báo cáo tuân thủ \textbf{Checklist\_BTL\_HTTTQL\_v2026} cho đề tài Hệ
 \rowcolor{cklgroup}
 \multicolumn{6}{|l|}{\textbf{Khóa 1 -- Khối lượng sản phẩm và dữ liệu}} \\*
 \hline
-1.1 & $\ge 6$ BFD, $\ge 8$ UC, $\ge 9$ Form & TV1 \& TV2 & Mục~\ref{sec:bfd}, \ref{sec:usecase}, \ref{sec:giaodien} & \texttt{InternalLayout.tsx}, 12 Views & $\checkmark$ Đạt 100\% \\
+1.1 & $\ge 6$ BFD, $\ge 8$ UC, $\ge 9$ Form & TV1 \& TV2 & Mục~\ref{sec:bfd}, \ref{sec:usecase}, \ref{sec:giaodien} & 22 chức năng cấp 2, 11 UC, \texttt{InternalLayout.tsx} + 12 Views & $\checkmark$ Đạt \\
 \hline
 \rowcolor{cklzebra}
-1.2 & $\ge 4$ M-D, $\ge 5$ BC, Excel/PDF & TV1 \& TV2 & Mục~\ref{sec:api}, \ref{sec:doichung} & \texttt{BaoCaoService.PartA/B}, \texttt{Excel/\allowbreak PdfReportExporter}, \texttt{ReportFormatHelper} & $\checkmark$ Đạt \\
+1.2 & $\ge 4$ M--D, $\ge 5$ BC, Excel/PDF & TV1 \& TV2 & Mục~\ref{sec:giaodien}, \ref{sec:api}, \ref{sec:doichung} & \texttt{BaoCaoService.PartA/B}, \texttt{Excel/\allowbreak PdfReportExporter}, \texttt{ReportFormatHelper} & $\checkmark$ Đạt \\
 \hline
-1.3 & Seed $\ge 120$ liên thông 3NF & TV1 \& TV2 & Mục~\ref{sec:erd}, \ref{sec:doichung} & \texttt{Database/seed\_data.sql}, \texttt{CrossModule\allowbreak Rollback\allowbreak AndParityTests} & $\checkmark$ 74/74 PASS \\
+1.3 & Seed $\ge 120$ liên thông 3NF & TV1 \& TV2 & Mục~\ref{sec:erd}, \ref{sec:csdl}, \ref{sec:doichung} & \texttt{Database/seed\_data.sql} (1.794 dòng), \texttt{CrossModule\allowbreak Rollback\allowbreak AndParityTests} & $\checkmark$ 139/139 \\
 \hline
 \rowcolor{cklzebra}
-1.4 & Clean-room, Git 40--60\% & TV1 \& TV2 & Mục~\ref{sec:cleanroom}, \ref{sec:dientap} & \texttt{scripts/\allowbreak clean-room-start.ps1}, \texttt{appsettings.\allowbreak Example.json}, \texttt{git shortlog} & Đạt TV2; TV1 bổ sung tuần cuối \\
+1.4 & Clean-room, Git 40--60\% & TV1 \& TV2 & Mục~\ref{sec:moitruong}, \ref{sec:cleanroom} & \texttt{clean-room-start.ps1}, \texttt{appsettings.\allowbreak Example.json}, 81 commits (40,7\%/59,3\%) & $\checkmark$ Đạt \\
 \hline
 
 % --- Khóa 2 ---
 \rowcolor{cklgroup}
 \multicolumn{6}{|l|}{\textbf{Khóa 2 -- Chất lượng mã nguồn và phi chức năng}} \\*
 \hline
-2.1 & 1 Shell, \texttt{\#,\#\#0}, \texttt{dd/MM/yyyy} & TV1 \& TV2 & Mục~\ref{sec:giaodien} & \texttt{ReportFormatHelper}, \texttt{ReportsView.tsx} & $\checkmark$ Đã chuẩn hóa \\
+2.1 & 1 Shell, \texttt{\#,\#\#0}, \texttt{dd/MM/yyyy} & TV1 \& TV2 & Mục~\ref{sec:giaodien}, \ref{sec:quyuoc} & \texttt{ReportFormatHelper}, \texttt{ReportsView.tsx}, \texttt{InventoryView.tsx} & $\checkmark$ Đạt \\
 \hline
 \rowcolor{cklzebra}
-2.2 & CustomException, Hash, ACID & TV2 (xong) / TV1 (đang tách) & Mục~\ref{sec:oop}, \ref{sec:api} & \texttt{CmmsDomainException}, \texttt{EfUnitOfWork}, \texttt{CrossModule\allowbreak Rollback\allowbreak AndParityTests} & 0 \texttt{catch\{\}}, 0 SQL nối \\
+2.2 & CustomException, Hash, ACID & TV1 \& TV2 & Mục~\ref{sec:oop}, \ref{sec:api} & \texttt{CmmsDomainException}, BCrypt, \texttt{EfUnitOfWork}, HTTP 409 \texttt{RowVersion}, 0 \texttt{catch\{\}}, 0 SQL nối & $\checkmark$ Đạt \\
 \hline
-2.3 & Hiệu năng, 1 config ngoài & Chung & Mục~\ref{sec:api} & \texttt{appsettings.json} (gitignored), \texttt{AsNoTracking}, \texttt{/health} & $\checkmark$ Đạt \\
+2.3 & Hiệu năng, 1 config ngoài & Chung & Mục~\ref{sec:moitruong}, \ref{sec:api} & \texttt{appsettings.json} (gitignored), \texttt{AsNoTracking}, \texttt{/health}, \texttt{PmSyncLock} & $\checkmark$ Đạt \\
 \hline
 \rowcolor{cklzebra}
-2.4 & Clean Code, 0 Dead Code & TV2 (xong) & Mục~\ref{sec:giaodien} & Đã xóa 12 file \texttt{wwwroot/js/*}, \texttt{css/styles.css}; chia tách TV1/TV2 & $\checkmark$ Đạt \\
+2.4 & Clean Code, 0 Dead Code & TV1 \& TV2 & Mục~\ref{sec:quyuoc}, \ref{sec:api} & 0 tệp JS/CSS tĩnh cũ trong \texttt{wwwroot/}, 1 bundle SPA sạch, 0 lỗi \texttt{tsc} & $\checkmark$ Đạt \\
 \hline
 
 % --- Khóa 3 ---
 \rowcolor{cklgroup}
 \multicolumn{6}{|l|}{\textbf{Khóa 3 -- Khảo sát và phân tích nghiệp vụ}} \\*
 \hline
-3.1 & 4W+1H, Biểu mẫu, BFD, UC & TV1 \& TV2 & Mục~\ref{sec:khaosat}, \ref{sec:bieumau}, \ref{sec:bfd}, \ref{sec:usecase} & Bảng BM-01..BM-06, ảnh BFD cấp 0--2, 11 UC chi tiết & $\checkmark$ Đạt \\
+3.1 & 4W+1H, Biểu mẫu, BFD, UC & TV1 \& TV2 & Mục~\ref{sec:khaosat}, \ref{sec:bieumau}, \ref{sec:bfd}, \ref{sec:usecase} & Quy trình CM/PM, 6 biểu mẫu \texttt{BM-01..BM-06}, BFD 22 nhánh, Sơ đồ UC \& 11 UC & $\checkmark$ Đạt \\
 \hline
 \rowcolor{cklzebra}
-3.2 & ERD 27 bảng $\leftrightarrow$ Rich Entity & TV2 (xong) / TV1 (kế hoạch) & Mục~\ref{sec:erd}, \ref{sec:uml} & 15 Rich Entities TV2 (\texttt{LENH\_\allowbreak BAO\_TRI}, \texttt{CAU\_HINH\_\allowbreak MUC\_UU\_TIEN}, ...); khung TV1 & TV2: $\checkmark$ Đạt\newline TV1: Kế hoạch \\
+3.2 & ERD 27 bảng $\leftrightarrow$ Rich Entity & TV1 \& TV2 & Mục~\ref{sec:erd}, \ref{sec:uml}, \ref{sec:csdl} & 22/27 Rich Entities (15 TV2 + 7 TV1) có bất biến và \texttt{private set}; kiểm chứng EF mapping & $\checkmark$ Đạt \\
 \hline
-3.3 & $\ge 8$ QT + RBAC 5 vai trò & TV1 \& TV2 & Mục~\ref{sec:quytac}, \ref{sec:api} & QT-01..QT-11; \texttt{RequirePermission\allowbreak Attribute} (22 \texttt{MaQuyen}) & $\checkmark$ Đạt \\
+3.3 & $\ge 8$ QT + RBAC 5 vai trò & TV1 \& TV2 & Mục~\ref{sec:quytac}, \ref{sec:api} & \texttt{QT-01..QT-11}; Ma trận RBAC $5 \times 22$ quyền; vá bảo mật S1--S4 & $\checkmark$ Đạt \\
 \hline
 
 % --- Khóa 4 ---
 \rowcolor{cklgroup}
 \multicolumn{6}{|l|}{\textbf{Khóa 4 -- Thiết kế hướng đối tượng}} \\*
 \hline
-4.1 & UML $\ge 20$ lớp, 6 quan hệ & TV1 \& TV2 & Mục~\ref{sec:uml} & Sơ đồ lớp UML 26 lớp thực chất + ERD 27 bảng 3NF & $\checkmark$ Đạt \\
+4.1 & UML $\ge 20$ lớp, 6 quan hệ & TV1 \& TV2 & Mục~\ref{sec:uml} & 2 sơ đồ lớp UML 3 ngăn chuẩn (30+ lớp/interface), đủ 6 quan hệ + bản số & $\checkmark$ Đạt \\
 \hline
 \rowcolor{cklzebra}
-4.2 & $\ge 4$ Sequence / State & TV1 \& TV2 & Mục~\ref{sec:hanhvi} & Sơ đồ tuần tự liên phân hệ Rollback, PM, Xuất kho, State 8 trạng thái & $\checkmark$ Đạt \\
+4.2 & $\ge 4$ Sequence / State & TV1 \& TV2 & Mục~\ref{sec:hanhvi} & Máy trạng thái 8 trạng thái + 3 sơ đồ tuần tự (Đóng lệnh, Kho 4 bước, Ngừng máy \& \texttt{QT-10}) & $\checkmark$ Đạt \\
 \hline
-4.3 & Package $\ge 3$ tầng, 0 vòng & TV2 (xong) / TV1 (đang tách) & Mục~\ref{sec:kientruc} & \texttt{ITv2Repositories}, \texttt{EfCrossModulePorts}, \texttt{ITv1Repositories} & TV2 0 phụ thuộc EF trong Service \\
+4.3 & Package $\ge 3$ tầng, 0 vòng & TV1 \& TV2 & Mục~\ref{sec:kientruc} & Gate 4.3 Reflection Test: \textbf{0/16} tệp Service dùng EF Core; 5 TV1 + 10 TV2 Repos & $\checkmark$ Đạt \\
 \hline
 \rowcolor{cklzebra}
-4.4 & Đóng gói, đa hình, LSP & TV2 (xong) / TV1 (mở) & Mục~\ref{sec:oop}, \ref{sec:testarch} & \texttt{CmmsDocumentBase}, \texttt{DocumentSubmission\allowbreak Validator} & Kiểm chứng bởi Test \#5, \#16 \\
+4.4 & Đóng gói, đa hình, LSP & TV1 \& TV2 & Mục~\ref{sec:oop}, \ref{sec:testarch} & 6 lớp con \texttt{CmmsDocumentBase} (3 TV1 + 3 TV2), \texttt{DocumentSubmission\allowbreak Validator} & $\checkmark$ Đạt \\
 \hline
 4.5 & SOLID \& Ports TV1$\leftrightarrow$TV2 & Chung & Mục~\ref{subsec:solid} & \texttt{IKhoInventoryPort}, \texttt{IEquipmentPort}, \texttt{IWorkOrderPort}, \texttt{IKnowledgeBase\allowbreak QueryPort} & $\checkmark$ Đạt \\
 \hline
 \rowcolor{cklzebra}
-4.6 & $\ge 3$ GoF \& Live OCP & TV2 (xong) / TV1 (khung) & Mục~\ref{subsec:gof} & \texttt{ILenhBaoTriState}, \texttt{IReportExporter}, \texttt{ISearchScoring\allowbreak Strategy}, \texttt{AuditDecorator}, \texttt{IDomainEventBus}, \texttt{IIncidentSlaPolicy} & $\checkmark$ Đạt \\
+4.6 & $\ge 3$ GoF \& Live OCP & TV1 \& TV2 & Mục~\ref{subsec:gof} & \texttt{ILenhBaoTriState}, \texttt{IReportExporter}, \texttt{ISearchScoring\allowbreak Strategy}, \texttt{AuditDecorator}, \texttt{IDomainEventBus}, \texttt{CriticalMachine\allowbreak StopSlaPolicy} & $\checkmark$ Đạt \\
 \hline
 
 % --- Khóa 5 ---
-\pagebreak
 \rowcolor{cklgroup}
 \multicolumn{6}{|l|}{\textbf{Khóa 5 -- Kiểm thử và bảo vệ}} \\*
 \hline
-5.1 & Unit Mock phân hệ bạn & TV2 (xong) / TV1 (khung) & Mục~\ref{sec:testarch} & \texttt{Tv2CoreUnitTests} (18 Unit, Mock \texttt{IKhoInventoryPort} \& \texttt{IEquipmentPort}) & $\checkmark$ 18/18 PASS \\
+5.1 & Unit Mock phân hệ bạn & TV1 \& TV2 & Mục~\ref{sec:testarch}, \ref{sec:truyvet} & \texttt{Tv1CoreUnitTests} (18 Unit, Mock \texttt{IWorkOrderPort}/\texttt{IKBPort}) + \texttt{Tv1DomainAndSla\allowbreak UnitTests} (16 Unit + 9 SQLite) + \texttt{Tv2CoreUnitTests} (33 Unit, Mock TV1) & $\checkmark$ 67/67 Unit \\
 \hline
 \rowcolor{cklzebra}
-5.2 & $\ge 8$ Int, Rollback, Parity & Chung & Mục~\ref{sec:truyvet}, \ref{sec:doichung} & \texttt{CrossModule\allowbreak Rollback\allowbreak AndParityTests} (2 Rollback, 2 Parity trên 1.793 dòng) + Web API Int & $\checkmark$ 74/74 PASS \\
+5.2 & $\ge 8$ Int, Rollback, Parity & Chung & Mục~\ref{sec:truyvet}, \ref{sec:doichung} & 15 Integration (Rollback, Parity 1.794 dòng, Concurrency 409, Bảo mật S2--S3) + 48 E2E/API & $\checkmark$ 139/139 \\
 \hline
-5.3 & Kịch bản Fault / Debug & TV1 \& TV2 & Mục~\ref{sec:dientap} & Quy trình tiêm lỗi live, Live OCP \& đọc Call Stack liên phân hệ & Sẵn sàng vấn đáp \\
+5.3 & Kịch bản Fault / Debug & TV1 \& TV2 & Mục~\ref{sec:dientap} & Quy trình tiêm lỗi live, Live OCP (TV1 \& TV2) và đọc Call Stack liên phân hệ & $\checkmark$ Sẵn sàng \\
 \hline
 \end{longtable}
 }
+\end{singlespace}

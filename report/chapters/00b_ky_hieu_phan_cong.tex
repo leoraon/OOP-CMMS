@@ -9,6 +9,7 @@
 
 Bảng dưới đây thống nhất các mã ký hiệu truy vết và chữ viết tắt kỹ thuật được sử dụng xuyên suốt báo cáo.
 
+\begin{singlespace}
 {\small
 \begin{longtable}{L{2.8cm} L{4.5cm} L{7.2cm}}
   \toprule
@@ -32,14 +33,14 @@ Bảng dưới đây thống nhất các mã ký hiệu truy vết và chữ vi�
   \multicolumn{3}{l}{\textbf{A. Mã quy ước của đề tài}} \\
   \midrule
   \texttt{BM-01}--\texttt{BM-06} & Biểu mẫu nghiệp vụ & Bộ 6 biểu mẫu thực tế thu thập từ hiện trường và ánh xạ vào cơ sở dữ liệu. \\
-  \texttt{BC1}--\texttt{BC7} & Báo cáo thống kê & 7 báo cáo quản trị và thống kê chuyên đề hỗ trợ xuất Excel và PDF. \\
-  \texttt{QT-01}--\texttt{QT-11} & Quy tắc nghiệp vụ & 11 quy tắc ràng buộc được kiểm soát thống nhất ở tầng dịch vụ và miền. \\
-  \texttt{UC} & \textit{Use Case} & Mã định danh các ca sử dụng cốt lõi của hệ thống (11 ca sử dụng chính). \\
+  \texttt{BC1}--\texttt{BC7} & Báo cáo thống kê & 7 báo cáo quản trị và thống kê chuyên đề hỗ trợ kết xuất Excel và PDF. \\
+  \texttt{QT-01}--\texttt{QT-11} & Quy tắc nghiệp vụ & 11 quy tắc ràng buộc được kiểm soát thống nhất ở tầng miền và dịch vụ. \\
+  \texttt{UC} & \textit{Use Case} & Mã định danh 11 nhóm ca sử dụng cốt lõi của hệ thống Web CMMS. \\
   \texttt{TV1}, \texttt{TV2} & Thành viên nhóm & Hai thành viên phụ trách theo lát cắt dọc các phân hệ của dự án. \\
   \texttt{CM} & \textit{Corrective Maintenance} & Bảo trì sửa chữa khắc phục khi phát sinh sự cố đột xuất. \\
-  \texttt{PM} & \textit{Preventive Maintenance} & Bảo trì phòng ngừa định kỳ theo lịch và mẫu kiểm tra chuẩn. \\
+  \texttt{PM} & \textit{Preventive Maintenance} & Bảo trì phòng ngừa định kỳ theo chu kỳ lịch và mẫu checklist chuẩn. \\
   \texttt{KTV} & Kỹ thuật viên & Nhân sự trực tiếp thực hiện lệnh bảo trì và ghi nhận kết quả tại xưởng. \\
-  \texttt{SLA} & \textit{Service Level Agreement} & Cam kết thời hạn phản hồi và xử lý yêu cầu báo hỏng theo mức ưu tiên. \\
+  \texttt{SLA} & \textit{Service Level Agreement} & Cam kết thời hạn phản hồi yêu cầu báo hỏng theo mức ưu tiên và tình trạng dừng máy. \\
   \midrule
   \multicolumn{3}{l}{\textbf{B. Chữ viết tắt kỹ thuật và phương pháp luận}} \\
   \midrule
@@ -49,27 +50,26 @@ Bảng dưới đây thống nhất các mã ký hiệu truy vết và chữ vi�
   \texttt{BFD} & \textit{Business Function Diagram} & Sơ đồ phân cấp chức năng nghiệp vụ của hệ thống. \\
   \texttt{CMMS} & \textit{Computerized Maintenance Management System} & Hệ thống thông tin quản lý bảo trì thiết bị bằng máy tính. \\
   \texttt{CSDL} & Cơ sở dữ liệu & Hệ thống lưu trữ dữ liệu có cấu trúc (triển khai trên MySQL 8.0 InnoDB). \\
-  \texttt{DI} & \textit{Dependency Injection} & Kỹ thuật tiêm phụ thuộc nhằm giảm liên kết chặt giữa các lớp. \\
+  \texttt{DI} & \textit{Dependency Injection} & Kỹ thuật tiêm phụ thuộc nhằm đảo ngược sự phụ thuộc giữa các tầng. \\
   \texttt{DTO} & \textit{Data Transfer Object} & Đối tượng truyền dữ liệu giữa tầng giao tiếp HTTP và tầng nghiệp vụ. \\
-  \texttt{EF Core} & \textit{Entity Framework Core} & Khung ánh xạ đối tượng -- quan hệ (ORM) trên nền tảng .NET. \\
+  \texttt{EF Core} & \textit{Entity Framework Core} & Khung ánh xạ đối tượng -- quan hệ (ORM) trên nền tảng .NET 10. \\
   \texttt{ERD} & \textit{Entity-Relationship Diagram} & Sơ đồ thực thể -- liên kết mô tả cấu trúc cơ sở dữ liệu miền. \\
   \texttt{GoF} & \textit{Gang of Four} & Tập hợp các mẫu thiết kế hướng đối tượng kinh điển. \\
   \texttt{JWT} & \textit{JSON Web Token} & Chuẩn mã thông báo phục vụ xác thực không trạng thái qua HTTP. \\
-  \texttt{KPI} & \textit{Key Performance Indicator} & Chỉ số đo lường hiệu suất và độ tin cậy của công tác bảo trì. \\
+  \texttt{KPI} & \textit{Key Performance Indicator} & Chỉ số đo lường hiệu suất và tiến độ của hoạt động bảo trì. \\
   \texttt{LSP} & \textit{Liskov Substitution Principle} & Nguyên lý thay thế Liskov trong thiết kế hướng đối tượng. \\
-  \texttt{MTBF} & \textit{Mean Time Between Failures} & Thời gian trung bình giữa hai lần hỏng hóc liên tiếp của thiết bị. \\
-  \texttt{MTTR} & \textit{Mean Time To Repair} & Thời gian trung bình để khắc phục và khôi phục thiết bị sau sự cố. \\
-  \texttt{OCP} & \textit{Open/Closed Principle} & Nguyên lý mở rộng nhưng đóng với việc sửa đổi mã nguồn cũ. \\
+  \texttt{OCP} & \textit{Open/Closed Principle} & Nguyên lý mở rộng hành vi mới nhưng đóng với việc sửa đổi mã cũ. \\
   \texttt{OOP} & \textit{Object-Oriented Programming} & Lập trình hướng đối tượng. \\
   \texttt{RBAC} & \textit{Role-Based Access Control} & Cơ chế kiểm soát truy cập và phân quyền theo vai trò người dùng. \\
   \texttt{REST} & \textit{Representational State Transfer} & Kiểu kiến trúc thiết kế dịch vụ web theo tài nguyên HTTP. \\
   \texttt{SOLID} & 5 nguyên lý thiết kế OOP & Tập hợp các nguyên lý SRP, OCP, LSP, ISP và DIP. \\
-  \texttt{SPA} & \textit{Single Page Application} & Ứng dụng web đơn trang (xây dựng bằng React và TypeScript). \\
+  \texttt{SPA} & \textit{Single Page Application} & Ứng dụng web đơn trang (xây dựng bằng React 19 và TypeScript). \\
   \texttt{SQL} & \textit{Structured Query Language} & Ngôn ngữ truy vấn dữ liệu có cấu trúc. \\
   \texttt{UML} & \textit{Unified Modeling Language} & Ngôn ngữ mô hình hóa thống nhất dùng cho sơ đồ lớp, tuần tự và trạng thái. \\
   \texttt{UoW} & \textit{Unit of Work} & Mẫu quản lý đơn vị công việc và giao dịch cơ sở dữ liệu nhất quán. \\
 \end{longtable}
 }
+\end{singlespace}
 \addtocounter{table}{-1}
 
 \clearpage
@@ -83,7 +83,7 @@ Bảng dưới đây thống nhất các mã ký hiệu truy vết và chữ vi�
 \addcontentsline{toc}{chapter}{Bảng phân công công việc}
 \markboth{Bảng phân công công việc}{Bảng phân công công việc}
 
-Bảng~\ref{tab:phan-cong} tóm tắt phân công trách nhiệm giữa hai thành viên theo lát cắt dọc các phân hệ nghiệp vụ; chi tiết phân bổ từng dịch vụ và giao diện được trình bày tại Bảng~\ref{tab:phan-cong-tv}.
+Bảng~\ref{tab:phan-cong} tóm tắt phân công trách nhiệm giữa hai thành viên theo lát cắt dọc các phân hệ nghiệp vụ từ giao diện, tầng biên HTTP, tầng dịch vụ, thực thể miền, kho lưu trữ đến bộ kiểm thử tự động; chi tiết ánh xạ theo từng phân hệ BFD được trình bày tại Bảng~\ref{tab:phan-cong-tv}.
 
 \begin{table}[H]
   \centering
@@ -93,11 +93,11 @@ Bảng~\ref{tab:phan-cong} tóm tắt phân công trách nhiệm giữa hai thà
   \setlength{\tabcolsep}{4.5pt}
   \begin{tabularx}{\textwidth}{C{1.0cm} L{3.4cm} L{4.2cm} Y}
     \toprule
-    \textbf{Mã} & \textbf{Họ và tên -- MSSV} & \textbf{Phân hệ / chức năng phụ trách} & \textbf{Phần việc chính} \\
+    \textbf{Mã} & \textbf{Họ và tên -- MSSV} & \textbf{Phân hệ / chức năng phụ trách} & \textbf{Phần việc chính đã hoàn thành} \\
     \midrule
-    \textbf{TV1} & \textbf{Trịnh Thị Thanh Loan} \newline MSSV: \texttt{202418936} & Phân hệ 3.0 Tài sản thiết bị; 4.1 Tiếp nhận yêu cầu báo hỏng; 5.0 Quản lý kho phụ tùng; báo cáo \texttt{BC2}, \texttt{BC6}, \texttt{BC7}; Public Portal. & Hồ sơ thiết bị cha--con 2 cấp, thông số kỹ thuật, ảnh/PDF, trạng thái vận hành và cổng tra cứu công khai; lập phiếu báo hỏng kèm ảnh, cấu hình/đánh giá SLA và duyệt yêu cầu; danh mục phụ tùng, định mức linh kiện, cập nhật tồn và xuất dùng 4 bước; cài đặt \texttt{ThietBiService}, \texttt{YeuCauService}, \texttt{KhoService}, \texttt{PublicController}, \texttt{BaoCaoService.PartB}, các màn hình \texttt{EquipmentView}, \texttt{PublicPortalView}, \texttt{InventoryView}. \\
+    \textbf{TV1} & \textbf{Trịnh Thị Thanh Loan} \newline MSSV: \texttt{202418936} & Phân hệ 3.0 Tài sản thiết bị (gồm 3.3 Công khai); 2.2.1 \& 2.4 Danh mục thiết bị/phụ tùng; 4.1 Yêu cầu sự cố; 5.0 Kho phụ tùng; báo cáo \texttt{BC2}, \texttt{BC3}, \texttt{BC6}, \texttt{BC7}. & Hồ sơ thiết bị cha--con 2 cấp, thông số kỹ thuật, ảnh/PDF, cổng tra cứu công khai; tiếp nhận báo hỏng, chiến lược SLA \texttt{CriticalMachineStopSlaPolicy}, gợi ý mã lỗi qua \texttt{IKnowledgeBaseQueryPort}; 7 Rich Entities (3 lớp con \texttt{CmmsDocumentBase}), 5 Repository TV1 tách sạch EF Core, phát sự kiện \texttt{EquipmentDecommissionedEvent}; kho phụ tùng 4 bước, báo cáo Phần B (\texttt{BC2}, \texttt{BC3}, \texttt{BC6}, \texttt{BC7}) và bộ kiểm thử TV1 (18 khai báo / 25 ca). \\
     \addlinespace[4pt]
-    \textbf{TV2} & \textbf{Lê Thị Thùy Dung} \newline MSSV: \texttt{202418876} & Phân hệ 1.0 Quản trị hệ thống; 2.0 Quản lý danh mục; 4.2 \& 4.3 Kế hoạch PM và Điều hành lệnh; 6.0 Dashboard \& báo cáo \texttt{BC1}, \texttt{BC3}, \texttt{BC4}, \texttt{BC5}; Kho tri thức. & Tài khoản, vai trò RBAC (22 quyền), nhật ký LAN/Internet, thư viện biểu mẫu, sao lưu; đơn vị, KTV, chuyên môn, mã lỗi 2 bước (\texttt{QT-10}), SLA, mẫu checklist; kế hoạch PM định kỳ, sinh lệnh tự động, phân công KTV, checklist, báo cáo sự cố, đóng lệnh; Dashboard realtime, xuất Excel/PDF và Kho tri thức sự cố (\texttt{QT-11}). \\
+    \textbf{TV2} & \textbf{Lê Thị Thùy Dung} \newline MSSV: \texttt{202418876} & Phân hệ 1.0 Quản trị hệ thống; 2.1, 2.2.2--2.3 Tổ chức, nhân sự, mã lỗi, checklist; 4.2--4.5 Kế hoạch PM, Lệnh bảo trì và Kho tri thức; 6.1 Dashboard, \texttt{BC1}, \texttt{BC4}, \texttt{BC5} \& 6.4 Kết xuất Excel/PDF. & Tài khoản, RBAC 5 vai trò -- 22 quyền, nhật ký LAN/Internet, thư viện biểu mẫu, sao lưu JSON; quản trị mã lỗi 2 bước (\texttt{QT-10}), mã dự phòng \texttt{LOI-CHUA-PHAN-LOAI} và Kho tri thức (\texttt{QT-11}); kế hoạch PM định kỳ, máy trạng thái 8 trạng thái \texttt{ILenhBaoTriState}, 15 Rich Entities TV2, 10 Repository TV2, \texttt{IDomainEventBus}, \texttt{IUnitOfWork}, Decorator/Strategy xuất báo cáo và bộ kiểm thử TV2 + tích hợp liên phân hệ. \\
     \bottomrule
   \end{tabularx}
 \end{table}

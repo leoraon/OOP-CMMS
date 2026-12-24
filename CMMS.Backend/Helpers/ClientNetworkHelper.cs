@@ -15,9 +15,19 @@ public static class ClientNetworkHelper
         if (ctx == null)
             return ("127.0.0.1", CmmsConstants.NguonTruyCap.Lan);
 
-        IPAddress? resolvedIp = TryParseHeaderIp(ctx.Request.Headers["CF-Connecting-IP"].FirstOrDefault())
-            ?? TryParseForwardedFor(ctx.Request.Headers["X-Forwarded-For"].FirstOrDefault())
-            ?? ctx.Connection.RemoteIpAddress;
+        var remoteIp = ctx.Connection.RemoteIpAddress;
+        if (remoteIp != null && remoteIp.IsIPv4MappedToIPv6)
+            remoteIp = remoteIp.MapToIPv4();
+
+        // Chỉ tin cậy các header Reverse Proxy / Cloudflare Tunnel khi kết nối trực tiếp đến từ loopback
+        // (cloudflared / Nginx cục bộ) hoặc trong môi trường kiểm thử nội bộ (RemoteIpAddress == null).
+        bool trustForwardedHeaders = remoteIp == null || IPAddress.IsLoopback(remoteIp);
+
+        IPAddress? resolvedIp = trustForwardedHeaders
+            ? TryParseHeaderIp(ctx.Request.Headers["CF-Connecting-IP"].FirstOrDefault())
+                ?? TryParseForwardedFor(ctx.Request.Headers["X-Forwarded-For"].FirstOrDefault())
+                ?? remoteIp
+            : remoteIp;
 
         if (resolvedIp == null)
             return ("127.0.0.1", CmmsConstants.NguonTruyCap.Lan);

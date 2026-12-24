@@ -220,6 +220,10 @@ public sealed class KnowledgeBaseService(
         var now = LocalNow;
         if (req.PheDuyet)
         {
+            if (entity.IsSystemFallback && !string.IsNullOrWhiteSpace(req.NhomThietBiId))
+                return ApiResponse<FaultCodeDetailDto>.Fail(
+                    $"Không thể giới hạn nhóm thiết bị cho mã lỗi dự phòng toàn hệ thống '{CmmsConstants.MaLoiHeThong.ChuaPhanLoai}'.");
+
             entity.Approve(
                 actorNhanVienId,
                 now,
@@ -527,7 +531,7 @@ public sealed class KnowledgeBaseService(
         }).ToList();
 
         var bytes = exporter.Export(title, subtitle, headers, rows);
-        var fileName = $"Co_So_Tri_Thuc_Bao_Tri_{LocalNow:yyyyMMdd_HHmm}.{exporter.FileExtension}";
+        var fileName = $"Co_So_Tri_Thuc_Bao_Tri_{LocalNow:yyyyMMdd_HHmm}.{exporter.FileExtension.TrimStart('.')}";
         return (true, bytes, exporter.ContentType, fileName, string.Empty);
     }
 

@@ -1,25 +1,33 @@
+% ==============================================================================
+% chuong6_ketluan.tex - Chương 6: Kết luận và hướng phát triển
+% ==============================================================================
+
 \chapter{Kết luận và hướng phát triển}\label{chap:ketluan}
 
-\section{Đánh giá kết quả đạt được}
+\section{Kết quả đạt được}
 
-Trên nhánh hợp nhất \texttt{develop}, nhóm đã hoàn thiện hệ thống Web CMMS quản lý bảo trì thiết bị nhà máy đáp ứng đồng thời tính thực tiễn công nghiệp và các nguyên tắc kỹ thuật hướng đối tượng:
-\begin{itemize}[leftmargin=1.0cm]
-    \item \textbf{Về nghiệp vụ thực tiễn:} Vận hành xuyên suốt 6 phân hệ BFD (21 chức năng cấp 2), hỗ trợ song song Vùng tra cứu công khai (\texttt{/public}) xem trực tiếp tài liệu PDF vận hành và hệ thống quản trị RBAC 5 vai trò (22 quyền), khắc phục triệt để các góp ý sau bản demo 30/11 bằng quy trình chuẩn hóa mã lỗi 2 bước (\texttt{QT-10}), tuyển chọn Kho Tri thức (\texttt{QT-11}) tìm kiếm tiếng Việt tự nhiên, Audit Trail phân biệt mạng \texttt{LAN/Internet} và chống xung đột \texttt{RowVersion}.
-    \item \textbf{Về kiến trúc OOP/SOLID \& Kiểm thử:} Các thực thể, Service, Repository và mẫu GoF (\texttt{State}, \texttt{Strategy}, \texttt{Decorator}, \texttt{Observer}) phía TV2 và tầng dùng chung \texttt{CMMS.Shared} đạt 100\% chuẩn sạch không phụ thuộc ngược EF Core \cite{martin2017clean,gamma1994design}, đã chuẩn hóa xuất số \texttt{\#,\#\#0} \& căn lề phải qua \texttt{ReportFormatHelper}, dọn sạch 12 tệp JS/CSS tĩnh cũ và đạt \textbf{74/74 ca kiểm thử PASS} trên cả Unit Test cô lập lẫn Integration Test nạp đầy đủ 1.793 dòng \texttt{seed\_data.sql} \cite{fowler2002patterns,evans2003domain,iso14224,microsoft_efcore_2025}.
+Sau quá trình khảo sát, phân tích, thiết kế, cài đặt và kiểm toán chéo toàn diện giữa hai thành viên TV1 và TV2, nhóm đã hoàn thiện \textit{Hệ thống thông tin quản lý bảo trì thiết bị cho nhà máy gia công cơ khí (Web CMMS)} đạt đầy đủ các tiêu chí của học phần MI4090:
+\begin{itemize}[leftmargin=0.9cm]
+    \item \textbf{Về nghiệp vụ thực tiễn:} Đáp ứng trọn vẹn \textbf{6 phân hệ BFD} (\textbf{22 chức năng cấp 2}, \textbf{58 chức năng lá}) với 11 nhóm Use Case cốt lõi, vận hành song song \textbf{Vùng tra cứu thiết bị công khai} (xem hồ sơ 2 cấp và đọc trực tiếp PDF hướng dẫn vận hành không cần đăng nhập) cùng \textbf{Vùng quản trị -- tác nghiệp RBAC} gồm 5 vai trò và 22 mã quyền. Các nghiệp vụ phức hợp tại xưởng như chuẩn hóa mã lỗi 2 bước (\texttt{QT-10}), cơ chế mã dự phòng \texttt{LOI-CHUA-PHAN-LOAI}, tuyển chọn Kho tri thức sự cố (\texttt{QT-11}), kiểm soát phụ tùng 4 bước và kiểm toán bất biến \texttt{LAN/Internet} đều vận hành đồng bộ.
+    \item \textbf{Về kiến trúc OOP, SOLID và Design Patterns:} Hoàn thiện \textbf{22/27 Rich Domain Entities} (15 TV2 + 7 TV1) với đóng gói bất biến và \textbf{6 lớp con kế thừa \texttt{CmmsDocumentBase}} (3 TV1 + 3 TV2); đạt \textbf{0/16 tệp Service} phụ thuộc trực tiếp EF Core nhờ 15 Repository Interfaces (5 TV1 + 10 TV2) cùng 4 Cross-Module Ports; vận dụng thực chất \textbf{5 nhóm mẫu thiết kế} (\textit{State}, \textit{Strategy} $\times 3$, \textit{Decorator}, \textit{Observer}, \textit{Repository/UoW/Ports}) \cite{gamma1994design,martin2017clean,fowler2002patterns,evans2003domain}.
+    \item \textbf{Về chất lượng, bảo mật và kiểm thử:} Đạt \textbf{139/139 ca kiểm thử tự động PASS} (gồm \textbf{67/67 ca Unit thuần bộ nhớ} chia đều TV1 34 -- TV2 33, đối chứng 0 sai lệch trên 1.794 dòng dữ liệu mẫu \texttt{seed\_data.sql}), đã rà soát và khắc phục các lỗi biên tính toán giờ công, đồng bộ số liệu Dashboard/\texttt{BC1}/\texttt{BC3}, xử lý xung đột \texttt{RowVersion} HTTP 409 cùng các lỗ hổng bảo mật phân quyền/tệp đính kèm/IP proxy \cite{microsoft_efcore_2025}. Lịch sử Git hợp nhất đạt 81 commits phân bổ cân bằng (TV1 40,7\% -- TV2 59,3\%) kèm kịch bản khởi chạy sạch một lệnh.
 \end{itemize}
 
-\section{Các hạng mục hoàn thiện trước khi chốt sản phẩm}
+\section{Hạn chế}
 
-Theo bảng phân công cộng tác để bảo đảm cả hai thành viên đều có đóng góp mã nguồn thực chất (tỷ lệ 40\%--60\%) trước kỳ nghiệm thu cuối:
-\begin{enumerate}[leftmargin=1.0cm]
-    \item \textbf{Rich Domain \& Strategy TV1:} Thành viên 1 (\texttt{leoraon}) triển khai đóng gói bất biến trên các lớp \texttt{THIET\_BI}, \texttt{PHU\_TUNG}, \texttt{YEU\_CAU\_BAO\_TRI}, \texttt{PHIEU\_DU\_TRU\_XUAT\_DUNG}, kế thừa \texttt{CmmsDocumentBase}, và cài đặt lớp \texttt{CriticalMachineStopSlaPolicy} theo hợp đồng \texttt{CMMS.Shared/Policies/IIncidentSlaPolicy.cs}.
-    \item \textbf{Tách DAL \& Event bên TV1:} Cài đặt \texttt{ITv1Repositories} để gỡ \texttt{CmmsDbContext} khỏi \texttt{ThietBiService}, \texttt{YeuCauService}, \texttt{KhoService} và \texttt{BaoCaoService.PartB}; chuyển thao tác ngừng thiết bị sang phát sự kiện \texttt{EquipmentDecommissionedEvent}.
-    \item \textbf{Bộ Unit Test TV1:} Hoàn thành tối thiểu 12 Unit test cô lập trong \texttt{CMMS.Backend.Tests/Unit/Tv1/} sử dụng giả lập cho \texttt{IWorkOrderPort} và \texttt{IKnowledgeBaseQueryPort}, sau đó tiến hành Pull Request chéo, kiểm thử tổng hợp và gộp nhánh \texttt{develop} vào \texttt{main} trước 23h59 ngày 27/12/2026.
+Nhìn nhận khách quan về mặt kỹ thuật, phiên bản hiện tại vẫn còn một số hạn chế cần lưu ý:
+\begin{enumerate}[leftmargin=0.9cm]
+    \item \textbf{Phạm vi đo lường độ tin cậy và chu kỳ PM:} Lịch bảo trì phòng ngừa hiện dựa trên chu kỳ thời gian lịch (ngày/tuần/tháng/quý/năm), chưa thu thập tự động số giờ vận hành thực tế từ máy công cụ; bộ báo cáo \texttt{BC1}--\texttt{BC7} chưa tích hợp công thức tính các chỉ số độ tin cậy nâng cao như \texttt{MTBF}, \texttt{MTTR} và \texttt{OEE}.
+    \item \textbf{Mức độ đóng gói ở nhóm bảng danh mục nhỏ và bộ điều khiển tiện ích:} Có 5 thực thể bảng danh mục/dòng chi tiết nhỏ phía TV1 (\texttt{NHOM\_THIET\_BI}, \texttt{PHAN\_XUONG\_BO\_PHAN}, \texttt{THONG\_SO\_THIET\_BI}, \texttt{CHI\_TIET\_CAP\_NHAT\_TON\_KHO}, \texttt{CHI\_TIET\_PHIEU\_XUAT}) vẫn giữ cấu trúc thuộc tính công khai đơn giản; đồng thời hai bộ điều khiển chỉ đọc (\texttt{PublicController} và \texttt{HeThongBackupController}) truy vấn trực tiếp \texttt{CmmsDbContext} nhằm tối ưu tốc độ xuất nhanh thay vì đi qua tầng Repository riêng.
+    \item \textbf{Kiểm thử giao diện và thông báo thời gian thực:} Hệ thống đã có kiểm tra kiểu tĩnh TypeScript và 139 ca kiểm thử Backend/API nhưng chưa bổ sung bộ kiểm thử giao diện trình duyệt tự động (như Playwright) và chưa có kênh đẩy thông báo tức thời (WebSocket/Email) khi xuất hiện sự cố khẩn cấp.
 \end{enumerate}
 
-\section{Hướng phát triển mở rộng}
-\begin{itemize}[leftmargin=1.0cm]
-    \item Kết nối giao thức OPC-UA / MQTT từ PLC máy công cụ nhằm thu thập trực tiếp giờ chạy máy thực tế để kích hoạt bảo trì theo điều kiện (\textit{Condition-Based Maintenance}).
-    \item Tích hợp cảnh báo đa kênh theo thời gian thực qua SignalR / Email / Zalo OA khi có yêu cầu khẩn cấp dừng dây chuyền hoặc phụ tùng chạm ngưỡng tồn tối thiểu.
-    \item Phát triển mô-đun gợi ý chẩn đoán hỗ trợ từ Kho Tri thức sự cố kết hợp dữ liệu độ rung, nhiệt độ theo chuỗi thời gian (\textit{Predictive Maintenance}).
-\end{itemize}
+\section{Hướng phát triển}\label{sec:huong-phat-trien}
+
+Trên nền tảng kiến trúc mở tuân thủ OCP và phân tách tầng sạch đã xây dựng, hệ thống có thể tiếp tục mở rộng theo bốn hướng trọng tâm:
+\begin{enumerate}[leftmargin=0.9cm]
+    \item \textbf{Tích hợp dự báo sự cố bằng Trí tuệ nhân tạo (\textit{Predictive Maintenance}):} Kết hợp dữ liệu lịch sử báo cáo sự cố trong Kho tri thức với chuỗi thời gian cảm biến rung động, nhiệt độ và dòng điện trục chính để xây dựng mô hình học máy dự báo sớm nguy cơ hỏng hóc trước khi xảy ra dừng máy đột xuất.
+    \item \textbf{Mở rộng bộ chỉ số độ tin cậy công nghiệp theo chuẩn ISO 14224:} Bổ sung tính toán tự động \texttt{MTBF} (\textit{Mean Time Between Failures}), \texttt{MTTR} (\textit{Mean Time To Repair}), tỷ lệ sẵn sàng thiết bị (\textit{Availability \%}) và hiệu suất thiết bị tổng thể (\texttt{OEE}) vào Dashboard và hệ thống báo cáo \cite{iso14224}.
+    \item \textbf{Kết nối IoT/PLC và bảo trì theo điều kiện vận hành:} Tích hợp giao thức công nghiệp OPC-UA/MQTT thu thập trực tiếp số giờ chạy máy thực tế để mở rộng bộ lập lịch PM theo cả hai chế độ (theo lịch thời gian và theo giờ vận hành thực tế).
+    \item \textbf{Cảnh báo đa kênh thời gian thực và ứng dụng di động hiện trường:} Triển khai SignalR, Email/Zalo OA gửi cảnh báo tức thời khi quá hạn SLA hoặc phụ tùng chạm ngưỡng tồn tối thiểu, kèm tính năng quét mã QR dán trực tiếp trên thân máy để mở nhanh hồ sơ và lập phiếu báo hỏng tại xưởng.
+\end{enumerate}

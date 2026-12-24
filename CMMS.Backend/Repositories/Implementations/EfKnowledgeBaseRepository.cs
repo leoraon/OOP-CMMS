@@ -70,7 +70,10 @@ public sealed class EfKnowledgeBaseRepository(CmmsDbContext db) : IKnowledgeBase
             q = q.Where(b => b.LenhBaoTri.ThietBi.NhomThietBiId == nhomThietBiId.Trim());
 
         if (!string.IsNullOrWhiteSpace(maLoiId))
-            q = q.Where(b => b.MaLoiChinhThucId == maLoiId.Trim());
+        {
+            var normalizedFaultId = maLoiId.Trim().ToUpperInvariant();
+            q = q.Where(b => b.MaLoiChinhThucId == normalizedFaultId);
+        }
 
         if (curatedFilter.HasValue)
         {

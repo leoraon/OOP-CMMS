@@ -4,6 +4,7 @@ using CMMS.Backend.Repositories.Adapters;
 using CMMS.Backend.Repositories.Implementations;
 using CMMS.Backend.Repositories.Interfaces;
 using CMMS.Backend.Services.Interfaces;
+using CMMS.Shared.Domain.Exceptions;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
@@ -111,6 +112,11 @@ public class PhanQuyenService : IPhanQuyenService
             await _uow.CommitAsync();
             return ApiResponse<bool>.Ok(true, "Đã cập nhật phân quyền cho vai trò.");
         }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
+        }
         catch (Exception ex)
         {
             await _uow.RollbackAsync();
@@ -118,13 +124,38 @@ public class PhanQuyenService : IPhanQuyenService
         }
     }
 
-    public async Task<ApiResponse<bool>> GanVaiTroTaiKhoanAsync(int taiKhoanId, int vaiTroId, int actorTaiKhoanId)
+    private async Task<bool> IsPrivilegedAdminRoleAsync(int vaiTroId)
+    {
+        if (vaiTroId == CmmsConstants.VaiTroIds.QuanTriHeThong)
+            return true;
+
+        return await _repo.RoleHasPermissionAsync(vaiTroId, MaQuyen.ROLE_MANAGE)
+            || await _repo.RoleHasPermissionAsync(vaiTroId, MaQuyen.USER_MANAGE)
+            || await _repo.RoleHasPermissionAsync(vaiTroId, MaQuyen.SYSTEM_CONFIG)
+            || await _repo.RoleHasPermissionAsync(vaiTroId, MaQuyen.BACKUP_EXECUTE);
+    }
+
+    public async Task<ApiResponse<bool>> GanVaiTroTaiKhoanAsync(
+        int taiKhoanId,
+        int vaiTroId,
+        int actorTaiKhoanId,
+        bool callerHasRoleManage = true)
     {
         var tk = await _repo.FindAccountAsync(taiKhoanId);
         if (tk == null) return ApiResponse<bool>.Fail("Không tìm thấy tài khoản.");
 
         var vt = await _repo.FindRoleAsync(vaiTroId);
         if (vt == null) return ApiResponse<bool>.Fail("Vai trò không tồn tại.");
+
+        if (!callerHasRoleManage)
+        {
+            if (taiKhoanId == actorTaiKhoanId)
+                return ApiResponse<bool>.Fail("Tài khoản không có quyền ROLE_MANAGE không thể tự thay đổi vai trò của chính mình.");
+            if (await IsPrivilegedAdminRoleAsync(tk.VaiTroId))
+                return ApiResponse<bool>.Fail("Chỉ tài khoản có quyền ROLE_MANAGE mới được thay đổi vai trò của tài khoản quản trị.");
+            if (await IsPrivilegedAdminRoleAsync(vaiTroId))
+                return ApiResponse<bool>.Fail("Bạn cần quyền ROLE_MANAGE để gán vai trò quản trị hệ thống.");
+        }
 
         if (tk.VaiTroId != vaiTroId && tk.TrangThaiTaiKhoan == CmmsConstants.TrangThaiTaiKhoan.DangHoatDong)
         {

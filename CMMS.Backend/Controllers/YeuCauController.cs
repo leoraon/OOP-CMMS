@@ -86,8 +86,27 @@ public class YeuCauController(IYeuCauService svc) : ApiControllerBase
         => FromResult(await svc.UploadAnhSuCoAsync(file));
 
     [HttpGet("yeucau/{id}/anh")]
+    [RequirePermission(
+        MaQuyen.REQUEST_CREATE,
+        MaQuyen.REQUEST_APPROVE,
+        MaQuyen.WO_CREATE_DISPATCH,
+        MaQuyen.REPORT_MAINTENANCE_VIEW,
+        MaQuyen.REPORT_VIEW_ALL,
+        MaQuyen.KPI_MONITOR)]
     public async Task<IActionResult> DownloadAnh(string id)
     {
+        if (IsOperatorScopeOnly)
+        {
+            var ycRes = await svc.GetByIdAsync(id);
+            if (!ycRes.Success || ycRes.Data == null)
+                return NotFound(ApiResponse<object>.Fail("Không tìm thấy ảnh sự cố."));
+            if (ycRes.Data.NguoiBaoId != CurrentNhanVienId)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden,
+                    ApiResponse<object>.Fail("Bạn chỉ được phép xem ảnh sự cố của phiếu báo hỏng do chính mình lập."));
+            }
+        }
+
         var res = await svc.DownloadAnhSuCoAsync(id);
         return res.Found
             ? File(res.Bytes, res.ContentType, res.FileName)

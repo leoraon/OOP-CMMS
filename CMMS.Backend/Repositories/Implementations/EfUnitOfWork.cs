@@ -1,5 +1,7 @@
 using CMMS.Backend.Entities;
 using CMMS.Backend.Repositories.Interfaces;
+using CMMS.Shared.Domain.Exceptions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace CMMS.Backend.Repositories.Implementations;
@@ -21,7 +23,16 @@ public sealed class EfUnitOfWork(CmmsDbContext db) : IUnitOfWork
 
     public async Task CommitAsync(CancellationToken ct = default)
     {
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrencyConflictException(
+                "Dữ liệu vừa được cập nhật bởi phiên làm việc khác. Vui lòng tải lại trước khi lưu.");
+        }
+
         if (_transaction != null)
         {
             await _transaction.CommitAsync(ct);
@@ -40,8 +51,18 @@ public sealed class EfUnitOfWork(CmmsDbContext db) : IUnitOfWork
         }
     }
 
-    public Task<int> SaveChangesAsync(CancellationToken ct = default)
-        => db.SaveChangesAsync(ct);
+    public async Task<int> SaveChangesAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            return await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrencyConflictException(
+                "Dữ liệu vừa được cập nhật bởi phiên làm việc khác. Vui lòng tải lại trước khi lưu.");
+        }
+    }
 
     public async ValueTask DisposeAsync()
     {

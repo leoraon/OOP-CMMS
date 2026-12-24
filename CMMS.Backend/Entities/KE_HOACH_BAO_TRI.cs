@@ -87,7 +87,8 @@ public class KE_HOACH_BAO_TRI : CmmsDocumentBase
         int soNgaySinhLenhTruoc,
         int thoiGianDuKienPhut,
         DateOnly ngayDenHanTiepTheo,
-        string? moTa)
+        string? moTa,
+        DateOnly? ngayBatDauApDung = null)
     {
         TenKeHoach = tenKeHoach.Trim();
         MauChecklistId = mauChecklistId.Trim();
@@ -95,6 +96,8 @@ public class KE_HOACH_BAO_TRI : CmmsDocumentBase
         GiaTriChuKy = giaTriChuKy;
         SoNgaySinhLenhTruoc = soNgaySinhLenhTruoc;
         ThoiGianDuKienPhut = thoiGianDuKienPhut;
+        if (ngayBatDauApDung.HasValue)
+            NgayBatDauApDung = ngayBatDauApDung.Value;
         NgayDenHanTiepTheo = ngayDenHanTiepTheo;
         MoTa = string.IsNullOrWhiteSpace(moTa) ? null : moTa.Trim();
         ValidateBeforeSubmit();

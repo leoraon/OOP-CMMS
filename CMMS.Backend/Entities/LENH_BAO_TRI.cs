@@ -217,8 +217,8 @@ public class LENH_BAO_TRI : CmmsDocumentBase
 
     public void Complete(DateTime actualEnd, DateTime? overrideActualStart = null)
     {
-        if (TrangThaiLenh != CmmsConstants.TrangThaiLenh.DangThucHien)
-            throw new InvalidStateTransitionException("Chỉ được hoàn thành lệnh khi đang ở trạng thái Đang thực hiện.");
+        if (TrangThaiLenh is not (CmmsConstants.TrangThaiLenh.DangThucHien or CmmsConstants.TrangThaiLenh.TamDung))
+            throw new InvalidStateTransitionException("Chỉ được hoàn thành lệnh khi đang ở trạng thái Đang thực hiện hoặc Tạm dừng.");
 
         if (overrideActualStart.HasValue)
             ThoiDiemThucTeBatDau = overrideActualStart.Value;

@@ -46,8 +46,17 @@ builder.Services.AddCors(options =>
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownIPNetworks.Clear();
-    options.KnownProxies.Clear();
+    // Mặc định chỉ tin cậy Reverse Proxy / Cloudflare Tunnel chạy tại loopback (127.0.0.1 / ::1);
+    // có thể bổ sung proxy tin cậy qua NetworkSettings:TrustedProxies trong appsettings.json.
+    var trustedProxies = builder.Configuration.GetSection("NetworkSettings:TrustedProxies").Get<string[]>();
+    if (trustedProxies is { Length: > 0 })
+    {
+        foreach (var proxy in trustedProxies)
+        {
+            if (System.Net.IPAddress.TryParse(proxy?.Trim(), out var ip))
+                options.KnownProxies.Add(ip);
+        }
+    }
 });
 
 // 1. Cấu hình MySQL 8.0 qua MySql.EntityFrameworkCore (.NET 10)
@@ -225,7 +234,8 @@ if (builder.Configuration.GetValue<bool>("NetworkSettings:EnforceHttpsRedirectio
 // Chặn truy cập tĩnh trực tiếp vào biểu mẫu nội bộ & ảnh sự cố (chỉ cho phép tải qua API có JWT)
 app.Use(async (context, next) =>
 {
-    var p = context.Request.Path.Value ?? string.Empty;
+    var rawPath = context.Request.Path.Value ?? string.Empty;
+    var p = "/" + rawPath.TrimStart('/');
     if (p.StartsWith("/bieu-mau", StringComparison.OrdinalIgnoreCase)
         || p.StartsWith("/anh-su-co", StringComparison.OrdinalIgnoreCase)
         || p.StartsWith("/uploads/suco_anh", StringComparison.OrdinalIgnoreCase)

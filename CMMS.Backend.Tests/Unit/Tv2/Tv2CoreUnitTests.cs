@@ -1,3 +1,4 @@
+using System.Net;
 using System.Reflection;
 using System.Security;
 using CMMS.Backend.Domain.States.LenhBaoTri;
@@ -14,6 +15,7 @@ using CMMS.Shared.Domain.Abstractions;
 using CMMS.Shared.Domain.Exceptions;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.Enums;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -986,5 +988,127 @@ public sealed class Tv2CoreUnitTests
         var dash = await dashSvc.GetSummaryAsync();
         Assert.True(dash.Success);
         Assert.Equal(4, dash.Data!.SoBaoCaoChuaPhanLoai);
+    }
+
+    // 25. Regression B3: Chặn hủy lệnh DaHoanThanh khi đã có phiếu xuất dùng trừ tồn thật (DaXacNhanTruTon)
+    [Fact]
+    public async Task LenhBaoTriService_HuyLenh_BlocksCancellation_WhenConfirmedMaterialSlipExists()
+    {
+        var repo = new FakeLenhBaoTriRepository();
+        var wo = CreateSampleWorkOrder("WO-CANCEL-GUARD-01");
+        wo.ForceStateForAuditSeed(CmmsConstants.TrangThaiLenh.DaHoanThanh);
+        repo.WorkOrders[wo.LenhBaoTriId] = wo;
+
+        var uow = new FakeUnitOfWork();
+        var khoPort = new FakeKhoInventoryPort { HasConfirmedSlips = true };
+        var eventBus = new FakeDomainEventBus();
+        var svc = new LenhBaoTriService(
+            repo, uow, khoPort, new FakeEquipmentPort(), eventBus,
+            new WorkOrderStateRegistry(), new DocumentSubmissionValidator(), new FakeAuditWriter(),
+            new FixedTimeProvider(new DateTime(2026, 6, 1, 10, 0, 0)));
+
+        var res = await svc.HuyLenhAsync(wo.LenhBaoTriId, new HuyLenhReq { LyDoHuy = "Thử hủy sau khi đã trừ tồn kho" });
+
+        Assert.False(res.Success);
+        Assert.Contains("DaXacNhanTruTon", res.Message);
+        Assert.Equal(CmmsConstants.TrangThaiLenh.DaHoanThanh, wo.TrangThaiLenh);
+        Assert.Empty(eventBus.PublishedEvents);
+        Assert.Equal(0, uow.BeginCount);
+    }
+
+    // 26. Regression B9 + B11: Complete từ TamDung bảo toàn LyDoTamDung; KE_HOACH_BAO_TRI.UpdateSchedule cập nhật NgayBatDauApDung
+    [Fact]
+    public void DomainRegressions_CompleteFromPausedPreservesReason_AndPmUpdateScheduleUpdatesAnchorDate()
+    {
+        var start = new DateTime(2026, 6, 1, 8, 0, 0);
+        var wo = CreateSampleWorkOrder("WO-PAUSE-DONE-01");
+        wo.AssignTechnician("NV003", "NV002", start, start.AddHours(2), CmmsConstants.VaiTroTrongLenh.ThoChinh, start);
+        wo.StartOrResume(start);
+        wo.Pause("Chờ phụ tùng vòng bi");
+        wo.Complete(start.AddHours(3));
+
+        Assert.Equal(CmmsConstants.TrangThaiLenh.DaHoanThanh, wo.TrangThaiLenh);
+        Assert.Equal("Chờ phụ tùng vòng bi", wo.LyDoTamDung);
+
+        var plan = KE_HOACH_BAO_TRI.Create(
+            "KH-ANCHOR-01", "PM định kỳ", "TB-CNC-01", "CK-CNC-01",
+            CmmsConstants.DonViChuKy.Thang, 1, 3, 60,
+            new DateOnly(2026, 1, 15), new DateOnly(2026, 2, 15), null);
+        plan.UpdateSchedule(
+            "PM định kỳ mới", "CK-CNC-01", CmmsConstants.DonViChuKy.Thang, 1, 3, 60,
+            new DateOnly(2026, 3, 31), "Đổi ngày neo cuối tháng", new DateOnly(2026, 1, 31));
+
+        Assert.Equal(new DateOnly(2026, 1, 31), plan.NgayBatDauApDung);
+        Assert.Equal(new DateOnly(2026, 3, 31), plan.NgayDenHanTiepTheo);
+    }
+
+    // 27. Regression B10 + Export filename: Chặn giới hạn NhomThietBiId lên LOI-CHUA-PHAN-LOAI và tên tệp xuất không bị '..xlsx'/'..pdf'
+    [Fact]
+    public async Task KnowledgeBaseAndBaoCao_BlockFallbackGroupRestriction_AndProduceSingleDotExportFilenames()
+    {
+        var now = new DateTime(2026, 12, 24, 9, 0, 0);
+        var kbRepo = new FakeKnowledgeBaseRepository();
+        kbRepo.FaultCodes[CmmsConstants.MaLoiHeThong.ChuaPhanLoai] = DANH_MUC_MA_LOI.CreateApproved(
+            CmmsConstants.MaLoiHeThong.ChuaPhanLoai, "Sự cố chưa phân loại", "Dùng tạm",
+            null, CmmsConstants.PhanHeKyThuat.Chung, CmmsConstants.NguonGocMaLoi.ThucTeXuong,
+            null, null, null, "NV002", now);
+
+        var realExporters = new IReportExporter[] { new ExcelReportExporter(), new PdfReportExporter() };
+        var kbSvc = new KnowledgeBaseService(
+            kbRepo, new FakeUnitOfWork(), new WeightedNaturalSearchStrategy(), new DocumentSubmissionValidator(),
+            new FakeDomainEventBus(), new FakeAuditWriter(), realExporters, new FixedTimeProvider(now));
+
+        var restrictRes = await kbSvc.ReviewFaultCodeAsync(
+            CmmsConstants.MaLoiHeThong.ChuaPhanLoai,
+            new FaultCodeApproveReq { PheDuyet = true, NhomThietBiId = "NHOM-TIEN-CNC" },
+            "NV002", 3);
+        Assert.False(restrictRes.Success);
+        Assert.Null(kbRepo.FaultCodes[CmmsConstants.MaLoiHeThong.ChuaPhanLoai].NhomThietBiId);
+
+        var kbXlsx = await kbSvc.ExportKnowledgeReportAsync("excel", null, null, null);
+        Assert.True(kbXlsx.Success);
+        Assert.EndsWith(".xlsx", kbXlsx.FileName);
+        Assert.DoesNotContain("..", kbXlsx.FileName);
+
+        var bcSvc = new BaoCaoService(realExporters, new FakeDashboardQueryRepository(), new FixedTimeProvider(now));
+        var bc1Pdf = await bcSvc.ExportAsync("BC1", "pdf", new ReportFilterReq
+        {
+            TuNgay = new DateTime(2026, 12, 1),
+            DenNgay = new DateTime(2026, 12, 31)
+        });
+        Assert.True(bc1Pdf.Ok);
+        Assert.EndsWith(".pdf", bc1Pdf.FileName);
+        Assert.DoesNotContain("..", bc1Pdf.FileName);
+    }
+
+    // 28. Regression S4: ClientNetworkHelper không cho phép client Internet/LAN giả mạo header CF-Connecting-IP/X-Forwarded-For
+    [Fact]
+    public void ClientNetworkHelper_IgnoresSpoofedProxyHeaders_FromNonLoopbackRemoteIp()
+    {
+        var internetCtx = new DefaultHttpContext();
+        internetCtx.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.50");
+        internetCtx.Request.Headers["CF-Connecting-IP"] = "127.0.0.1";
+        internetCtx.Request.Headers["X-Forwarded-For"] = "192.168.1.10";
+
+        var (ip1, src1) = ClientNetworkHelper.Resolve(internetCtx);
+        Assert.Equal("203.0.113.50", ip1);
+        Assert.Equal(CmmsConstants.NguonTruyCap.Internet, src1);
+
+        var lanCtx = new DefaultHttpContext();
+        lanCtx.Connection.RemoteIpAddress = IPAddress.Parse("192.168.1.50");
+        lanCtx.Request.Headers["X-Forwarded-For"] = "203.113.152.10";
+
+        var (ip2, src2) = ClientNetworkHelper.Resolve(lanCtx);
+        Assert.Equal("192.168.1.50", ip2);
+        Assert.Equal(CmmsConstants.NguonTruyCap.Lan, src2);
+
+        // Kết nối từ loopback (cloudflared tunnel cục bộ) vẫn giải mã CF-Connecting-IP hợp lệ
+        var tunnelCtx = new DefaultHttpContext();
+        tunnelCtx.Connection.RemoteIpAddress = IPAddress.Loopback;
+        tunnelCtx.Request.Headers["CF-Connecting-IP"] = "198.51.100.77";
+
+        var (ip3, src3) = ClientNetworkHelper.Resolve(tunnelCtx);
+        Assert.Equal("198.51.100.77", ip3);
+        Assert.Equal(CmmsConstants.NguonTruyCap.Internet, src3);
     }
 }

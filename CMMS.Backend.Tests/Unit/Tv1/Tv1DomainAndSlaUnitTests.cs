@@ -523,4 +523,84 @@ public sealed class Tv1DomainAndSlaUnitTests
         Assert.Equal(2, p1After.SoLuongDangDuTru);
         Assert.Equal(CmmsConstants.TrangThaiPhieuXuat.DaKhaiBaoThucDung, db.PHIEU_DU_TRU_XUAT_DUNG.Find(slip.PhieuXuatId)!.TrangThaiPhieu);
     }
+
+    // 13. Regression B5 & S1: Sắp xếp hàng đợi quá hạn SLA + ưu tiên tăng dần ở Tier 0, và chặn chiếm dụng/xóa tệp ngoài /uploads/suco_anh/
+    [Fact]
+    public async Task YeuCauService_SortsOverdueAndPriorityFirst_AndBlocksCrossFolderOrHijackedAttachments()
+    {
+        var tempRoot = Path.Combine(Path.GetTempPath(), $"cmms-sec-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Path.Combine(tempRoot, "uploads", "thietbi_pdf"));
+        Directory.CreateDirectory(Path.Combine(tempRoot, "uploads", "suco_anh"));
+        var protectedPdf = Path.Combine(tempRoot, "uploads", "thietbi_pdf", "manual.pdf");
+        var victimPhoto = Path.Combine(tempRoot, "uploads", "suco_anh", "SC_victim.jpg");
+        await File.WriteAllBytesAsync(protectedPdf, [0x25, 0x50, 0x44, 0x46]);
+        await File.WriteAllBytesAsync(victimPhoto, [0xFF, 0xD8, 0xFF]);
+
+        try
+        {
+            using var handle = new TestDbContextHandle();
+            var now = new DateTime(2026, 6, 1, 12, 0, 0);
+            var env = new TempWebHostEnvironment(tempRoot);
+            var svc = new YeuCauService(handle.Db, new FileStorageHelper(env), new FixedTimeProvider(now));
+
+            // S1a: Chặn trỏ sang thư mục ngoài suco_anh (như /uploads/thietbi_pdf/manual.pdf)
+            var badPathRes = await svc.TaoYeuCauAsync(new TaoSuaYeuCauReq
+            {
+                ThietBiId = "TB-CNC-01",
+                MoTaTrieuChung = "Thử trỏ sang PDF thiết bị",
+                DuongDanAnhSuCo = "/uploads/thietbi_pdf/manual.pdf",
+                MucUuTienDeXuatId = 3
+            }, "NV013");
+            Assert.False(badPathRes.Success);
+            Assert.True(File.Exists(protectedPdf));
+
+            // S1b: Tạo yêu cầu hợp lệ với ảnh /uploads/suco_anh/SC_victim.jpg -> chặn người khác gắn cùng ảnh để xóa trộm
+            var ownerRes = await svc.TaoYeuCauAsync(new TaoSuaYeuCauReq
+            {
+                ThietBiId = "TB-CNC-01",
+                MoTaTrieuChung = "Ảnh sự cố hợp lệ của chủ sở hữu",
+                DuongDanAnhSuCo = "/uploads/suco_anh/SC_victim.jpg",
+                MucUuTienDeXuatId = 3
+            }, "NV013");
+            Assert.True(ownerRes.Success, ownerRes.Message);
+
+            var hijackRes = await svc.TaoYeuCauAsync(new TaoSuaYeuCauReq
+            {
+                ThietBiId = "TB-CNC-01",
+                MoTaTrieuChung = "Thử chiếm dụng đường dẫn ảnh người khác",
+                DuongDanAnhSuCo = "/uploads/suco_anh/SC_victim.jpg",
+                MucUuTienDeXuatId = 3
+            }, "NV002");
+            Assert.False(hijackRes.Success);
+            Assert.True(File.Exists(victimPhoto));
+
+            // B5: Kiểm tra hàng đợi Trưởng BP ưu tiên: (1) Quá hạn SLA trước, (2) ThuTuUuTien nhỏ hơn (Khẩn cấp=1 trước Thấp=4)
+            handle.Db.YEU_CAU_BAO_TRI.AddRange(
+                YEU_CAU_BAO_TRI.Create("YC-SORT-LOW", "TB-CNC-01", "NV013", now.AddMinutes(-10), "Mức thấp mới gửi", null, false, 4, now.AddHours(10)),
+                YEU_CAU_BAO_TRI.Create("YC-SORT-HIGH", "TB-CNC-01", "NV013", now.AddMinutes(-20), "Mức khẩn cấp còn hạn", null, false, 1, now.AddMinutes(10)),
+                YEU_CAU_BAO_TRI.Create("YC-SORT-OVERDUE", "TB-CNC-01", "NV013", now.AddHours(-5), "Mức trung bình đã quá hạn SLA", null, false, 3, now.AddMinutes(-30)));
+            await handle.Db.SaveChangesAsync();
+
+            var queue = await svc.GetDanhSachAsync(null, null, false);
+            Assert.True(queue.Success);
+            var ids = queue.Data!.Select(x => x.YeuCauId).ToList();
+            Assert.True(ids.IndexOf("YC-SORT-OVERDUE") < ids.IndexOf("YC-SORT-HIGH"), "Phiếu quá hạn SLA phải đứng đầu hàng đợi.");
+            Assert.True(ids.IndexOf("YC-SORT-HIGH") < ids.IndexOf("YC-SORT-LOW"), "Phiếu ưu tiên cao hơn phải đứng trước mức thấp.");
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+                Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    private sealed class TempWebHostEnvironment(string webRootPath) : IWebHostEnvironment
+    {
+        public string ApplicationName { get; set; } = "CMMS.Tests";
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
+        public string WebRootPath { get; set; } = webRootPath;
+        public string EnvironmentName { get; set; } = "Development";
+        public string ContentRootPath { get; set; } = webRootPath;
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+    }
 }
