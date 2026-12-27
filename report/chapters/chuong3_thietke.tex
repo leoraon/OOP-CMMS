@@ -6,9 +6,11 @@
 
 \section{Thiết kế kiến trúc hệ thống}\label{sec:kientruc}
 
-Giải pháp \texttt{CMMS.slnx} được tổ chức thành 4 dự án tách biệt theo nguyên tắc phụ thuộc một chiều: \texttt{CMMS.Shared} (hợp đồng miền cơ sở, ngoại lệ miền, chính sách SLA, DTO và hằng số), \texttt{CMMS.Backend} (Web API ASP.NET Core 10, dịch vụ ứng dụng, thực thể miền và kho dữ liệu EF Core), \texttt{CMMS.Frontend} (React 19 + TypeScript + Ant Design SPA biên dịch ra \texttt{wwwroot/assets/}) và \texttt{CMMS.Backend.Tests} (bộ kiểm thử hai tầng). Về mặt logic, kiến trúc gồm 5 tầng tách biệt minh họa tại Hình~\ref{fig:arch-layers}.
+Thiết kế kiến trúc của hệ thống CMMS xuất phát từ ba yêu cầu chính. Thứ nhất, các quy tắc nghiệp vụ bảo trì (vòng đời lệnh bảo trì, thời hạn phản hồi SLA, dự trù và xuất vật tư) phải tách khỏi giao diện người dùng và khỏi cách lưu trữ dữ liệu. Thứ hai, hai phân hệ nghiệp vụ là \textbf{Tài sản, Sự cố \& Kho} và \textbf{Bảo trì, Tri thức \& Báo cáo} phải phát triển song song được mà không phụ thuộc vào mã nguồn của nhau. Thứ ba, phần nghiệp vụ phải kiểm thử được tự động mà không cần cơ sở dữ liệu thật.
 
-\begin{figure}[H]
+\noindent\textbf{Lý do lựa chọn kiến trúc:} Mô hình 3 tầng truyền thống (Trình diễn -- Nghiệp vụ -- Dữ liệu) chưa đáp ứng được các yêu cầu trên vì hai lý do. Một là tầng Nghiệp vụ gộp chung hai loại trách nhiệm khác nhau: \textit{điều phối một ca sử dụng} (kiểm tra quyền, gọi kho dữ liệu, mở giao dịch) và \textit{quy tắc nghiệp vụ} (ví dụ: lệnh đã đóng thì không được sửa). Hai là tầng Nghiệp vụ gọi thẳng xuống tầng Dữ liệu, nên muốn kiểm thử nghiệp vụ thì phải có cơ sở dữ liệu. Vì vậy, nhóm tách tầng Nghiệp vụ thành \textbf{tầng Dịch vụ ứng dụng} (điều phối) và \textbf{tầng Lõi miền} (quy tắc), đồng thời áp dụng \textbf{nguyên lý Đảo ngược phụ thuộc} (\textit{Dependency Inversion Principle} -- DIP): tầng Dịch vụ chỉ khai báo các giao diện truy cập dữ liệu, còn tầng Truy cập dữ liệu là bên cài đặt các giao diện đó. Kết quả là kiến trúc 5 tầng tại Hình~\ref{fig:arch-layers}, trong đó hai phân hệ trao đổi với nhau qua \textit{cổng liên phân hệ} (\textit{Cross-Module Ports}) và \textit{bus sự kiện miền} (\textit{Domain Event Bus}) thay vì gọi trực tiếp lẫn nhau.
+
+\begin{figure}[!htbp]
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
@@ -21,53 +23,88 @@ Giải pháp \texttt{CMMS.slnx} được tổ chức thành 4 dự án tách bi�
 ]
 % Layer 1: Presentation (y = 0)
 \draw[layer] (-8.0, 0.95) rectangle (8.0, -1.05);
-\node[banner] at (0, 0.62) {Tầng 1 -- Trình diễn (\texttt{CMMS.Frontend} $\rightarrow$ \texttt{wwwroot/assets/})};
-\node[box, text width=4.3cm] (ui1) at (-5.3, -0.32) {\textbf{Public Portal (3.3)}\\ \texttt{PublicPortalView.tsx} (Ẩn danh)};
-\node[box, text width=5.2cm] (ui2) at (0,    -0.32) {\textbf{1 Main Shell -- 12 Views}\\ \texttt{InternalLayout.tsx} + Master--Detail};
-\node[box, text width=4.3cm] (ui3) at (5.3,  -0.32) {\textbf{HTTP Client \& State}\\ Axios + JWT Bearer + \texttt{authStore}};
+\node[banner] at (0, 0.62) {Tầng 1 -- Trình diễn (Web SPA -- React \& TypeScript)};
+\node[box, text width=4.4cm] (ui1) at (-5.3, -0.32) {\textbf{Cổng công khai (Public Portal)}\\ Tra cứu thông tin thiết bị\\ không cần đăng nhập};
+\node[box, text width=5.0cm] (ui2) at (0,    -0.32) {\textbf{Không gian làm việc nội bộ}\\ Khung điều hướng chung \& mô hình Master--Detail};
+\node[box, text width=4.4cm] (ui3) at (5.3,  -0.32) {\textbf{Giao tiếp HTTP \& Trạng thái}\\ REST Client, xác thực JWT Bearer \& State Store};
 
 % Layer 2: HTTP Boundary (y = -2.65)
-\draw[layer] (-8.0, -1.65) rectangle (8.0, -3.65);
-\node[banner] at (0, -1.98) {Tầng 2 -- Biên HTTP (17 Concrete Controllers kế thừa \texttt{ApiControllerBase})};
-\node[box, text width=4.4cm] (api1) at (-5.3, -2.92) {\textbf{Controllers TV1}\\ \texttt{ThietBi}, \texttt{YeuCau}, \texttt{Kho}, \texttt{Public}};
-\node[box, text width=5.0cm] (api2) at (0,    -2.92) {\textbf{Security \& Middleware Pipeline}\\ \texttt{ExceptionHandling}, \texttt{AutoAudit}, \texttt{RBAC (22)}};
-\node[box, text width=4.4cm] (api3) at (5.3,  -2.92) {\textbf{Controllers TV2}\\ \texttt{Auth}, \texttt{Lenh}, \texttt{KeHoach}, \texttt{KB}, \texttt{BaoCao}};
+\draw[layer] (-8.0, -1.65) rectangle (8.0, -3.75);
+\node[banner] at (0, -1.98) {Tầng 2 -- Biên HTTP (RESTful Web API -- ASP.NET Core)};
+\node[box, text width=4.5cm] (api1) at (-5.3, -2.98) {\textbf{Tài sản, Sự cố \& Kho}\\ Thiết bị, Yêu cầu bảo trì,\\ Kho vật tư, Cổng công khai};
+\node[box, text width=4.8cm] (api2) at (0,    -2.98) {\textbf{An ninh \& Middleware dùng chung}\\ Xác thực JWT, Phân quyền RBAC,\\ Nhật ký kiểm toán, Xử lý ngoại lệ};
+\node[box, text width=4.5cm] (api3) at (5.3,  -2.98) {\textbf{Bảo trì, Tri thức \& Báo cáo}\\ Lệnh bảo trì, Kế hoạch PM, Tri thức,\\ Báo cáo, Quản trị người dùng};
 
-% Layer 3: Application / Services (y = -5.35)
-\draw[layer] (-8.0, -4.25) rectangle (8.0, -6.35);
-\node[banner] at (0, -4.58) {Tầng 3 -- Dịch vụ Ứng dụng (15 Services -- 0/16 tệp dùng EF Core trực tiếp)};
-\node[box, text width=4.2cm] (bll1) at (-5.4, -5.58) {\textbf{Services TV1}\\ \texttt{ThietBi}, \texttt{YeuCau}, \texttt{Kho}, \texttt{BaoCao.PartB}};
-\node[box, text width=5.1cm, fill=teal!5, draw=teal!65!black] (bll2) at (0, -5.58) {\textbf{Cross-Module Ports \& Event Bus}\\ \texttt{IKhoInventoryPort}, \texttt{IEquipmentPort},\\ \texttt{IKnowledgeBaseQueryPort}, \texttt{IDomainEventBus}};
-\node[box, text width=4.2cm] (bll3) at (5.4,  -5.58) {\textbf{Services TV2}\\ \texttt{Auth}, \texttt{KeHoach}, \texttt{Lenh}, \texttt{KB}, \texttt{BaoCao.PartA}};
+% Layer 3: Application / Services (y = -5.45)
+\draw[layer] (-8.0, -4.35) rectangle (8.0, -6.45);
+\node[banner] at (0, -4.68) {Tầng 3 -- Dịch vụ Ứng dụng (Application Services -- Độc lập hạ tầng CSDL)};
+\node[box, text width=4.3cm] (bll1) at (-5.35, -5.68) {\textbf{Tài sản, Sự cố \& Kho}\\ Điều phối thiết bị, duyệt yêu cầu,\\ cấp phát \& tồn kho};
+\node[box, text width=5.0cm, fill=teal!5, draw=teal!65!black] (bll2) at (0, -5.68) {\textbf{Cross-Module Ports \& Event Bus}\\ Cổng tồn kho, Cổng thiết bị, Cổng tri thức\\ \& cơ chế phát/nhận sự kiện miền};
+\node[box, text width=4.3cm] (bll3) at (5.35,  -5.68) {\textbf{Bảo trì, Tri thức \& Báo cáo}\\ Điều phối lệnh bảo trì, lập lịch PM,\\ quản trị tri thức \& thống kê};
 
-% Layer 4: Domain Core (y = -8.05)
-\draw[layer, fill=orange!4, draw=orange!65!black] (-8.0, -6.95) rectangle (8.0, -9.15);
-\node[banner, fill=orange!14, draw=orange!50, text=orange!55!black] at (0, -7.28) {Tầng 4 -- Lõi Miền (\texttt{CMMS.Shared} + \texttt{Domain/States} + 22/27 Rich Domain Entities)};
-\node[box, text width=15.1cm, minimum height=1.22cm] (dom) at (0, -8.32) {\textbf{6 lớp con \texttt{CmmsDocumentBase} (3 TV1 + 3 TV2)} $\cdot$ \texttt{DocumentSubmissionValidator} $\cdot$ \texttt{CmmsDomainException} (6 lớp con)\\ \textbf{5 ứng dụng GoF:} \texttt{ILenhBaoTriState} (8 States), \texttt{IIncidentSlaPolicy} (TV1), \texttt{ISearchScoringStrategy}, \texttt{IReportExporter} + \texttt{AuditLoggingExporterDecorator}, \texttt{IDomainEventBus}};
+% Layer 4: Domain Core (y = -8.25)
+\draw[layer, fill=orange!4, draw=orange!65!black] (-8.0, -7.05) rectangle (8.0, -9.25);
+\node[banner, fill=orange!14, draw=orange!50, text=orange!55!black] at (0, -7.38) {Tầng 4 -- Lõi miền (Domain Core -- Quy tắc nghiệp vụ, không phụ thuộc tầng nào)};
+\node[box, text width=15.1cm, minimum height=1.22cm] (dom) at (0, -8.42) {\textbf{Rich Domain Entities} $\cdot$ \textbf{Phân cấp chứng từ \& Ngoại lệ miền} $\cdot$ \textbf{Bộ kiểm định quy tắc nghiệp vụ}\\ \textbf{4 mẫu thiết kế GoF cốt lõi:} \textit{State} (vòng đời lệnh bảo trì), \textit{Strategy} (chính sách SLA \& chấm điểm tìm kiếm),\\ \textit{Decorator} (ghi nhật ký xuất báo cáo), \textit{Observer/Event} (lan truyền sự kiện miền)};
 
-% Layer 5: Data Access (y = -10.95)
-\draw[layer] (-8.0, -9.75) rectangle (8.0, -12.15);
-\node[banner] at (0, -10.08) {Tầng 5 -- Truy cập Dữ liệu (DAL -- 100\% Parameterized EF Core + MySQL 8.0 InnoDB)};
-\node[box, text width=4.4cm, minimum height=1.28cm] (dal1) at (-5.3, -11.28) {\textbf{5 Repositories TV1}\\ \texttt{EfThietBi}, \texttt{EfYeuCau}, \texttt{EfKho},\\ \texttt{EfDanhMuc}, \texttt{EfTv1ReportQuery}};
-\node[box, text width=5.0cm, minimum height=1.28cm] (dal2) at (0,    -11.28) {\textbf{Unit of Work \& Adapters}\\ \texttt{EfUnitOfWork} (ACID + \texttt{RowVersion} 409),\\ \texttt{EfCrossModulePorts}, \texttt{CmmsDbContext} (27 bảng)};
-\node[box, text width=4.4cm, minimum height=1.28cm] (dal3) at (5.3,  -11.28) {\textbf{10 Repositories TV2}\\ \texttt{EfLenhBaoTri}, \texttt{EfKeHoach}, \texttt{EfKnowledgeBase},\\ \texttt{EfDashboardQuery}, \texttt{EfSystem*}};
+% Layer 5: Data Access (y = -11.15)
+\draw[layer] (-8.0, -9.85) rectangle (8.0, -12.15);
+\node[banner] at (0, -10.18) {Tầng 5 -- Truy cập Dữ liệu (DAL -- ORM EF Core \& MySQL InnoDB)};
+\node[box, text width=4.5cm, minimum height=1.24cm] (dal1) at (-5.3, -11.30) {\textbf{Repositories -- Tài sản \& Kho}\\ Truy vấn \& lưu trữ thiết bị,\\ yêu cầu, kho vật tư, danh mục};
+\node[box, text width=4.8cm, minimum height=1.24cm] (dal2) at (0,    -11.30) {\textbf{Unit of Work \& Adapters}\\ Giao dịch ACID \& khóa lạc quan,\\ cài đặt Cross-Module Ports \& DbContext};
+\node[box, text width=4.5cm, minimum height=1.24cm] (dal3) at (5.3,  -11.30) {\textbf{Repositories -- Bảo trì \& Báo cáo}\\ Truy vấn \& lưu trữ lệnh bảo trì,\\ kế hoạch PM, tri thức \& hệ thống};
 
-% Clean vertical arrows strictly in empty corridors (no text collision)
+% Clean vertical arrows strictly in empty corridors (Layer 5 implements Layer 4/3 interfaces per DIP!)
 \draw[arr] (0, -1.05) -- (0, -1.65);
-\draw[arr] (0, -3.65) -- (0, -4.25);
-\draw[arr] (0, -6.35) -- (0, -6.95);
-\draw[arr] (0, -9.15) -- (0, -9.75);
+\draw[arr] (0, -3.75) -- (0, -4.35);
+\draw[arr] (0, -6.45) -- (0, -7.05);
+\draw[arr, dashed, draw=teal!70!black] (0, -9.85) -- node[right, font=\tiny\bfseries, text=teal!70!black]{«implements» hợp đồng Repository/Port của Tầng 3 (DIP)} (0, -9.25);
 
 % Bidirectional cross-module arrows inside Layer 3
 \draw[biarr] (bll1.east) -- (bll2.west);
 \draw[biarr] (bll3.west) -- (bll2.east);
 \end{tikzpicture}%
 }
-\caption[Kiến trúc 5 tầng và ranh giới phân hệ TV1 -- TV2 -- Shared]{Kiến trúc 5 tầng và ranh giới phân hệ TV1 -- TV2 -- Shared trên giải pháp \texttt{CMMS.slnx}}
+\caption[Kiến trúc 5 tầng và ranh giới phân hệ nghiệp vụ của hệ thống CMMS]{Thiết kế kiến trúc 5 tầng và ranh giới hai phân hệ nghiệp vụ chính của hệ thống CMMS}
 \label{fig:arch-layers}
 \end{figure}
 
-Kiến trúc phân tầng trên đã được kiểm chứng tự động bằng bài kiểm thử phản chiếu (\textit{Gate 4.3 Reflection Test} trong \texttt{Tv2CoreUnitTests}): \textbf{0/16 tệp} trong \texttt{Services/Implementations/} khai báo \texttt{using Microsoft.EntityFrameworkCore;}, và \textbf{0/15 lớp Service} (cả TV1 lẫn TV2) nhận \texttt{CmmsDbContext} ở hàm khởi tạo DI công khai. Toàn bộ 5 Repository TV1 (\texttt{IThietBiRepository}, \texttt{IYeuCauRepository}, \texttt{IKhoRepository}, \texttt{IDanhMucRepository}, \texttt{ITv1ReportQueryRepository}) cùng 10 Repository TV2 đã được đăng ký sạch tại Composition Root (\texttt{Program.cs} và \texttt{Tv2ServiceCollectionExtensions.cs}), hoàn toàn không có phụ thuộc vòng giữa TV1 và TV2.
+Trách nhiệm của từng tầng và vị trí của tầng đó trong mã nguồn được tóm tắt tại Bảng~\ref{tab:arch-layers}. Mỗi tầng chỉ gọi xuống tầng ngay bên dưới; riêng tầng Truy cập dữ liệu phụ thuộc \textit{ngược lên} các giao diện do tầng Dịch vụ khai báo.
+
+\begin{table}[!htbp]
+\centering
+\caption{Trách nhiệm của từng tầng và ánh xạ sang dự án mã nguồn}\label{tab:arch-layers}
+{\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|L{2.9cm}|Y|L{3.4cm}|}
+\hline
+\rowcolor{cklhead}
+\textbf{Tầng} & \textbf{Trách nhiệm chính} & \textbf{Dự án} \\
+\hline
+1. Trình diễn & Hiển thị giao diện, thu thập thao tác người dùng, gửi yêu cầu HTTP kèm mã xác thực. Không chứa quy tắc nghiệp vụ. & \texttt{CMMS.Frontend} \\
+\hline
+2. Biên HTTP & Nhận yêu cầu, xác thực và phân quyền, ghi nhật ký kiểm toán, chuyển lỗi miền thành phản hồi HTTP thống nhất. & \texttt{CMMS.Backend} \\
+\hline
+3. Dịch vụ ứng dụng & Điều phối từng ca sử dụng: nạp dữ liệu qua giao diện Repository, gọi phương thức của thực thể miền, mở và xác nhận giao dịch. Khai báo các giao diện Repository, Unit of Work và cổng liên phân hệ. & \texttt{CMMS.Backend} \\
+\hline
+4. Lõi miền & Chứa thực thể miền và quy tắc nghiệp vụ (chuyển trạng thái, bất biến dữ liệu, chính sách SLA). Không biết đến HTTP hay cơ sở dữ liệu. & \texttt{CMMS.Backend} (thực thể, trạng thái) và \texttt{CMMS.Shared} (lớp trừu tượng, ngoại lệ, chính sách) \\
+\hline
+5. Truy cập dữ liệu & Cài đặt các giao diện của tầng 3 bằng EF Core; quản lý giao dịch và kiểm soát ghi đè đồng thời. & \texttt{CMMS.Backend} \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+Ở mức dự án, hệ thống gồm 4 dự án. \texttt{CMMS.Shared} chứa các thành phần dùng chung (lớp trừu tượng và ngoại lệ miền, chính sách SLA, DTO, hằng số) và không phụ thuộc dự án nào. \texttt{CMMS.Backend} tham chiếu \texttt{CMMS.Shared}. \texttt{CMMS.Backend.Tests} tham chiếu cả hai dự án trên và không thuộc hệ thống khi vận hành. \texttt{CMMS.Frontend} là dự án độc lập: nó chỉ giao tiếp với Backend qua REST API và sau khi biên dịch được Backend phục vụ dưới dạng tệp tĩnh.
+
+\noindent\textbf{Nguyên tắc ràng buộc thiết kế.} Để giữ đúng ranh giới kiến trúc trong quá trình cài đặt, thiết kế đặt ra ba ràng buộc:
+\begin{enumerate}[label=(\roman*), nosep, leftmargin=*]
+    \item Tầng Dịch vụ không tham chiếu thư viện ORM hay ngữ cảnh cơ sở dữ liệu; mọi thao tác dữ liệu đi qua giao diện Repository và Unit of Work.
+    \item Các phụ thuộc được lắp ghép tại một điểm duy nhất khi khởi động ứng dụng (\textit{Composition Root}) bằng cơ chế tiêm phụ thuộc (\textit{Dependency Injection}).
+    \item Hai phân hệ không tham chiếu lớp của nhau; chúng chỉ trao đổi qua cổng liên phân hệ và bus sự kiện miền, nhờ đó tránh được phụ thuộc vòng.
+\end{enumerate}
+
+\noindent\textbf{Đánh đổi kiến trúc.} Kiến trúc này có ba nhược điểm. Thứ nhất, số lượng lớp tăng lên: mỗi kho dữ liệu cần một giao diện và một lớp cài đặt, dữ liệu phải ánh xạ qua lại giữa thực thể và DTO. Thứ hai, cấu hình tiêm phụ thuộc tập trung nên chỉ cần quên đăng ký một giao diện là ứng dụng lỗi khi chạy. Thứ ba, với các chức năng CRUD đơn giản (danh mục, biểu mẫu), việc đi qua đủ 5 tầng phức tạp hơn mức cần thiết. Nhóm giảm nhẹ các nhược điểm này bằng cách gom việc đăng ký phụ thuộc theo từng phân hệ, viết kiểm thử tự động xác nhận ranh giới tầng, và cho phép thực thể danh mục đơn giản giữ cấu trúc dữ liệu thuần thay vì mô hình miền đầy đủ.
 
 \section{Thiết kế lớp theo hướng đối tượng}\label{sec:uml}
 
@@ -75,22 +112,22 @@ Quá trình thiết kế lớp bám sát quy trình 10 bước hướng đối t
 
 \subsection{Danh sách lớp, thuộc tính và phương thức}
 
-Toàn hệ thống gồm \textbf{27 thực thể ánh xạ 27 bảng CSDL}, trong đó \textbf{22/27 thực thể} (15 TV2 + 7 TV1) được xây dựng theo chuẩn \textit{Rich Domain} (hàm khởi tạo ẩn \texttt{private}, setter \texttt{private set}, phương thức khởi tạo tĩnh \texttt{Create*()} và phương thức miền bảo vệ bất biến; chỉ 5 bảng danh mục/dòng chi tiết đơn giản bên TV1 giữ setter công khai). Bảng~\ref{tab:class-catalog} tổng hợp các lớp miền và hợp đồng trọng tâm nhất của cả hai thành viên.
+Toàn hệ thống gồm \textbf{27 thực thể ánh xạ 27 bảng CSDL}, trong đó \textbf{22/27 thực thể} (15 TV2 + 7 TV1) được xây dựng theo chuẩn \textit{Rich Domain} (hàm khởi tạo ẩn \texttt{private}/\texttt{protected}, đóng gói setter \texttt{private}/\texttt{internal set}, phương thức khởi tạo tĩnh \texttt{Create*()} và phương thức miền bảo vệ bất biến; chỉ 5 bảng danh mục/dòng chi tiết đơn giản giữ setter công khai). Bảng~\ref{tab:class-catalog} tổng hợp các lớp miền trọng tâm của hệ thống (các giao diện hành vi và mẫu GoF được trình bày riêng tại Hình~\ref{fig:uml-patterns}).
 
 \begin{singlespace}
 {\footnotesize
 \setlength{\tabcolsep}{3.5pt}
 \begin{longtable}{|L{3.5cm}|C{1.4cm}|L{4.2cm}|L{5.3cm}|}
-\caption[Danh sách các lớp miền và hợp đồng trọng tâm]{Danh sách các lớp miền, thuộc tính và phương thức cốt lõi của TV1 và TV2} \label{tab:class-catalog} \\
+\caption[Danh sách các lớp miền trọng tâm]{Danh sách các lớp miền, thuộc tính và phương thức cốt lõi của hệ thống} \label{tab:class-catalog} \\
 \hline
 \rowcolor{cklhead}
-\textbf{Lớp / Giao diện} & \textbf{Loại / TV} & \textbf{Thuộc tính chính (\texttt{-}/\texttt{+})} & \textbf{Phương thức cốt lõi (\texttt{+} / \underline{static})} \\
+\textbf{Lớp miền} & \textbf{Loại / TV} & \textbf{Thuộc tính chính (\texttt{+}/\texttt{-})} & \textbf{Phương thức cốt lõi (\texttt{+} / \underline{static})} \\
 \hline
 \endfirsthead
 \multicolumn{4}{c}{\small\itshape (Tiếp theo danh sách lớp miền trọng tâm)} \\
 \hline
 \rowcolor{cklhead}
-\textbf{Lớp / Giao diện} & \textbf{Loại / TV} & \textbf{Thuộc tính chính (\texttt{-}/\texttt{+})} & \textbf{Phương thức cốt lõi (\texttt{+} / \underline{static})} \\
+\textbf{Lớp miền} & \textbf{Loại / TV} & \textbf{Thuộc tính chính (\texttt{+}/\texttt{-})} & \textbf{Phương thức cốt lõi (\texttt{+} / \underline{static})} \\
 \hline
 \endhead
 \hline
@@ -101,29 +138,29 @@ Toàn hệ thống gồm \textbf{27 thực thể ánh xạ 27 bảng CSDL}, tron
 
 \textit{\texttt{CmmsDocumentBase}} & Abstract Chung & \texttt{+DocumentCode}, \texttt{+Status}, \texttt{+CreatedAt} & \textit{\texttt{+ValidateBeforeSubmit()}}, \texttt{+GetAuditLabel()} \\
 \hline
-\texttt{LENH\_BAO\_TRI} & Entity TV2 & \texttt{-TrangThaiLenh}, \texttt{-\_phanCongKtvs}, \texttt{-\_ketQuas}, \texttt{-RowVersion} & \underline{\texttt{+CreateIncident()}}, \underline{\texttt{+CreatePreventive()}}, \texttt{+AssignTechnician()}, \texttt{+StartOrResume()}, \texttt{+Pause()}, \texttt{+Complete()}, \texttt{+AcceptHandover()}, \texttt{+Close()}, \texttt{+Cancel()} \\
+\texttt{LENH\_BAO\_TRI} & Entity TV2 & \texttt{+TrangThaiLenh}, \texttt{-\_phanCongKtvs}, \texttt{-\_ketQuaChecklists}, \texttt{+RowVersion} & \underline{\texttt{+CreateIncident()}}, \underline{\texttt{+CreatePreventive()}}, \texttt{+AssignTechnician()}, \texttt{+StartOrResume()}, \texttt{+Pause()}, \texttt{+Complete()}, \texttt{+AcceptHandover()}, \texttt{+Close()}, \texttt{+Cancel()} \\
 \hline
-\texttt{KE\_HOACH\_BAO\_TRI} & Entity TV2 & \texttt{-DonViChuKy}, \texttt{-GiaTriChuKy}, \texttt{-NgayBatDauApDung}, \texttt{-NgayDenHanTiepTheo} & \underline{\texttt{+Create()}}, \texttt{+UpdateSchedule()}, \texttt{+ChangeStatus()}, \texttt{+Deactivate()}, \texttt{+RecordWorkOrderClosed()} \\
+\texttt{KE\_HOACH\_BAO\_TRI} & Entity TV2 & \texttt{+DonViChuKy}, \texttt{+GiaTriChuKy}, \texttt{+NgayBatDauApDung}, \texttt{+NgayDenHanTiepTheo} & \underline{\texttt{+Create()}}, \texttt{+UpdateSchedule()}, \texttt{+ChangeStatus()}, \texttt{+Deactivate()}, \texttt{+RecordWorkOrderClosed()} \\
 \hline
-\texttt{DANH\_MUC\_MA\_LOI} & Entity TV2 & \texttt{-MaLoiId}, \texttt{-TrangThaiDuyet}, \texttt{-/IsSystemFallback} & \underline{\texttt{+ProposeByTechnician()}}, \underline{\texttt{+CreateApproved()}}, \texttt{+Approve()}, \texttt{+Deactivate()} \\
+\texttt{DANH\_MUC\_MA\_LOI} & Entity TV2 & \texttt{+MaLoiId}, \texttt{+TrangThaiDuyet}, \texttt{+/IsSystemFallback} & \underline{\texttt{+ProposeByTechnician()}}, \underline{\texttt{+CreateApproved()}}, \texttt{+Approve()}, \texttt{+Deactivate()} \\
 \hline
-\texttt{YEU\_CAU\_BAO\_TRI} & Entity TV1 & \texttt{-TrangThaiYeuCau}, \texttt{-MayDangDung}, \texttt{-HanPhanHoi} & \underline{\texttt{+Create()}}, \texttt{+UpdateDetails()}, \texttt{+Approve()}, \texttt{+Reject()}, \texttt{+MarkInProgress()}, \texttt{+MarkCompleted()}, \texttt{+Cancel()} \\
+\texttt{YEU\_CAU\_BAO\_TRI} & Entity TV1 & \texttt{+TrangThaiYeuCau}, \texttt{+MayDangDung}, \texttt{+HanPhanHoi} & \underline{\texttt{+Create()}}, \texttt{+UpdateDetails()}, \texttt{+Approve()}, \texttt{+Reject()}, \texttt{+MarkInProgress()}, \texttt{+MarkCompleted()}, \texttt{+Cancel()} \\
 \hline
-\texttt{PHIEU\_DU\_TRU\_\allowbreak XUAT\_DUNG} & Entity TV1 & \texttt{-TrangThaiPhieu}, \texttt{-NguoiKhaiBaoId}, \texttt{-NguoiXacNhanXuatId} & \underline{\texttt{+Create()}}, \texttt{+SubmitActualUsage()}, \texttt{+ApproveOverReserve()}, \texttt{+RejectOverReserve()}, \texttt{+ConfirmDeductStock()}, \texttt{+Cancel()} \\
+\texttt{PHIEU\_DU\_TRU\_\allowbreak XUAT\_DUNG} & Entity TV1 & \texttt{+TrangThaiPhieu}, \texttt{+NguoiKhaiBaoId}, \texttt{+NguoiXacNhanXuatId} & \underline{\texttt{+Create()}}, \texttt{+SubmitActualUsage()}, \texttt{+ApproveOverReserve()}, \texttt{+RejectOverReserve()}, \texttt{+ConfirmDeductStock()}, \texttt{+Cancel()} \\
 \hline
-\texttt{PHIEU\_CAP\_NHAT\_\allowbreak TON\_KHO} & Entity TV1 & \texttt{-LoaiCapNhat}, \texttt{-TrangThaiPhieu}, \texttt{-MaPhieuKhoNgoai} & \underline{\texttt{+Create()}}, \texttt{+Confirm()}, \texttt{+Reject()}, \texttt{+ValidateBeforeSubmit()} \\
+\texttt{PHIEU\_CAP\_NHAT\_\allowbreak TON\_KHO} & Entity TV1 & \texttt{+LoaiCapNhat}, \texttt{+TrangThaiPhieu}, \texttt{+MaPhieuKhoNgoai} & \underline{\texttt{+Create()}}, \texttt{+Confirm()}, \texttt{+Reject()}, \texttt{+ValidateBeforeSubmit()} \\
 \hline
-\texttt{THIET\_BI} & Entity TV1 & \texttt{-ThietBiId}, \texttt{-ThietBiChaId}, \texttt{-TrangThaiVanHanh} & \underline{\texttt{+Create()}}, \texttt{+UpdateInfo()}, \texttt{+UpdateStatus()}, \texttt{+SetImagePath()}, \texttt{+SetDocumentPath()} \\
+\texttt{THIET\_BI} & Entity TV1 & \texttt{+ThietBiId}, \texttt{+ThietBiChaId}, \texttt{+TrangThaiVanHanh} & \underline{\texttt{+Create()}}, \texttt{+UpdateInfo()}, \texttt{+UpdateStatus()}, \texttt{+SetImagePath()}, \texttt{+SetDocumentPath()} \\
 \hline
-\texttt{PHU\_TUNG} & Entity TV1 & \texttt{-SoLuongTonHienCo}, \texttt{-SoLuongDangDuTru}, \texttt{-/TonKhoKhaDung}, \texttt{-/IsDuoiMucToiThieu} & \underline{\texttt{+Create()}}, \texttt{+UpdateInfo()}, \texttt{+Reserve()}, \texttt{+ReleaseReservation()}, \texttt{+Consume()}, \texttt{+AdjustStock()} \\
+\texttt{PHU\_TUNG} & Entity TV1 & \texttt{+SoLuongTonHienCo}, \texttt{+SoLuongDangDuTru}, \texttt{+/TonKhoKhaDung}, \texttt{+/IsDuoiMucToiThieu} & \underline{\texttt{+Create()}}, \texttt{+UpdateInfo()}, \texttt{+Reserve()}, \texttt{+ReleaseReservation()}, \texttt{+Consume()}, \texttt{+AdjustStock()} \\
 \hline
-\texttt{BAO\_CAO\_SU\_CO} & Entity TV1/2 & \texttt{-MaLoiChinhThucId}, \texttt{-CoDungMay}, \texttt{-/DowntimeHours} & \underline{\texttt{+Create()}}, \texttt{+UpdateReport()}, \texttt{+EnsureStoppageWindow()} \\
+\texttt{BAO\_CAO\_SU\_CO} & Entity TV1/2 & \texttt{+MaLoiChinhThucId}, \texttt{+CoDungMay}, \texttt{+/DowntimeHours} & \underline{\texttt{+Create()}}, \texttt{+UpdateReport()}, \texttt{+EnsureStoppageWindow()} \\
 \hline
-\texttt{TAI\_KHOAN} & Entity TV2 & \texttt{-MatKhauHash}, \texttt{-SoLanDangNhapSai}, \texttt{-ThoiDiemMoKhoaTam} & \underline{\texttt{+CreatePending()}}, \underline{\texttt{+CreateActive()}}, \texttt{+RegisterFailedLogin()}, \texttt{+IsTemporarilyLocked()}, \texttt{+Approve()}, \texttt{+Lock()}, \texttt{+Unlock()} \\
+\texttt{TAI\_KHOAN} & Entity TV2 & \texttt{+MatKhauHash}, \texttt{+SoLanDangNhapSai}, \texttt{+ThoiDiemMoKhoaTam} & \underline{\texttt{+CreatePending()}}, \underline{\texttt{+CreateActive()}}, \texttt{+RegisterFailedLogin()}, \texttt{+IsTemporarilyLocked()}, \texttt{+Approve()}, \texttt{+Lock()}, \texttt{+Unlock()} \\
 \hline
-\texttt{PHAN\_CONG\_KTV} & Entity TV2 & \texttt{-KhungGioBatDau/KetThuc}, \texttt{-SoGioCongThucTe}, \texttt{-TrangThaiPhanCong} & \underline{\texttt{+Create()}}, \texttt{+StartWork()}, \texttt{+AddWorkedHours()}, \texttt{+Complete()}, \texttt{+CancelTransfer()} \\
+\texttt{PHAN\_CONG\_KTV} & Entity TV2 & \texttt{+KhungGioBatDau}, \texttt{+KhungGioKetThuc}, \texttt{+SoGioCongThucTe}, \texttt{+TrangThaiPhanCong} & \underline{\texttt{+Create()}}, \texttt{+StartWork()}, \texttt{+AddWorkedHours()}, \texttt{+Complete()}, \texttt{+CancelTransfer()} \\
 \hline
-\texttt{CAU\_HINH\_MUC\_\allowbreak UU\_TIEN} & Entity TV1/2 & \texttt{-TenMucUuTien}, \texttt{-ThuTuUuTien}, \texttt{-ThoiHanPhanHoiPhut} & \underline{\texttt{+Create()}}, \texttt{+Update()} (constructor \texttt{private} và \texttt{private set}) \\
+\texttt{CAU\_HINH\_MUC\_\allowbreak UU\_TIEN} & Entity TV1/2 & \texttt{+TenMucUuTien}, \texttt{+ThuTuUuTien}, \texttt{+ThoiHanPhanHoiPhut} & \underline{\texttt{+Create()}}, \texttt{+Update()} \\
 \hline
 \end{longtable}
 }
@@ -164,40 +201,40 @@ Nhằm đảm bảo độ rõ nét, tuân thủ đầy đủ ký pháp UML chu�
 };
 
 \node[uml, text width=4.4cm] (docval) at (6.5, 9.3) {
-    \textbf{DocumentSubmissionValidator}
+    «Stateless Singleton»\\[-1pt]\textbf{DocumentSubmissionValidator}
     \nodepart{second}
-    \texttt{(Stateless Singleton)}
+    \textit{(không trạng thái)}
     \nodepart{third}
     \texttt{+ ValidateAndBuildAuditLabel(doc)}\\
     \texttt{+ ValidateBatch(docs)}
 };
 
-\node[umlex, text width=4.5cm] (exbase) at (13.0, 9.3) {
+\node[umlex, text width=4.9cm] (exbase) at (13.0, 9.6) {
     «abstract»\\[-1pt]\textbf{\textit{CmmsDomainException}}
     \nodepart{second}
     \texttt{+ StatusCode : int}\\
     \texttt{+ ErrorCode : string}
     \nodepart{third}
-    \texttt{\# CmmsDomainException(msg, code)}
+    \texttt{\# CmmsDomainException(msg, status, code)}
 };
 
-\node[umlex, text width=4.5cm] (exsub) at (13.0, 6.2) {
-    \textbf{6 Concrete Exceptions}
+\node[rectangle split, rectangle split parts=2, draw=red!65!black, line width=0.75pt, fill=red!3, font=\tiny, align=left, inner sep=3pt, rectangle split part align={center, left}, text width=4.9cm] (exsub) at (13.0, 6.45) {
+    «class group»\\[-1pt]\textbf{6 Concrete Exceptions (sealed)}
     \nodepart{second}
-    \texttt{Validation (400), Forbidden (403)}\\
-    \texttt{NotFound (404), InvalidState (409)}\\
-    \texttt{Concurrency (409), Business (422)}
-    \nodepart{third}
-    \texttt{+ ExceptionHandlingMiddleware}
+    \texttt{ValidationException (400), ForbiddenDomainException (403)}\\
+    \texttt{NotFoundDomainException (404), InvalidStateTransitionException (409)}\\
+    \texttt{ConcurrencyConflictException (409), BusinessRuleException (422)}
 };
+\node[draw=red!45!black, dashed, fill=red!2, rounded corners=2pt, font=\tiny, align=center, inner sep=2.5pt] (exnote) at (7.3, 6.45) {Được bắt tập trung bởi\\ \texttt{ExceptionHandlingMiddleware} (Tầng 2)};
+\draw[dep, draw=red!55!black] (exnote.east) -- (exsub.west);
 
-% === ROW 2 (y = 2.4): 6 Subclasses of CmmsDocumentBase (3 TV2 left, 3 TV1 right) ===
+% === ROW 2 (y = 2.4): 6 Subclasses of CmmsDocumentBase ===
 \node[uml, text width=3.35cm] (fault) at (-6.9, 2.4) {
     \textbf{DANH\_MUC\_MA\_LOI}
     \nodepart{second}
-    \texttt{- MaLoiId : string}\\
-    \texttt{- TrangThaiDuyet : string}\\
-    \texttt{- /IsSystemFallback : bool}
+    \texttt{+ MaLoiId : string}\\
+    \texttt{+ TrangThaiDuyet : string}\\
+    \texttt{+ /IsSystemFallback : bool}
     \nodepart{third}
     \underline{\texttt{+ ProposeByTechnician()}}\\
     \underline{\texttt{+ CreateApproved()}}\\
@@ -207,9 +244,9 @@ Nhằm đảm bảo độ rõ nét, tuân thủ đầy đủ ký pháp UML chu�
 \node[uml, text width=3.45cm] (wo) at (-2.7, 2.4) {
     \textbf{LENH\_BAO\_TRI}
     \nodepart{second}
-    \texttt{- TrangThaiLenh : string}\\
+    \texttt{+ TrangThaiLenh : string}\\
     \texttt{- \_phanCongKtvs : List}\\
-    \texttt{- RowVersion : byte[]}
+    \texttt{+ RowVersion : int}
     \nodepart{third}
     \underline{\texttt{+ CreateIncident()}}\\
     \texttt{+ StartOrResume(), Pause()}\\
@@ -219,9 +256,9 @@ Nhằm đảm bảo độ rõ nét, tuân thủ đầy đủ ký pháp UML chu�
 \node[uml, text width=3.35cm] (plan) at (1.5, 2.4) {
     \textbf{KE\_HOACH\_BAO\_TRI}
     \nodepart{second}
-    \texttt{- DonViChuKy : string}\\
-    \texttt{- GiaTriChuKy : int}\\
-    \texttt{- NgayDenHanTiepTheo}
+    \texttt{+ DonViChuKy : string}\\
+    \texttt{+ GiaTriChuKy : int}\\
+    \texttt{+ NgayDenHanTiepTheo}
     \nodepart{third}
     \underline{\texttt{+ Create()}}\\
     \texttt{+ UpdateSchedule()}\\
@@ -231,33 +268,35 @@ Nhằm đảm bảo độ rõ nét, tuân thủ đầy đủ ký pháp UML chu�
 \node[uml, text width=3.35cm] (yc) at (5.6, 2.4) {
     \textbf{YEU\_CAU\_BAO\_TRI}
     \nodepart{second}
-    \texttt{- TrangThaiYeuCau : string}\\
-    \texttt{- MayDangDung : bool}\\
-    \texttt{- HanPhanHoi : DateTime}
+    \texttt{+ TrangThaiYeuCau : string}\\
+    \texttt{+ MayDangDung : bool}\\
+    \texttt{+ HanPhanHoi : DateTime}
     \nodepart{third}
     \underline{\texttt{+ Create()}}\\
     \texttt{+ Approve(), Reject()}\\
     \texttt{+ MarkInProgress()}
 };
 
-\node[uml, text width=3.45cm] (px) at (9.8, 2.4) {
-    \textbf{PHIEU\_DU\_TRU\_XUAT}
+\node[uml, text width=3.55cm] (px) at (9.8, 2.4) {
+    \textbf{PHIEU\_DU\_TRU\_}\\
+    \textbf{XUAT\_DUNG}
     \nodepart{second}
-    \texttt{- LenhBaoTriId : string}\\
-    \texttt{- TrangThaiPhieu : string}\\
-    \texttt{- ChiTiets : ICollection}
+    \texttt{+ LenhBaoTriId : string}\\
+    \texttt{+ TrangThaiPhieu : string}\\
+    \texttt{+ ChiTiets : ICollection}
     \nodepart{third}
     \underline{\texttt{+ Create()}}\\
     \texttt{+ SubmitActualUsage()}\\
     \texttt{+ ConfirmDeductStock()}
 };
 
-\node[uml, text width=3.35cm] (cnk) at (14.0, 2.4) {
-    \textbf{PHIEU\_CAP\_NHAT\_KHO}
+\node[uml, text width=3.55cm] (cnk) at (14.0, 2.4) {
+    \textbf{PHIEU\_CAP\_NHAT\_}\\
+    \textbf{TON\_KHO}
     \nodepart{second}
-    \texttt{- LoaiCapNhat : string}\\
-    \texttt{- TrangThaiPhieu : string}\\
-    \texttt{- ChiTiets : ICollection}
+    \texttt{+ LoaiCapNhat : string}\\
+    \texttt{+ TrangThaiPhieu : string}\\
+    \texttt{+ ChiTiets : ICollection}
     \nodepart{third}
     \underline{\texttt{+ Create()}}\\
     \texttt{+ Confirm(), Reject()}\\
@@ -268,21 +307,21 @@ Nhằm đảm bảo độ rõ nét, tuân thủ đầy đủ ký pháp UML chu�
 \node[uml, text width=3.35cm] (acc) at (-6.9, -2.4) {
     \textbf{TAI\_KHOAN}
     \nodepart{second}
-    \texttt{- TenDangNhap : string}\\
-    \texttt{- SoLanDangNhapSai : int}\\
-    \texttt{- ThoiDiemMoKhoaTam}
+    \texttt{+ TenDangNhap : string}\\
+    \texttt{+ SoLanDangNhapSai : int}\\
+    \texttt{+ ThoiDiemMoKhoaTam}
     \nodepart{third}
     \underline{\texttt{+ CreatePending()}}\\
     \texttt{+ RegisterFailedLogin()}\\
     \texttt{+ Lock(), Unlock()}
 };
 
-\node[uml, text width=3.45cm] (pc) at (-2.7, -2.4) {
+\node[uml, text width=3.55cm] (pc) at (-2.7, -2.4) {
     \textbf{PHAN\_CONG\_KTV}
     \nodepart{second}
-    \texttt{- KhungGioBatDau/KetThuc}\\
-    \texttt{- SoGioCongThucTe : dec}\\
-    \texttt{- TrangThaiPhanCong}
+    \texttt{+ KhungGioBatDau, KetThuc}\\
+    \texttt{+ SoGioCongThucTe : decimal}\\
+    \texttt{+ TrangThaiPhanCong}
     \nodepart{third}
     \underline{\texttt{+ Create()}}\\
     \texttt{+ AddWorkedHours()}\\
@@ -292,45 +331,45 @@ Nhằm đảm bảo độ rõ nét, tuân thủ đầy đủ ký pháp UML chu�
 \node[uml, text width=3.35cm] (emp) at (1.5, -2.4) {
     \textbf{NHAN\_VIEN}
     \nodepart{second}
-    \texttt{- NhanVienId : string}\\
-    \texttt{- CaLamViec : string}\\
-    \texttt{- TrangThaiSanSang}
+    \texttt{+ NhanVienId : string}\\
+    \texttt{+ CaLamViec : string}\\
+    \texttt{+ TrangThaiSanSang}
     \nodepart{third}
     \underline{\texttt{+ Create()}}\\
     \texttt{+ SetReadiness()}\\
     \texttt{+ MarkResigned()}
 };
 
-\node[uml, text width=3.35cm] (tb) at (5.6, -2.4) {
+\node[uml, text width=3.50cm] (tb) at (5.6, -2.4) {
     \textbf{THIET\_BI}
     \nodepart{second}
-    \texttt{- ThietBiId, ThietBiChaId}\\
-    \texttt{- TrangThaiVanHanh}\\
-    \texttt{- /TuoiThoNgay : int}
+    \texttt{+ ThietBiId, ThietBiChaId}\\
+    \texttt{+ TrangThaiVanHanh}\\
+    \texttt{+ NgayDuaVaoSuDung : DateOnly?}
     \nodepart{third}
     \underline{\texttt{+ Create()}}\\
     \texttt{+ UpdateInfo()}\\
     \texttt{+ UpdateStatus()}
 };
 
-\node[uml, text width=3.45cm] (pt) at (9.8, -2.4) {
+\node[uml, text width=3.55cm] (pt) at (9.8, -2.4) {
     \textbf{PHU\_TUNG}
     \nodepart{second}
-    \texttt{- SoLuongTonHienCo : dec}\\
-    \texttt{- SoLuongDangDuTru : dec}\\
-    \texttt{- /TonKhoKhaDung : dec}
+    \texttt{+ SoLuongTonHienCo : decimal}\\
+    \texttt{+ SoLuongDangDuTru : decimal}\\
+    \texttt{+ /TonKhoKhaDung : decimal}
     \nodepart{third}
     \underline{\texttt{+ Create()}}\\
     \texttt{+ Reserve(), Consume()}\\
     \texttt{+ AdjustStock()}
 };
 
-\node[uml, text width=3.35cm] (bcsc) at (14.0, -2.4) {
+\node[uml, text width=3.50cm] (bcsc) at (14.0, -2.4) {
     \textbf{BAO\_CAO\_SU\_CO}
     \nodepart{second}
-    \texttt{- LenhBaoTriId : string}\\
-    \texttt{- MaLoiChinhThucId}\\
-    \texttt{- /DowntimeHours : dbl}
+    \texttt{+ LenhBaoTriId : string}\\
+    \texttt{+ MaLoiChinhThucId}\\
+    \texttt{+ /DowntimeHours : double}
     \nodepart{third}
     \underline{\texttt{+ Create()}}\\
     \texttt{+ UpdateReport()}\\
@@ -344,11 +383,11 @@ Nhằm đảm bảo độ rõ nét, tuân thủ đầy đủ ký pháp UML chu�
 % 2. Generalization: 6 Exceptions --|> CmmsDomainException
 \draw[inherit] (exsub.north) -- (exbase.south);
 
-% 3. Generalization bus at y = 4.65 (cleanly BELOW exsub.south and ABOVE Row 2!)
-\draw[line width=0.8pt, draw=hustcoverblue] (-6.9, 4.65) -- (14.0, 4.65);
-\draw[inherit] (0, 4.65) -- (docbase.south);
+% 3. Generalization bus at y = 4.55 (cleanly BELOW exsub.south and ABOVE Row 2!)
+\draw[line width=0.8pt, draw=hustcoverblue] (-6.9, 4.55) -- (14.0, 4.55);
+\draw[inherit] (0, 4.55) -- (docbase.south);
 \foreach \n in {fault, wo, plan, yc, px, cnk} {
-    \draw[line width=0.8pt, draw=hustcoverblue] (\n.north) -- (\n.north |- 0, 4.65);
+    \draw[line width=0.8pt, draw=hustcoverblue] (\n.north) -- (\n.north |- 0, 4.55);
 }
 
 % 4. Composition: LENH_BAO_TRI ◆-- PHAN_CONG_KTV (1 to 0..*)
@@ -369,9 +408,9 @@ Nhằm đảm bảo độ rõ nét, tuân thủ đầy đủ ký pháp UML chu�
 % 9. Self-Aggregation: THIET_BI ◇-- THIET_BI (cha - con 2 cấp) cleanly below & right of THIET_BI
 \draw[aggr] ([xshift=0.35cm]tb.south) -- ([xshift=0.35cm]tb.south |- 0, -4.55) -- node[below, font=\tiny, pos=0.5]{cha--con (0..1 / 0..*)} (7.75, -4.55) |- ([yshift=-0.45cm]tb.east);
 
-% 10. Associations: PHIEU_DU_TRU_XUAT --> PHU_TUNG & PHIEU_CAP_NHAT_KHO --> PHU_TUNG
-\draw[assoc] (px.south) -- node[left, font=\tiny, pos=0.22]{0..*} node[left, font=\tiny, pos=0.82]{1..*} (pt.north);
-\draw[assoc] (cnk.south) -- (cnk.south |- 0, 0.05) -| node[above, font=\tiny, pos=0.25]{0..*} ([xshift=0.9cm]pt.north);
+% 10. Indirect Associations via detail tables: PHIEU_DU_TRU_XUAT_DUNG --> PHU_TUNG & PHIEU_CAP_NHAT_TON_KHO --> PHU_TUNG
+\draw[assoc] (px.south) -- node[left, font=\tiny, pos=0.18]{0..*} node[left, font=\tiny, pos=0.52, align=right]{qua \texttt{CHI\_TIET\_}\\[-1pt]\texttt{PHIEU\_XUAT}} node[left, font=\tiny, pos=0.84]{1..*} (pt.north);
+\draw[assoc] (cnk.south) -- (cnk.south |- 0, 0.05) -| node[above, font=\tiny, pos=0.25]{0..* (qua \texttt{CHI\_TIET\_CAP\_NHAT})} node[right, font=\tiny, pos=0.85]{1..*} ([xshift=1.0cm]pt.north);
 
 % 11. Association: BAO_CAO_SU_CO --> DANH_MUC_MA_LOI routed cleanly at y = -5.35
 \draw[assoc] (bcsc.south) -- (bcsc.south |- 0, -5.35) -- node[below, font=\scriptsize, pos=0.5]{0..* \quad (\texttt{MaLoiChinhThucId} $\rightarrow$ 1 \texttt{DANH\_MUC\_MA\_LOI})} (-9.3, -5.35) |- (fault.west);
@@ -404,17 +443,18 @@ Nhằm đảm bảo độ rõ nét, tuân thủ đầy đủ ký pháp UML chu�
     dep/.style={-{Straight Barb[length=2.2mm]}, dashed, line width=0.8pt, draw=orange!75!black}
 ]
 % === COLUMN 1 (x = 0): GoF State Pattern ===
-\node[umliface, text width=4.0cm] (istate) at (0, 6.2) {
+\node[umliface, text width=4.1cm] (istate) at (0, 6.2) {
     «interface»\\[-1pt]\textbf{ILenhBaoTriState}
     \nodepart{second}
     \texttt{+ StateCode : string}\\
     \texttt{+ EnsureCanStart(wo)}\\
     \texttt{+ EnsureCanPause(wo)}\\
     \texttt{+ EnsureCanComplete(wo)}\\
-    \texttt{+ EnsureCanClose/Cancel(wo)}
+    \texttt{+ EnsureCanClose(wo)}\\
+    \texttt{+ EnsureCanCancel(wo)}
 };
 
-\node[umlabst, text width=4.0cm] (sbase) at (0, 2.7) {
+\node[umlabst, text width=4.1cm] (sbase) at (0, 2.5) {
     «abstract»\\[-1pt]\textbf{\textit{WorkOrderStateBase}}
     \nodepart{second}
     \texttt{+ StateCode : string}
@@ -423,60 +463,60 @@ Nhằm đảm bảo độ rõ nét, tuân thủ đầy đủ ký pháp UML chu�
     \texttt{+ virtual EnsureCan*(wo)}
 };
 
-\node[uml, text width=4.0cm] (sconc) at (0, -1.0) {
-    \textbf{8 Concrete States (sealed)}
+\node[rectangle split, rectangle split parts=2, draw=black!85, line width=0.75pt, fill=white, font=\scriptsize, align=left, inner sep=3.5pt, rectangle split part align={center, left}, text width=4.1cm] (sconc) at (0, -1.4) {
+    «class group»\\[-1pt]\textbf{8 Concrete States (sealed)}
     \nodepart{second}
-    \texttt{MoiTao, DaPhanCong,}\\
-    \texttt{DangThucHien, TamDung,}\\
-    \texttt{DaHoanThanh, DaNghiemThu,}\\
-    \texttt{DaDong, DaHuy}
-    \nodepart{third}
-    \texttt{+ override EnsureCan*(wo)}
+    \texttt{MoiTaoState, DaPhanCongState,}\\
+    \texttt{DangThucHienState, TamDungState,}\\
+    \texttt{DaHoanThanhState, DaNghiemThuState,}\\
+    \texttt{DaDongState, DaHuyState}\\
+    \textit{(ghi đè \texttt{EnsureCan*()} hợp lệ)}
 };
 
 \draw[realize] (sbase.north) -- node[right, font=\tiny]{Realization} (istate.south);
 \draw[inherit] (sconc.north) -- node[right, font=\tiny]{Generalization} (sbase.south);
 
-% === COLUMN 2 (x = 5.1): GoF Strategy (SLA TV1 & Search TV2) ===
-\node[umliface, text width=4.1cm] (isla) at (5.1, 6.2) {
+% === COLUMN 2 (x = 5.2): GoF Strategy (SLA & Search) ===
+\node[umliface, text width=4.3cm] (isla) at (5.2, 6.2) {
     «interface»\\[-1pt]\textbf{IIncidentSlaPolicy}
     \nodepart{second}
-    \texttt{+ PolicyName : string}\\
+    \texttt{+ PolicyCode : string}\\
     \texttt{+ CanHandle(ctx) : bool}\\
     \texttt{+ CalculateResponseDeadline(ctx)}
 };
 
-\node[uml, text width=4.1cm] (slaimp) at (5.1, 2.9) {
-    \textbf{CriticalMachineStopSlaPolicy}\\
+\node[uml, text width=4.3cm] (slaimp) at (5.2, 2.9) {
+    «Strategy»\\[-1pt]\textbf{CriticalMachineStopSlaPolicy}\\
     \textbf{\& StandardSlaPolicy}
     \nodepart{second}
-    \texttt{(TV1 Strategy -- DI Ordered)}
+    \texttt{+ PolicyCode : string}
     \nodepart{third}
-    \texttt{+ CanHandle(MayDangDung)}\\
-    \texttt{+ CalculateResponseDeadline()}
+    \texttt{+ CanHandle(ctx) : bool}\\
+    \texttt{+ CalculateResponseDeadline(ctx)}
 };
 
-\node[umliface, text width=4.1cm] (isearch) at (5.1, -0.1) {
+\node[umliface, text width=4.2cm] (isearch) at (5.2, -0.1) {
     «interface»\\[-1pt]\textbf{ISearchScoringStrategy}
     \nodepart{second}
     \texttt{+ ExtractTokens(query)}\\
     \texttt{+ Evaluate(query, fields)}
 };
 
-\node[uml, text width=4.1cm] (searchimp) at (5.1, -2.55) {
+\node[uml, text width=4.2cm] (searchimp) at (5.2, -2.65) {
     \textbf{WeightedNaturalSearchStrategy}\\
-    \textbf{\& ExactPrefixSearchStrategy}
+    {\tiny(\textit{mở rộng dự phòng:} \texttt{ExactPrefixSearchStrategy})}
     \nodepart{second}
-    \texttt{- StopWords : HashSet}
+    \underline{\texttt{- StopWords : HashSet}} \textit{\tiny(Weighted)}
     \nodepart{third}
+    \texttt{+ ExtractTokens(query)}\\
     \texttt{+ Evaluate(query, fields)}
 };
 
 \draw[realize] (slaimp.north) -- node[right, font=\tiny]{Realization} (isla.south);
 \draw[realize] (searchimp.north) -- node[right, font=\tiny]{Realization} (isearch.south);
 
-% === COLUMN 3 (x = 10.3): GoF Strategy + Decorator (Exporters) ===
-\node[umliface, text width=4.2cm] (iexp) at (10.3, 6.2) {
+% === COLUMN 3 (x = 10.5): GoF Strategy + Decorator (Exporters) ===
+\node[umliface, text width=4.2cm] (iexp) at (10.5, 6.2) {
     «interface»\\[-1pt]\textbf{IReportExporter}
     \nodepart{second}
     \texttt{+ FormatName : string}\\
@@ -484,20 +524,21 @@ Nhằm đảm bảo độ rõ nét, tuân thủ đầy đủ ký pháp UML chu�
     \texttt{+ Export(title, sub, h, rows)}
 };
 
-\node[uml, text width=4.2cm] (expimp) at (10.3, 2.9) {
-    \textbf{ExcelReportExporter}\\
+\node[uml, text width=4.2cm] (expimp) at (10.5, 2.9) {
+    «ClosedXML / QuestPDF»\\[-1pt]\textbf{ExcelReportExporter}\\
     \textbf{\& PdfReportExporter}
     \nodepart{second}
-    \texttt{(ClosedXML / QuestPDF)}
+    \texttt{+ FormatName : string}\\
+    \texttt{+ ContentType, FileExtension}
     \nodepart{third}
     \texttt{+ Export(title, sub, h, rows)}
 };
 
-\node[uml, text width=4.2cm, fill=orange!4] (dec) at (10.3, -0.8) {
+\node[uml, text width=4.2cm, fill=orange!4] (dec) at (10.5, -0.8) {
     \textbf{AuditLoggingExporterDecorator}
     \nodepart{second}
-    \texttt{- \_inner : IReportExporter}\\
-    \texttt{- \_logger : ILogger}
+    \texttt{- inner : IReportExporter}\\
+    \texttt{- logger : ILogger}
     \nodepart{third}
     \texttt{+ Export(...) : byte[]}
 };
@@ -507,33 +548,34 @@ Nhằm đảm bảo độ rõ nét, tuân thủ đầy đủ ký pháp UML chu�
 \draw[realize] (dec.west) -- ++(-0.50, 0) |- ([yshift=-0.2cm]iexp.west);
 \draw[aggr] (dec.east) -- ++(0.55, 0) |- node[right, font=\tiny, pos=0.22, fill=white, inner sep=1pt]{wraps (1)} ([yshift=-0.2cm]iexp.east);
 
-% === COLUMN 4 (x = 16.5): GoF Observer & Cross-Module Ports ===
-\node[umliface, text width=4.4cm] (ibus) at (16.5, 6.2) {
+% === COLUMN 4 (x = 16.7): GoF Observer & Cross-Module Ports ===
+\node[umliface, text width=4.4cm] (ibus) at (16.7, 6.2) {
     «interface»\\[-1pt]\textbf{IDomainEventBus}
     \nodepart{second}
     \texttt{+ PublishAsync<TEvent>(ev)}
 };
 
-\node[uml, text width=4.4cm] (busimp) at (16.5, 3.6) {
+\node[uml, text width=4.4cm] (busimp) at (16.7, 3.6) {
     \textbf{InProcessDomainEventBus}
     \nodepart{second}
-    \texttt{- \_sp : IServiceProvider}
+    \texttt{- serviceProvider : IServiceProvider}
     \nodepart{third}
     \texttt{+ PublishAsync<TEvent>(ev)}
 };
 
-\node[umliface, text width=4.4cm] (ihandler) at (16.5, 0.8) {
+\node[umliface, text width=4.4cm] (ihandler) at (16.7, 0.8) {
     «interface»\\[-1pt]\textbf{IDomainEventHandler<T>}
     \nodepart{second}
     \texttt{+ HandleAsync(ev, ct)}
 };
 
-\node[uml, text width=4.4cm] (handlerimp) at (16.5, -2.0) {
+\node[uml, text width=4.4cm] (handlerimp) at (16.7, -2.1) {
     \textbf{WorkOrderLifecycleCrossModule}\\
     \textbf{Handler}
     \nodepart{second}
-    \texttt{- \_equipmentPort : IEquipmentPort}\\
-    \texttt{- \_khoPort : IKhoInventoryPort}
+    \texttt{- db : CmmsDbContext}\\
+    \texttt{- equipmentPort : IEquipmentPort}\\
+    \texttt{- khoPort : IKhoInventoryPort}
     \nodepart{third}
     \texttt{+ HandleAsync(WoStarted/Closed)}\\
     \texttt{+ HandleAsync(WoCancelled)}\\
@@ -564,27 +606,27 @@ Bảng~\ref{tab:oop-solid} đối chiếu trực tiếp bốn trụ cột lập 
 \rowcolor{cklhead}
 \textbf{Tính chất / Nguyên lý} & \textbf{Cách hiện thực hóa trong \texttt{CMMS.Backend} và \texttt{CMMS.Shared}} & \textbf{Minh chứng lớp / tệp thực tế} \\
 \hline
-\textbf{1. Đóng gói} (Encapsulation) & 22/27 thực thể dùng constructor \texttt{private}, thuộc tính \texttt{private set}, danh sách nội bộ \texttt{private readonly List<T>} phát lộ dạng \texttt{IReadOnlyCollection<T>}, và kiểm tra bất biến trong mọi phương thức thay đổi trạng thái. & \texttt{LENH\_BAO\_TRI}, \texttt{PHU\_TUNG}, \texttt{THIET\_BI}, \texttt{YEU\_CAU\_BAO\_TRI}, \texttt{TAI\_KHOAN}, \texttt{CAU\_HINH\_MUC\_UU\_TIEN} \\
+\textbf{1. Đóng gói} (Encapsulation) & 22/27 thực thể dùng constructor ẩn (\texttt{private}/\texttt{protected}), đóng gói setter (\texttt{private}/\texttt{internal set}), danh sách nội bộ \texttt{private readonly List<T>} phát lộ dạng \texttt{IReadOnlyCollection<T>} trên các thực thể vận hành, và kiểm tra bất biến trong mọi phương thức thay đổi trạng thái. & \texttt{LENH\_BAO\_TRI}, \texttt{PHU\_TUNG}, \texttt{THIET\_BI}, \texttt{YEU\_CAU\_BAO\_TRI}, \texttt{TAI\_KHOAN}, \texttt{CAU\_HINH\_MUC\_UU\_TIEN} \\
 \hline
 \rowcolor{cklzebra}
 \textbf{2. Kế thừa} (Inheritance -- \texttt{is-a}) & Đơn kế thừa lớp trong C\# (\texttt{:}) kết hợp đa thực thi \texttt{interface}; gọi \texttt{base(...)} đúng thứ tự khởi tạo cha $\rightarrow$ con; dùng \texttt{sealed} khóa các lớp lá trạng thái và ngoại lệ. & \texttt{CmmsDocumentBase} (6 lớp con), \texttt{CmmsDomainException} (6 lớp con), \texttt{WorkOrderStateBase} (8 lớp con), \texttt{ApiControllerBase} \\
 \hline
-\textbf{3. Đa hình} (Polymorphism) & Liên kết động qua \texttt{virtual}/\texttt{override} và \texttt{interface} giúp gọi thống nhất \texttt{ValidateBeforeSubmit()}, \texttt{Export(...)}, \texttt{CalculateResponseDeadline(...)} mà không dùng chuỗi \texttt{if/else} kiểm tra kiểu (\texttt{is}/\texttt{as}). & \texttt{DocumentSubmission\allowbreak Validator}, \texttt{IEnumerable<\allowbreak IReportExporter>}, \texttt{IEnumerable<\allowbreak IIncidentSlaPolicy>}, \texttt{IWorkOrderState\allowbreak Registry} \\
+\textbf{3. Đa hình} (Polymorphism) & Liên kết động qua \texttt{virtual}/\texttt{override} và \texttt{interface} giúp gọi thống nhất \texttt{ValidateBeforeSubmit()}, \texttt{Export(...)}, \texttt{CalculateResponseDeadline(...)} mà không cần nhánh rẽ \texttt{if/else} theo từng loại chứng từ, định dạng hay chính sách cụ thể (chỉ ưu tiên chính sách chuyên biệt trước chính sách mặc định). & \texttt{DocumentSubmission\allowbreak Validator}, \texttt{IEnumerable<\allowbreak IReportExporter>}, \texttt{IEnumerable<\allowbreak IIncidentSlaPolicy>}, \texttt{IWorkOrderState\allowbreak Registry} \\
 \hline
 \rowcolor{cklzebra}
-\textbf{4. Trừu tượng hóa} (Abstraction) & Tách hợp đồng thuần túy (\texttt{interface}) khỏi cài đặt cụ thể trên 15 Services, 15 Repositories, 4 Cross-Module Ports, \texttt{IUnitOfWork} và \texttt{TimeProvider} giúp kiểm thử hoàn toàn trong bộ nhớ. & \texttt{ITv1Repositories}, \texttt{ITv2Repositories}, \texttt{Ports.cs}, \texttt{IUnitOfWork} \\
+\textbf{4. Trừu tượng hóa} (Abstraction) & Tách hợp đồng thuần túy (\texttt{interface}) khỏi cài đặt cụ thể trên 15 Services, 15 Repositories, 4 Cross-Module Ports, \texttt{IUnitOfWork} và \texttt{TimeProvider} giúp kiểm thử độc lập trong bộ nhớ. & \texttt{ITv1Repositories}, \texttt{ITv2Repositories}, \texttt{Ports.cs}, \texttt{IUnitOfWork} \\
 \hline
 \textbf{SRP} (Đơn trách nhiệm) & Mỗi lớp đảm nhiệm một trục thay đổi: lịch PM ở \texttt{MaintenanceScheduleHelper}, định dạng số/ngày ở \texttt{ReportFormatHelper}, đồng bộ liên phân hệ ở \texttt{WorkOrderLifecycleCrossModuleHandler}. & \texttt{MaintenanceSchedule\allowbreak Helper}, \texttt{ReportFormatHelper}, \texttt{ClientNetworkHelper} \\
 \hline
 \rowcolor{cklzebra}
-\textbf{OCP} (Đóng / Mở) & Mở rộng chính sách SLA (TV1), thuật toán tìm kiếm hoặc định dạng xuất báo cáo mới (TV2) bằng cách thêm lớp cài \texttt{interface} và đăng ký DI trong \texttt{Program.cs}, không sửa Service cũ. & \texttt{CriticalMachine\allowbreak StopSlaPolicy}, \texttt{WeightedNatural\allowbreak SearchStrategy}, \texttt{Excel/PdfReportExporter} \\
+\textbf{OCP} (Đóng / Mở) & Mở rộng chính sách SLA, thuật toán tìm kiếm hoặc định dạng xuất báo cáo mới bằng cách thêm lớp cài \texttt{interface} và đăng ký DI trong \texttt{Program.cs}, không sửa Service cũ. & \texttt{CriticalMachine\allowbreak StopSlaPolicy}, \texttt{WeightedNatural\allowbreak SearchStrategy}, \texttt{Excel/PdfReportExporter} \\
 \hline
-\textbf{LSP} (Thay thế Liskov) & Mọi lớp con của \texttt{CmmsDocumentBase} (gồm cả TV1, TV2 và lớp mở rộng mới) thay thế hoàn toàn lớp cha trong \texttt{DocumentSubmissionValidator.ValidateBatch} mà không vi phạm tiền/hậu điều kiện. & Kiểm chứng bởi \texttt{Tv2CoreUnitTests} (Cross-Module LSP test) \\
+\textbf{LSP} (Thay thế Liskov) & Mọi lớp con của \texttt{CmmsDocumentBase} (kể cả lớp chứng từ mở rộng mới) thay thế hoàn toàn lớp cha trong \texttt{DocumentSubmissionValidator.ValidateBatch} mà không vi phạm tiền/hậu điều kiện. & \texttt{CmmsDocumentBase} (6 lớp con), \texttt{DocumentSubmission\allowbreak Validator} \\
 \hline
 \rowcolor{cklzebra}
-\textbf{ISP} (Tách giao diện) & Giao diện cổng gọn nhẹ theo đúng nhu cầu bên gọi: TV2 chỉ dùng 3 hàm của \texttt{IKhoInventoryPort} thay vì toàn bộ \texttt{IKhoService}; TV1 chỉ gọi \texttt{IKnowledgeBaseQueryPort.SuggestFaultCodesAsync}. & \texttt{IKhoInventoryPort}, \texttt{IEquipmentPort}, \texttt{IWorkOrderPort}, \texttt{IKnowledgeBase\allowbreak QueryPort} \\
+\textbf{ISP} (Tách giao diện) & Giao diện cổng gọn nhẹ theo đúng nhu cầu bên gọi: phân hệ Bảo trì chỉ dùng 3 hàm của \texttt{IKhoInventoryPort} thay vì toàn bộ \texttt{IKhoService}; phân hệ Tài sản -- Sự cố chỉ gọi \texttt{IKnowledgeBaseQueryPort.SuggestFaultCodesAsync}. & \texttt{IKhoInventoryPort}, \texttt{IEquipmentPort}, \texttt{IWorkOrderPort}, \texttt{IKnowledgeBase\allowbreak QueryPort} \\
 \hline
-\textbf{DIP} (Đảo ngược phụ thuộc) & Tầng Service không phụ thuộc EF Core hay lớp cài đặt cụ thể (Gate 4.3: 0/16 tệp Service import EF Core); toàn bộ phụ thuộc được tiêm qua Composition Root. & \texttt{Program.cs}, \texttt{Tv2ServiceCollection\allowbreak Extensions.cs} \\
+\textbf{DIP} (Đảo ngược phụ thuộc) & Hàm khởi tạo công khai (DI) của tầng Service không phụ thuộc EF Core hay lớp cài đặt cụ thể; toàn bộ phụ thuộc được tiêm tập trung qua Composition Root. & \texttt{Program.cs}, \texttt{Tv2ServiceCollection\allowbreak Extensions.cs} \\
 \hline
 \end{tabularx}
 \end{table}
@@ -615,9 +657,9 @@ Kiểm toán \& Mạng kép & Middleware + Append-Only Audit Log & \texttt{AutoA
 \end{tabularx}
 \end{table}
 
-\subsection{Một số sơ đồ hành vi}\label{sec:hanhvi}
+\subsection{Sơ đồ hành vi (Trạng thái và Tuần tự)}\label{sec:hanhvi}
 
-Đáp ứng Khóa 4.2 ($\ge 4$ sơ đồ hành vi), mục này trình bày 4 sơ đồ hành vi cốt lõi bám sát mã nguồn thực tế: máy trạng thái 8 trạng thái của \texttt{LENH\_BAO\_TRI} và 3 sơ đồ tuần tự liên phân hệ TV1 $\leftrightarrow$ TV2.
+Mục này trình bày 4 sơ đồ hành vi cốt lõi bám sát mã nguồn thực tế: máy trạng thái 8 trạng thái của \texttt{LENH\_BAO\_TRI} và 3 sơ đồ tuần tự nghiệp vụ trọng tâm (gồm các luồng liên phân hệ và quy trình cốt lõi).
 
 \subsubsection*{1. Máy trạng thái lệnh bảo trì}
 Hình~\ref{fig:state-wo} biểu diễn trọn vẹn máy trạng thái 8 trạng thái của \texttt{LENH\_BAO\_TRI} (bảo vệ bởi \texttt{WorkOrderStateRegistry} và các phương thức miền), bao gồm nút khởi đầu ($\bullet$), nút kết thúc ($\odot$), nhánh hoàn nguyên \texttt{DaPhanCong} $\rightarrow$ \texttt{MoiTao} khi gỡ hết KTV, nhánh hoàn thành trực tiếp từ \texttt{TamDung} $\rightarrow$ \texttt{DaHoanThanh} và đường hủy lệnh đi theo trục riêng phía dưới kèm điều kiện bảo vệ chặn hủy khi đã có phiếu xuất trừ tồn (\texttt{DaXacNhanTruTon}).
@@ -699,45 +741,48 @@ Hình~\ref{fig:seq-close-wo} minh họa trình tự lời gọi khi Trưởng BP
 ]
 % Lifelines spaced 3.55cm apart
 \node[lifeline] (c)   at (0,     0) {LenhBaoTri\\Controller};
-\node[lifeline] (s)   at (3.55,  0) {LenhBaoTri\\Service (TV2)};
+\node[lifeline] (s)   at (3.55,  0) {LenhBaoTri\\Service};
 \node[lifeline] (st)  at (7.10,  0) {WorkOrder\\StateRegistry};
-\node[lifeline] (kp)  at (10.65, 0) {IKhoInventory\\Port (TV1)};
+\node[lifeline] (kp)  at (10.65, 0) {IKhoInventory\\Port};
 \node[lifeline] (bus) at (14.20, 0) {IDomainEvent\\Bus \& Handler};
-\node[lifeline] (uow) at (17.75, 0) {IUnitOfWork\\(ACID / 409)};
+\node[lifeline] (uow) at (17.75, 0) {IUnitOfWork\\\& IAuditWriter};
 
 \foreach \x in {0, 3.55, 7.10, 10.65, 14.20, 17.75} {
-    \draw[dashed, gray!70] (\x, -0.38) -- (\x, -9.2);
+    \draw[dashed, gray!70] (\x, -0.38) -- (\x, -10.35);
 }
 
 % Activation bars
-\filldraw[act] (-0.11, -0.75) rectangle (0.11, -8.95);
-\filldraw[act] (3.44,  -0.85) rectangle (3.66, -8.85);
-\filldraw[act] (6.99,  -1.45) rectangle (7.21, -2.55);
-\filldraw[act] (10.54, -3.05) rectangle (10.76, -3.90);
-\filldraw[act] (14.09, -5.35) rectangle (14.31, -6.30);
-\filldraw[act] (17.64, -4.45) rectangle (17.86, -8.30);
+\filldraw[act] (-0.11, -0.75) rectangle (0.11, -10.10);
+\filldraw[act] (3.44,  -0.85) rectangle (3.66, -10.00);
+\filldraw[act] (6.99,  -1.45) rectangle (7.21, -2.50);
+\filldraw[act] (10.54, -2.95) rectangle (10.76, -3.75);
+\filldraw[act] (14.09, -5.95) rectangle (14.31, -6.85);
+\filldraw[act] (17.64, -4.10) rectangle (17.86, -9.45);
 
 % Messages
 \draw[msg] (0.11,  -0.95) -- node[above, font=\tiny]{1. DongLenhAsync(woId, actorId)} (3.44, -0.95);
 \draw[msg] (3.66,  -1.60) -- node[above, font=\tiny]{2. Resolve(status).EnsureCanClose(wo)} (6.99, -1.60);
-\draw[err] (6.99,  -2.40) -- node[above, align=center, font=\tiny, fill=white, inner sep=1pt]{[sai trạng thái]\\[-1pt]InvalidStateTransitionException} (3.66, -2.40);
+\draw[err] (6.99,  -2.35) -- node[above, align=center, font=\tiny, fill=white, inner sep=1pt]{[sai trạng thái]\\[-1pt]InvalidStateTransitionException} (3.66, -2.35);
 
-\draw[msg] (3.66,  -3.15) -- node[above, font=\tiny, fill=white, inner sep=1pt]{3. HasPendingOrUnconfirmedMaterialSlipAsync(woId)} (10.54, -3.15);
-\draw[ret] (10.54, -3.78) -- node[above, font=\tiny, fill=white, inner sep=1pt]{false (không còn phiếu vật tư treo)} (3.66, -3.78);
+\draw[msg] (3.66,  -3.05) -- node[above, font=\tiny, fill=white, inner sep=1pt]{3. HasPendingOrUnconfirmedMaterialSlipAsync(woId)} (10.54, -3.05);
+\draw[ret] (10.54, -3.65) -- node[above, font=\tiny, fill=white, inner sep=1pt]{false (không còn phiếu vật tư treo)} (3.66, -3.65);
 
-\draw[msg] (3.66,  -4.55) -- node[above, font=\tiny, fill=white, inner sep=1pt]{4. BeginTransactionAsync() + wo.Close() + SaveChangesAsync()} (17.64, -4.55);
-\draw[msg] (3.66,  -5.45) -- node[above, font=\tiny, fill=white, inner sep=1pt]{5. PublishAsync(WorkOrderClosedEvent)} (14.09, -5.45);
-\draw[ret] (14.09, -6.18) -- node[above, font=\tiny, fill=white, inner sep=1pt]{Cập nhật \texttt{THIET\_BI} (TV1), \texttt{YEU\_CAU} \& \texttt{KE\_HOACH\_PM} (TV2)} (3.66, -6.18);
+\draw[msg] (3.66,  -4.20) -- node[above, font=\tiny, fill=white, inner sep=1pt]{4a. BeginTransactionAsync()} (17.64, -4.20);
+\draw[msg] (3.66,  -4.65) -- ++(1.1, 0) -- ++(0, -0.35) -- node[below, font=\tiny, pos=0.15, anchor=north west]{4b. wo.Close(actorId)} (3.66, -5.00);
+\draw[msg] (3.66,  -5.50) -- node[above, font=\tiny, fill=white, inner sep=1pt]{4c. SaveChangesAsync()} (17.64, -5.50);
+\draw[msg] (3.66,  -6.05) -- node[above, font=\tiny, fill=white, inner sep=1pt]{5. PublishAsync(WorkOrderClosedEvent)} (14.09, -6.05);
+\draw[ret] (14.09, -6.75) -- node[above, font=\tiny, fill=white, inner sep=1pt]{Cập nhật \texttt{THIET\_BI}, \texttt{YEU\_CAU\_BAO\_TRI} \& \texttt{KE\_HOACH\_BAO\_TRI}} (3.66, -6.75);
+\draw[msg] (3.66,  -7.30) -- node[above, font=\tiny, fill=white, inner sep=1pt]{6. SaveChangesAsync() + WriteAuditAsync()} (17.64, -7.30);
 
 % Alt combined fragment for Commit vs Rollback
-\draw[draw=gray!75, thick] (2.85, -6.60) rectangle (18.45, -8.45);
-\node[font=\tiny\bfseries, anchor=north west, fill=gray!18, inner sep=2pt] at (2.85, -6.60) {alt};
-\draw[dashed, gray!75] (2.85, -7.55) -- (18.45, -7.55);
+\draw[draw=gray!75, thick] (2.85, -7.65) rectangle (18.45, -9.55);
+\node[font=\tiny\bfseries, anchor=north west, fill=gray!18, inner sep=2pt] at (2.85, -7.65) {alt};
+\draw[dashed, gray!75] (2.85, -8.60) -- (18.45, -8.60);
 
-\draw[err] (3.66,  -7.25) -- node[above, font=\tiny, fill=white, inner sep=1pt]{[lỗi Audit / DB / RowVersion] RollbackAsync() (hoàn nguyên cả TV1 \& TV2)} (17.64, -7.25);
-\draw[msg] (3.66,  -8.15) -- node[above, font=\tiny, fill=white, inner sep=1pt]{[thành công] SaveChangesAsync() + WriteAudit() + CommitAsync()} (17.64, -8.15);
+\draw[err] (3.66,  -8.30) -- node[above, font=\tiny, fill=white, inner sep=1pt]{[lỗi Audit / DB / RowVersion] 7a. RollbackAsync() (hoàn nguyên toàn giao dịch)} (17.64, -8.30);
+\draw[msg] (3.66,  -9.25) -- node[above, font=\tiny, fill=white, inner sep=1pt]{[thành công] 7b. CommitAsync()} (17.64, -9.25);
 
-\draw[ret] (3.44,  -8.80) -- node[above, font=\tiny]{HTTP 200 \texttt{ApiResponse.Ok}} (0.11, -8.80);
+\draw[ret] (3.44,  -9.95) -- node[above, font=\tiny]{HTTP 200 \texttt{ApiResponse.Ok}} (0.11, -9.95);
 \end{tikzpicture}%
 }
 \caption{Sơ đồ tuần tự Đóng lệnh bảo trì liên phân hệ TV2 $\leftrightarrow$ TV1 có kiểm soát Rollback ACID}
@@ -757,22 +802,22 @@ Hình~\ref{fig:seq-stock-issue} đặc tả chu trình cấp phát phụ tùng 4
     ret/.style={-{Straight Barb[length=2.1mm]}, dashed, thick, draw=teal!70!black},
     err/.style={-{Stealth[length=2.1mm]}, thick, draw=red!70!black}
 ]
-\node[lifeline] (actor) at (0,     0) {KTV / Quản lý\\Trưởng BP};
-\node[lifeline] (svc)   at (4.20,  0) {KhoService\\(TV1)};
+\node[lifeline] (actor) at (0,     0) {KhoController\\(KTV / QL / TBP)};
+\node[lifeline] (svc)   at (4.20,  0) {KhoService};
 \node[lifeline] (slip)  at (8.40,  0) {PHIEU\_DU\_TRU\\XUAT\_DUNG};
 \node[lifeline] (part)  at (12.60, 0) {PHU\_TUNG\\(\texttt{RowVersion})};
-\node[lifeline] (uow)   at (16.80, 0) {IUnitOfWork\\\& AuditWriter};
+\node[lifeline] (uow)   at (16.80, 0) {IUnitOfWork\\\& IAuditWriter};
 
 \foreach \x in {0, 4.20, 8.40, 12.60, 16.80} {
-    \draw[dashed, gray!70] (\x, -0.38) -- (\x, -10.35);
+    \draw[dashed, gray!70] (\x, -0.38) -- (\x, -12.75);
 }
 
-\filldraw[act] (-0.11, -0.75) rectangle (0.11, -10.10);
-\filldraw[act] (4.09,  -0.85) rectangle (4.31, -10.00);
-\filldraw[act] (8.29,  -1.25) rectangle (8.51, -8.40);
+\filldraw[act] (-0.11, -0.75) rectangle (0.11, -12.50);
+\filldraw[act] (4.09,  -0.85) rectangle (4.31, -12.40);
+\filldraw[act] (8.29,  -1.25) rectangle (8.51, -10.85);
 \filldraw[act] (12.49, -1.55) rectangle (12.71, -2.35);
-\filldraw[act] (12.49, -7.50) rectangle (12.71, -8.35);
-\filldraw[act] (16.69, -8.15) rectangle (16.91, -9.60);
+\filldraw[act] (12.49, -9.65) rectangle (12.71, -10.35);
+\filldraw[act] (16.69, -10.85) rectangle (16.91, -12.05);
 
 % Step 1: Reserve
 \draw[msg] (0.11, -1.10) -- node[above, align=center, font=\tiny]{1. [KTV] TaoPhieuDuTruAsync\\[-1pt](lenhId, chiTiet)} (4.09, -1.10);
@@ -780,23 +825,33 @@ Hình~\ref{fig:seq-stock-issue} đặc tả chu trình cấp phát phụ tùng 4
 \draw[msg] (4.31, -2.35) -- node[above, font=\tiny]{3. Create() [TrangThai = \texttt{DangDuTru}]} (8.29, -2.35);
 
 % Step 2: Declare actual usage
-\draw[msg] (0.11, -3.20) -- node[above, align=center, font=\tiny]{4. [KTV] KhaiBaoThucDungAsync\\[-1pt](phieuId, thucDung)} (4.09, -3.20);
-\draw[msg] (4.31, -3.75) -- node[above, font=\tiny]{5. SubmitActualUsage(ktvId, now, vuotDuTru)} (8.29, -3.75);
+\draw[msg] (0.11, -3.15) -- node[above, align=center, font=\tiny]{4. [KTV] KhaiBaoThucDungAsync\\[-1pt](phieuId, thucDung)} (4.09, -3.15);
+\draw[msg] (4.31, -3.70) -- node[above, font=\tiny]{5. SubmitActualUsage(ktvId, now, vuotDuTru)} (8.29, -3.70);
 
-% Step 3: Alt over-reserve (SEPARATE ROWS for 6a, Approve, and 6b — ZERO overlap!)
-\draw[draw=gray!75, thick] (-0.45, -4.15) rectangle (17.35, -7.10);
-\node[font=\tiny\bfseries, anchor=north west, fill=gray!18, inner sep=2pt] at (-0.45, -4.15) {opt [ThucDung > DuTru]};
-\draw[dashed, gray!75] (-0.45, -6.15) -- (17.35, -6.15);
-\draw[msg] (0.11, -5.05) -- node[above, align=center, font=\tiny]{6a. [Quản lý] DuyetVuotDuTruAsync\\[-1pt](PheDuyet=true)} (4.09, -5.05);
-\draw[msg] (4.31, -5.70) -- node[above, font=\tiny]{ApproveOverReserve() $\rightarrow$ \texttt{DaKhaiBaoThucDung}} (8.29, -5.70);
-\draw[err] (0.11, -6.75) -- node[above, font=\tiny, fill=white, inner sep=1pt]{6b. [Từ chối] RejectOverReserve() $\rightarrow$ xóa ThucDung, trả \texttt{DangDuTru}} (8.29, -6.75);
+% Step 3: Opt over-reserve wrapping Alt (Approve vs Reject); ThucDung <= DuTru skips directly to Step 4
+\draw[draw=hustcoverblue!65, thick] (-0.65, -4.05) rectangle (17.55, -8.85);
+\node[font=\tiny\bfseries\color{hustcoverblue}, anchor=north west, fill=blue!10, inner sep=2pt] at (-0.65, -4.05) {opt};
+\node[font=\tiny, anchor=north west] at (0.20, -4.07) {[ThucDung > DuTru] (nếu ThucDung $\le$ DuTru: bỏ qua bước này, đi thẳng Bước 7)};
 
-% Step 4: Confirm deduct stock
-\draw[msg] (0.11, -7.75) -- node[above, align=center, font=\tiny]{7. [Trưởng BP] XacNhanXuatDungAsync\\[-1pt](phieuId)} (4.09, -7.75);
-\draw[msg] (4.31, -8.20) -- node[above, font=\tiny, fill=white, inner sep=1pt]{8. part.Consume(thucDung, duTru) \& slip.ConfirmDeductStock()} (12.49, -8.20);
-\draw[msg] (4.31, -8.85) -- node[above, font=\tiny, fill=white, inner sep=1pt]{9. SaveChangesAsync() + WriteAudit() + CommitAsync()} (16.69, -8.85);
-\draw[err] (16.69, -9.45) -- node[above, font=\tiny, fill=white, inner sep=1pt]{[RowVersion xung đột] ConcurrencyConflictException $\rightarrow$ Rollback + HTTP 409} (4.31, -9.45);
-\draw[ret] (4.09, -10.05) -- node[above, align=center, font=\tiny]{HTTP 200 \texttt{PhieuDuTruXuatDto}\\[-1pt](+ cảnh báo tồn thấp)} (0.11, -10.05);
+\draw[draw=gray!75, thick] (-0.45, -4.60) rectangle (17.35, -8.65);
+\node[font=\tiny\bfseries, anchor=north west, fill=gray!18, inner sep=2pt] at (-0.45, -4.60) {alt};
+\node[font=\tiny, anchor=north west] at (0.35, -4.62) {[Phê duyệt vượt dự trù]};
+\draw[dashed, gray!75] (-0.45, -6.65) -- (17.35, -6.65);
+\node[font=\tiny, anchor=north west] at (0.35, -6.67) {[Từ chối -- dừng luồng, chờ KTV khai báo lại ở Bước 4]};
+
+\draw[msg] (0.11, -5.80) -- node[above, align=center, font=\tiny]{6a. [Quản lý] DuyetVuotDuTruAsync\\[-1pt](\texttt{LaPheDuyet=true})} (4.09, -5.80);
+\draw[msg] (4.31, -6.35) -- node[above, font=\tiny]{ApproveOverReserve() $\rightarrow$ \texttt{DaKhaiBaoThucDung}} (8.29, -6.35);
+
+\draw[err] (0.11, -7.80) -- node[above, align=center, font=\tiny]{6b. [Quản lý] DuyetVuotDuTruAsync\\[-1pt](\texttt{LaPheDuyet=false})} (4.09, -7.80);
+\draw[err] (4.31, -8.35) -- node[above, font=\tiny, fill=white, inner sep=1pt]{RejectOverReserve() $\rightarrow$ xóa ThucDung, trả \texttt{DangDuTru}} (8.29, -8.35);
+
+% Step 4: Confirm deduct stock (only when TrangThaiPhieu == DaKhaiBaoThucDung)
+\draw[msg] (0.11, -9.65) -- node[above, align=center, font=\tiny]{7. [Trưởng BP] XacNhanXuatDungAsync\\[-1pt](phieuId) [\texttt{DaKhaiBaoThucDung}]} (4.09, -9.65);
+\draw[msg] (4.31, -10.10) -- node[above, font=\tiny, fill=white, inner sep=1pt]{8a. part.Consume(thucDung, duTru, allowBelowReserved: true)} (12.49, -10.10);
+\draw[msg] (4.31, -10.65) -- node[above, font=\tiny]{8b. slip.ConfirmDeductStock()} (8.29, -10.65);
+\draw[msg] (4.31, -11.25) -- node[above, font=\tiny, fill=white, inner sep=1pt]{9. SaveChangesAsync() + WriteAuditAsync() + CommitAsync()} (16.69, -11.25);
+\draw[err] (16.69, -11.85) -- node[above, font=\tiny, fill=white, inner sep=1pt]{[RowVersion xung đột] ConcurrencyConflictException $\rightarrow$ Rollback + HTTP 409} (4.31, -11.85);
+\draw[ret] (4.09, -12.45) -- node[above, align=center, font=\tiny]{HTTP 200 \texttt{PhieuDuTruXuatDto}\\[-1pt](+ cảnh báo tồn thấp)} (0.11, -12.45);
 \end{tikzpicture}%
 }
 \caption{Sơ đồ tuần tự Luồng dự trù, duyệt vượt và xác nhận xuất trừ tồn kho 4 bước (TV1)}
@@ -804,49 +859,64 @@ Hình~\ref{fig:seq-stock-issue} đặc tả chu trình cấp phát phụ tùng 4
 \end{figure}
 
 \subsubsection*{4. Sơ đồ tuần tự ngừng thiết bị liên phân hệ và chuẩn hóa mã lỗi 2 bước}
-Hình~\ref{fig:seq-event-qt10} mô tả hai luồng tương tác miền quan trọng: (A) TV1 ngừng sử dụng thiết bị phát \texttt{EquipmentDecommissionedEvent} để TV2 tự động tắt các kế hoạch PM trong cùng giao dịch, và (B) quy trình \texttt{QT-10} chuẩn hóa mã lỗi 2 bước qua \texttt{DocumentSubmissionValidator}.
+Hình~\ref{fig:seq-event-qt10} mô tả hai luồng tương tác miền trọng tâm: (A) phân hệ Tài sản ngừng sử dụng thiết bị và phát \texttt{EquipmentDecommissionedEvent} để phân hệ Bảo trì tự động tắt các kế hoạch PM trong cùng giao dịch, và (B) quy trình \texttt{QT-10} chuẩn hóa mã lỗi 2 bước qua \texttt{DocumentSubmissionValidator}.
 
 \begin{figure}[H]
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-    lifeline/.style={draw=hustcoverblue, line width=0.75pt, fill=blue!5, font=\scriptsize\bfseries, minimum width=2.45cm, minimum height=0.72cm, align=center},
+    lifeline/.style={draw=hustcoverblue, line width=0.75pt, fill=blue!5, font=\scriptsize\bfseries, minimum width=2.35cm, minimum height=0.72cm, align=center},
     act/.style={draw=hustcoverblue!80, fill=blue!12, line width=0.6pt},
     msg/.style={-{Stealth[length=2.1mm]}, thick, draw=black!85},
     ret/.style={-{Straight Barb[length=2.1mm]}, dashed, thick, draw=teal!70!black}
 ]
-\node[lifeline] (tv1) at (0,     0) {ThietBiService\\(TV1)};
-\node[lifeline] (bus) at (4.15,  0) {IDomainEvent\\Bus (Observer)};
-\node[lifeline] (hdl) at (8.30,  0) {CrossModule\\Handler (TV2)};
-\node[lifeline] (kb)  at (12.45, 0) {KnowledgeBase\\Service (TV2)};
-\node[lifeline] (val) at (16.80, 0) {DocumentSubm.\\Validator \& UoW};
+\node[lifeline] (tv1) at (0,     0) {ThietBiService};
+\node[lifeline] (bus) at (3.65,  0) {IDomainEvent\\Bus (Observer)};
+\node[lifeline] (hdl) at (7.30,  0) {CrossModule\\Handler};
+\node[lifeline] (kb)  at (10.95, 0) {KnowledgeBase\\Service};
+\node[lifeline] (val) at (14.60, 0) {DocumentSubm.\\Validator};
+\node[lifeline] (uow) at (18.25, 0) {IUnitOfWork\\\& IAuditWriter};
 
-\foreach \x in {0, 4.15, 8.30, 12.45, 16.80} {
-    \draw[dashed, gray!70] (\x, -0.38) -- (\x, -7.90);
+\foreach \x in {0, 3.65, 7.30, 10.95, 14.60, 18.25} {
+    \draw[dashed, gray!70] (\x, -0.38) -- (\x, -9.85);
 }
 
-\filldraw[act] (-0.11, -1.15) rectangle (0.11, -3.70);
-\filldraw[act] (4.04,  -1.50) rectangle (4.26, -2.95);
-\filldraw[act] (8.19,  -2.05) rectangle (8.41, -2.90);
-\filldraw[act] (12.34, -4.65) rectangle (12.56, -7.50);
-\filldraw[act] (16.69, -5.05) rectangle (16.91, -7.35);
+\filldraw[act] (-0.11, -1.10) rectangle (0.11, -4.65);
+\filldraw[act] (3.54,  -1.80) rectangle (3.76, -3.80);
+\filldraw[act] (7.19,  -2.20) rectangle (7.41, -3.45);
+\filldraw[act] (18.14, -4.15) rectangle (18.36, -4.65);
 
-% Flow A frame (generous padding below header banner!)
-\draw[draw=hustcoverblue!65, thick] (-0.55, -0.60) rectangle (17.40, -3.90);
-\node[font=\tiny\bfseries\color{hustcoverblue}, anchor=north west, fill=blue!10, inner sep=2.5pt] at (-0.55, -0.60) {Luồng A -- Ngừng thiết bị TV1 $\rightarrow$ tự tắt kế hoạch PM TV2};
+\filldraw[act] (10.84, -5.45) rectangle (11.06, -9.45);
+\filldraw[act] (14.49, -6.00) rectangle (14.71, -6.55);
+\filldraw[act] (3.54,  -6.85) rectangle (3.76, -7.25);
+\filldraw[act] (18.14, -7.45) rectangle (18.36, -7.90);
+\filldraw[act] (14.49, -8.50) rectangle (14.71, -8.90);
+\filldraw[act] (18.14, -9.00) rectangle (18.36, -9.40);
 
-\draw[msg] (0.11, -1.65) -- node[above, align=center, font=\tiny, fill=white, inner sep=1pt]{1. tb.UpdateStatus(NgungSuDung)\\[-1pt]\& Publish(EquipmentDecommissionedEvent)} (4.04, -1.65);
-\draw[msg] (4.26, -2.20) -- node[above, font=\tiny]{2. HandleAsync(ev)} (8.19, -2.20);
-\draw[ret] (8.19, -2.85) -- node[above, font=\tiny, fill=white, inner sep=1pt]{3. plan.Deactivate() mọi kế hoạch \texttt{DangApDung}/\texttt{TamDung}} (0.11, -2.85);
-\draw[msg] (0.11, -3.55) -- node[above, font=\tiny, fill=white, inner sep=1pt]{4. SaveChangesAsync() (ghi đồng bộ cả \texttt{THIET\_BI} \& \texttt{KE\_HOACH\_BAO\_TRI} trong 1 giao dịch)} (16.69, -3.55);
+% Flow A frame
+\draw[draw=hustcoverblue!65, thick] (-0.55, -0.60) rectangle (19.05, -4.85);
+\node[font=\tiny\bfseries\color{hustcoverblue}, anchor=north west, fill=blue!10, inner sep=2.5pt] at (-0.55, -0.60) {Luồng A -- Ngừng thiết bị (Phân hệ Tài sản) $\rightarrow$ tự tắt kế hoạch PM (Phân hệ Bảo trì)};
 
-% Flow B frame (2-line labels fit cleanly inside 4.13cm gap between col 4 and col 5!)
-\draw[draw=teal!70!black, thick] (-0.55, -4.15) rectangle (17.40, -7.75);
-\node[font=\tiny\bfseries\color{teal!70!black}, anchor=north west, fill=teal!10, inner sep=2.5pt] at (-0.55, -4.15) {Luồng B -- Chuẩn hóa mã lỗi 2 bước (\texttt{QT-10}) với kiểm định đa hình LSP};
+\draw[msg] (0.11, -1.25) -- ++(0.85, 0) -- node[right, font=\tiny, fill=white, inner sep=1pt]{1a. tb.UpdateStatus(NgungSuDung)} ++(0, -0.32) -- (0.11, -1.57);
+\draw[msg] (0.11, -1.95) -- node[above, font=\tiny, fill=white, inner sep=1pt]{1b. PublishAsync(EquipmentDecommissionedEvent)} (3.54, -1.95);
+\draw[msg] (3.76, -2.35) -- node[above, font=\tiny]{2. HandleAsync(ev)} (7.19, -2.35);
+\draw[msg] (7.41, -2.65) -- ++(0.85, 0) -- node[right, font=\tiny, fill=white, inner sep=1pt]{3. plan.Deactivate() (mọi PM \texttt{DangApDung}/\texttt{TamDung})} ++(0, -0.35) -- (7.41, -3.00);
+\draw[ret] (7.19, -3.35) -- node[above, font=\tiny]{Task} (3.76, -3.35);
+\draw[ret] (3.54, -3.70) -- node[above, font=\tiny]{Task} (0.11, -3.70);
+\draw[msg] (0.11, -4.35) -- node[above, font=\tiny, fill=white, inner sep=1pt]{4. SaveChangesAsync() (ghi đồng bộ \texttt{THIET\_BI} \& \texttt{KE\_HOACH\_BAO\_TRI} trong 1 giao dịch)} (18.14, -4.35);
 
-\draw[msg] (12.56, -5.20) -- node[above, align=center, font=\tiny]{5. [KTV] ProposeByTechnician() [\texttt{ChoDuyet}]\\[-1pt]$\rightarrow$ ValidateAndBuildAuditLabel(doc)} (16.69, -5.20);
-\draw[ret] (16.69, -6.10) -- node[above, align=center, font=\tiny]{6. SaveChangesAsync()\\[-1pt]+ WriteAudit(DeXuatMaLoi)} (12.56, -6.10);
-\draw[msg] (12.56, -7.15) -- node[above, align=center, font=\tiny]{7. [Trưởng BP] ReviewFaultCode(Approve)\\[-1pt][\texttt{DaDuyet}] $\rightarrow$ Validate + Save + Audit} (16.69, -7.15);
+% Flow B frame
+\draw[draw=teal!70!black, thick] (-0.55, -5.05) rectangle (19.05, -9.65);
+\node[font=\tiny\bfseries\color{teal!70!black}, anchor=north west, fill=teal!10, inner sep=2.5pt] at (-0.55, -5.05) {Luồng B -- Chuẩn hóa mã lỗi 2 bước (\texttt{QT-10}) với kiểm định đa hình LSP};
+
+\draw[msg] (8.10, -5.65) -- node[above, font=\tiny, fill=white, inner sep=1pt]{5a. [KTV] ProposeFaultCodeAsync()} (10.84, -5.65);
+\draw[msg] (11.06, -6.15) -- node[above, align=center, font=\tiny]{5b. ValidateAndBuildAuditLabel(doc)\\[-1pt](\texttt{ProposeByTechnician() [ChoDuyet]})} (14.49, -6.15);
+\draw[ret] (14.49, -6.50) -- node[above, font=\tiny]{auditLabel} (11.06, -6.50);
+\draw[msg] (10.84, -7.05) -- node[above, font=\tiny, fill=white, inner sep=1pt]{5c. PublishAsync(FaultCodeProposedEvent)} (3.76, -7.05);
+\draw[msg] (11.06, -7.65) -- node[above, font=\tiny, fill=white, inner sep=1pt]{6. SaveChangesAsync() + WriteAuditAsync(DeXuatMaLoi)} (18.14, -7.65);
+\draw[msg] (8.10, -8.25) -- node[above, font=\tiny, fill=white, inner sep=1pt]{7a. [Trưởng BP] ReviewFaultCodeAsync(req)} (10.84, -8.25);
+\draw[msg] (11.06, -8.70) -- node[above, font=\tiny]{7b. ValidateAndBuildAuditLabel(doc) [\texttt{DaDuyet}]} (14.49, -8.70);
+\draw[msg] (11.06, -9.25) -- node[above, font=\tiny, fill=white, inner sep=1pt]{7c. SaveChangesAsync() + WriteAuditAsync(DuyetMaLoi)} (18.14, -9.25);
 \end{tikzpicture}%
 }
 \caption{Sơ đồ tuần tự Ngừng thiết bị liên phân hệ (\texttt{EquipmentDecommissionedEvent}) và Chuẩn hóa mã lỗi 2 bước (\texttt{QT-10})}
@@ -860,15 +930,15 @@ Khi lập kế hoạch PM theo chu kỳ tháng, quý hoặc năm bắt đầu v�
 \[
 \text{Day}_{\text{target}} = \min\!\big(a,\; \text{DaysInMonth}(y', m')\big)
 \]
-Khi đóng lệnh PM ở ngày thực tế $t_{\text{actual}}$ đối chiếu với hạn kế hoạch $t_{\text{due}}$, hàm \texttt{CalculateNextDueDateAfterCompletion} bảo đảm không trôi lịch sớm hơn kỳ hạn: nếu $\text{AddCycle}(t_{\text{actual}}, a) \le t_{\text{due}}$ thì tính kỳ kế tiếp từ $t_{\text{due}}$, ngược lại tính từ $t_{\text{actual}}$. Khi cập nhật kế hoạch, \texttt{KE\_HOACH\_BAO\_TRI.UpdateSchedule} đồng bộ luôn \texttt{NgayBatDauApDung} mới để giữ đúng mốc neo cho các kỳ sau. Tiến trình nền \texttt{PmAutoSyncBackgroundService} dùng khóa \texttt{PmSyncLock} (\texttt{SemaphoreSlim(1,1)}) chống sinh trùng lệnh đồng thời.
+Khi đóng lệnh PM ở ngày thực tế $t_{\text{actual}}$ đối chiếu với hạn kế hoạch $t_{\text{due}}$, hàm \texttt{CalculateNextDueDateAfterCompletion} bảo đảm không trôi lịch sớm hơn kỳ hạn: nếu $\text{AddCycle}(t_{\text{actual}}, a) \le t_{\text{due}}$ thì tính kỳ kế tiếp từ $t_{\text{due}}$, ngược lại tính từ $t_{\text{actual}}$. Khi cập nhật kế hoạch, \texttt{KE\_HOACH\_BAO\_TRI.UpdateSchedule} đồng bộ luôn \texttt{NgayBatDauApDung} mới để giữ đúng mốc neo cho các kỳ sau. Khi tiến trình nền \texttt{PmAutoSyncBackgroundService} kích hoạt đồng bộ định kỳ, \texttt{KeHoachService} sử dụng khóa \texttt{PmSyncLock} (\texttt{SemaphoreSlim(1,1)}) nhằm chống sinh trùng lệnh đồng thời.
 
 \subsubsection*{2. Thuật toán tìm kiếm tiếng Việt tự nhiên có trọng số}
-Nhằm giúp KTV nhập cụm từ mô tả hiện trường tự do (ví dụ \textit{``trục chính rung lắc kêu rít quá nhiệt''}) để tìm nhanh bài học xử lý và gợi ý mã lỗi chuẩn, chiến lược \texttt{WeightedNaturalSearchStrategy} thực thi 4 bước:
+Nhằm giúp KTV nhập cụm từ mô tả hiện trường tự do (ví dụ \textit{``trục chính rung lắc kêu rít quá nhiệt''}) để tìm nhanh bài học xử lý và gợi ý mã lỗi chuẩn, luồng chấm điểm và xếp hạng gồm 4 bước (Bước 1--3 do chiến lược \texttt{WeightedNaturalSearchStrategy} thực thi, Bước 4 do \texttt{KnowledgeBaseService} tổng hợp):
 \begin{enumerate}[leftmargin=0.9cm]
     \item Chuẩn hóa chuỗi bỏ dấu tiếng Việt qua \texttt{TextSearchHelper.Normalize}, tách token và lọc bỏ danh sách hư từ (\textit{stop words}).
     \item Khớp nguyên cụm truy vấn trên từng trường dữ liệu có trọng số giảm dần $w_i = K - i$: cộng $+60 \cdot w_i$ điểm.
     \item Khớp từng token có nghĩa theo cơ chế \textit{Weighted OR}: lấy trường khớp có trọng số cao nhất cộng $+20 \cdot w_i$, cộng thưởng độ phủ khi khớp $\ge 2$ từ khóa.
-    \item Xếp hạng giảm dần theo \texttt{MatchScore}, cộng thưởng ưu tiên cho bài học tiêu biểu (\texttt{LaBaiHocTieuBieu}) và loại trừ mã dự phòng \texttt{LOI-CHUA-PHAN-LOAI} khỏi danh sách gợi ý chuẩn.
+    \item \texttt{KnowledgeBaseService} xếp hạng giảm dần theo \texttt{MatchScore}, cộng thưởng ưu tiên cho bài học tiêu biểu (\texttt{LaBaiHocTieuBieu}) và loại trừ mã dự phòng \texttt{LOI-CHUA-PHAN-LOAI} khỏi danh sách gợi ý chuẩn.
 \end{enumerate}
 
 \subsubsection*{3. Chiến lược tính hạn SLA dừng máy, bảo toàn tồn kho và tính giờ công -- dừng máy}
@@ -879,10 +949,10 @@ Nhằm giúp KTV nhập cụm từ mô tả hiện trường tự do (ví dụ \
     \text{HanPhanHoi} = t_{\text{gui}} + T_{\text{SLA}}\ \text{(phút)}
     \]
     \item \textbf{Bất biến tồn kho và giờ công thực tế theo phân đoạn:} Tồn khả dụng tính động $\text{TonKhoKhaDung}(p) = \text{TonHienCo}(p) - \text{DangDuTru}(p)$ kèm ràng buộc $\text{TonHienCo}(p) \ge 0$ và token \texttt{RowVersion}. Với lệnh bảo trì có tạm dừng, điều chuyển hoặc bổ sung KTV giữa chừng, hệ thống chốt giờ công theo từng đoạn $[t_{\text{segStart}}, t_{\text{segEnd}}]$ dựa trên mốc nhật ký \texttt{[WO\_START]}/\texttt{[WO\_RESUME]} và cộng dồn vào từng bản ghi \texttt{PHAN\_CONG\_KTV.SoGioCongThucTe} (kể cả phân công đã chuyển \texttt{HuyDieuChuyen} nhưng có giờ công $> 0$), đồng thời loại bỏ hoàn toàn thời gian tạm dừng.
-    \item \textbf{Tổng thời gian dừng máy trong kỳ $[T_{\text{start}}, T_{\text{end}}]$:} Loại trừ các lệnh \texttt{DaHuy} ở cả Dashboard, \texttt{BC1} và \texttt{BC4}:
+    \item \textbf{Tổng thời gian dừng máy trong kỳ $[T_{\text{start}}, T_{\text{end}}]$:} Loại trừ các lệnh \texttt{DaHuy} ở cả Dashboard, \texttt{BC1} và \texttt{BC4}, với $\Delta t(b)$ là hiệu thời gian $t_{\text{khoiPhuc}}(b) - t_{\text{xayRa}}(b)$ tính theo đơn vị giờ:
     \[
     T_{\text{down}} = \sum_{\substack{b \in \mathcal{B}_{\text{CoDungMay}} \\ \text{Lenh}(b) \ne \text{DaHuy}}}
-    \max\!\Big(0,\; \big(t_{\text{khoiPhuc}}(b) - t_{\text{xayRa}}(b)\big).\text{TotalHours}\Big)
+    \max\!\big(0,\; \Delta t(b)\big)
     \]
 \end{itemize}
 
@@ -954,38 +1024,40 @@ Cơ sở dữ liệu vật lý \texttt{cmms\_db} triển khai trên \textbf{MySQ
     \textbf{\texttt{CHI\_TIET\_PHIEU\_XUAT}} ($n$--$n$)
 };
 
-% Clean FK arrows with 2-line stacked labels strictly inside open corridors!
+% Clean FK arrows (FK holder -> referenced table, strictly inside open corridors!)
 \draw[fk] (g1.east) -- node[above, align=center]{\texttt{NhanVienId},\\[-1pt]\texttt{NguoiDuyetId}} (g2.west);
 \draw[fk] (g3.west) -- node[above, align=center]{\texttt{NhomTB},\\[-1pt]\texttt{DonViId}} (g2.east);
-\draw[fk] (g4a.north) -- node[left]{\texttt{NguoiBao/Duyet}} (g1.south);
-\draw[fk] (g4a.east) -- node[above, align=center]{\texttt{YeuCauId}\\[-1pt](1--0..1)} (g4b.west);
+\draw[fk] (g4a.north east) -- node[above, sloped, fill=white, inner sep=1pt]{\texttt{NguoiBao/Duyet} (\texttt{NHAN\_VIEN})} (g2.south west);
+\draw[fk] (g4b.west) -- node[above, align=center]{\texttt{YeuCauId}\\[-1pt](0..1--1)} (g4a.east);
 \draw[fk] (g4b.north) -- node[left]{\texttt{MaLoiId, KTV, MucUuTien}} (g2.south);
 \draw[fk] (g4b.north east) -- node[above, sloped, fill=white, inner sep=1pt]{\texttt{ThietBiId (TV2 $\rightarrow$ TV1)}} (g3.south west);
-\draw[fk] (g5.north) -- node[right]{\texttt{PhuTungId} (\texttt{DINH\_MUC})} (g3.south);
+\draw[fk] (g3.south) -- node[right]{\texttt{PhuTungId} (\texttt{DINH\_MUC})} (g5.north);
 \draw[fk] (g5.west) -- node[above, align=center]{\texttt{LenhBaoTriId}\\[-1pt](TV1 $\rightarrow$ TV2)} (g4b.east);
 \end{tikzpicture}%
 }
-\caption[Sơ đồ cụm thực thể CSDL 27 bảng 3NF và liên kết liên phân hệ]{Sơ đồ tổ chức 27 bảng CSDL chuẩn 3NF (7 bảng $n$--$n$ in đậm) và các khóa ngoại cầu nối TV1 $\leftrightarrow$ TV2}
+\caption[Sơ đồ cụm thực thể CSDL 27 bảng 3NF và liên kết liên phân hệ]{Sơ đồ tổ chức 27 bảng CSDL chuẩn 3NF (7 bảng $n$--$n$ in đậm) và các khóa ngoại cầu nối liên phân hệ}
 \label{fig:erd-clusters}
 \end{figure}
 
 Bốn cơ chế lưu trữ nâng cao được cấu hình trong \texttt{CmmsDbContext.cs}:
 \begin{enumerate}[leftmargin=0.9cm]
     \item \textbf{Optimistic Concurrency (\texttt{RowVersion}):} Cấu hình token kiểm tra đồng thời trên \texttt{LENH\_BAO\_TRI} và \texttt{PHU\_TUNG}. Khi hai phiên cập nhật đồng thời, \texttt{EfUnitOfWork} bắt \texttt{DbUpdateConcurrencyException} và ném \texttt{ConcurrencyConflictException} để \texttt{ExceptionHandlingMiddleware} trả mã HTTP \texttt{409 Conflict} thay vì ghi đè âm thầm.
-    \item \textbf{Shadow Property cho Kho Tri thức:} Thuộc tính \texttt{LaBaiHocTieuBieu} trên \texttt{BAO\_CAO\_SU\_CO} được ánh xạ dạng Shadow Property trong EF Core để tách sạch cờ quản trị tri thức (TV2) khỏi thực thể báo cáo sự cố (TV1).
+    \item \textbf{Shadow Property cho Kho Tri thức:} Thuộc tính \texttt{LaBaiHocTieuBieu} trên \texttt{BAO\_CAO\_SU\_CO} được ánh xạ dạng Shadow Property trong EF Core để tách biệt cờ quản trị tri thức khỏi thực thể báo cáo sự cố.
     \item \textbf{Bộ chuyển đổi \texttt{DateOnly} tương thích MySQL/SQLite:} Toàn bộ cột ngày (\texttt{NgayDuaVaoSuDung}, \texttt{NgayBatDauApDung}, \texttt{NgayHoanThanhGanNhat}, \texttt{NgayDenHanTiepTheo}) ánh xạ qua \texttt{ValueConverter<DateOnly, DateTime>} sang kiểu \texttt{date}, giúp cùng một \texttt{CmmsDbContext} chạy đồng nhất trên cả MySQL 8.0 thật và SQLite In-Memory khi kiểm thử.
     \item \textbf{Nhật ký kiểm toán chỉ thêm (\textit{Append-Only}):} Bảng \texttt{NHAT\_KY\_HE\_THONG} lưu \texttt{DiaChiIP} và \texttt{NguonTruyCap} (\texttt{'LAN'} hoặc \texttt{'Internet'}), không cung cấp bất kỳ thao tác sửa/xóa bản ghi nào ở tầng ứng dụng.
 \end{enumerate}
 
+\noindent\textbf{Chính sách xóa dữ liệu và toàn vẹn tham chiếu (\texttt{ON DELETE}):} Các liên kết chính tới chứng từ kho và danh mục gốc (như \texttt{THIET\_BI}, \texttt{PHU\_TUNG}, \texttt{NHAN\_VIEN}, \texttt{LENH\_BAO\_TRI} $\rightarrow$ \texttt{PHIEU\_DU\_TRU\_XUAT\_DUNG}) áp dụng ràng buộc \texttt{ON DELETE RESTRICT} nhằm chặn xóa cứng bản ghi đã phát sinh dữ liệu liên quan. Ràng buộc \texttt{ON DELETE CASCADE} chỉ dùng cho các bảng chi tiết sở hữu nội bộ (như \texttt{VAI\_TRO\_QUYEN}, \texttt{THONG\_SO\_THIET\_BI}, \texttt{BAO\_CAO\_SU\_CO} theo \texttt{LENH\_BAO\_TRI}), còn các khóa ngoại tham chiếu tùy chọn (như \texttt{YeuCauId}, \texttt{KeHoachId}, \texttt{MaLoiId}, \texttt{NguoiDuyetId}) áp dụng \texttt{ON DELETE SET NULL}. Đối với thiết bị, nhân sự hoặc lệnh bảo trì đã có lịch sử, hệ thống sử dụng chuyển trạng thái xóa mềm (\texttt{NgungSuDung}, \texttt{DaNghiViec}, \texttt{DaHuy}) để bảo toàn toàn vẹn tham chiếu và dữ liệu kiểm toán.
+
 \section{Các Design Patterns áp dụng}\label{subsec:gof}
 
-Hệ thống vận dụng thực chất \textbf{5 mẫu thiết kế GoF/kiến trúc} phân bố ở cả TV1, TV2 và tầng dùng chung (Bảng~\ref{tab:gof-summary}), dưới đây trình bày đầy đủ 4 nội dung (\textit{Tên mẫu \& nhóm}, \textit{Vấn đề}, \textit{Giải pháp kèm mã nguồn}, \textit{Kết quả \& đánh đổi}) cho từng mẫu.
+Hệ thống vận dụng thực chất \textbf{4 mẫu thiết kế GoF} (gồm \textit{State}, \textit{Strategy} $\times 3$, \textit{Decorator} và \textit{Observer}, phân bố trên cả hai phân hệ nghiệp vụ và cầu nối dùng chung như Bảng~\ref{tab:gof-summary}); các mẫu kiến trúc lưu trữ và tách tầng (\textit{Repository}, \textit{Unit of Work} và \textit{Ports/Adapter}) đã được trình bày riêng ở Mục~\ref{sec:kientruc} và không tính gộp vào định mức mẫu GoF. Dưới đây trình bày đầy đủ 4 nội dung (\textit{Tên mẫu \& nhóm}, \textit{Vấn đề}, \textit{Giải pháp kèm mã nguồn minh họa tiêu biểu}, \textit{Kết quả \& đánh đổi}) cho từng mẫu GoF.
 
 \begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Tổng hợp các mẫu Design Pattern GoF áp dụng trong mã nguồn CMMS}
+\caption{Tổng hợp 4 mẫu Design Pattern GoF áp dụng trong mã nguồn CMMS}
 \label{tab:gof-summary}
 \begin{tabularx}{\textwidth}{|L{2.2cm}|C{1.8cm}|C{1.4cm}|Y|}
 \hline
@@ -1002,8 +1074,6 @@ Hệ thống vận dụng thực chất \textbf{5 mẫu thiết kế GoF/kiến 
 \rowcolor{cklzebra}
 \textbf{Observer} & Behavioral & Cầu nối & \texttt{IDomainEventBus}, \texttt{InProcessDomainEventBus}, 4 sự kiện vòng đời \& \texttt{WorkOrderLifecycleCrossModuleHandler} \\
 \hline
-\textbf{Repository, UoW \& Ports} & Kiến trúc / Adapter & TV1 \& TV2 & 15 Repository Interfaces, \texttt{EfUnitOfWork}, \texttt{EfCrossModulePorts} (\texttt{IKhoInventoryPort}, \texttt{IEquipmentPort}, \texttt{IKnowledgeBaseQueryPort}) \\
-\hline
 \end{tabularx}
 \end{table}
 
@@ -1019,23 +1089,24 @@ Hệ thống vận dụng thực chất \textbf{5 mẫu thiết kế GoF/kiến 
     \item \textbf{Vấn đề:} Hệ thống có ba điểm biến thiên thuật toán độc lập: (i) tính hạn phản hồi SLA theo tình trạng dừng máy (TV1), (ii) tính điểm tìm kiếm tiếng Việt trên Kho tri thức (TV2), và (iii) kết xuất báo cáo ra nhiều định dạng tệp Excel/PDF (TV2).
     \item \textbf{Giải pháp:} Tách ba giao diện \texttt{IIncidentSlaPolicy}, \texttt{ISearchScoringStrategy} và \texttt{IReportExporter}. Tại \texttt{YeuCauService}, danh sách \texttt{IEnumerable<IIncidentSlaPolicy>} được duyệt ưu tiên chiến lược chuyên biệt trước \texttt{StandardSlaPolicy} để không phụ thuộc thứ tự đăng ký DI:
 \end{itemize}
-\begin{lstlisting}[language=CSharp,caption={Áp dụng Strategy Pattern cho chính sách SLA trong YeuCauService (TV1)}]
+\begin{lstlisting}[language=CSharp,caption={Áp dụng Strategy Pattern cho chính sách SLA trong YeuCauService}]
 // CMMS.Shared/Policies/CriticalMachineStopSlaPolicy.cs
 public sealed class CriticalMachineStopSlaPolicy : IIncidentSlaPolicy
 {
-    public string PolicyName => "CriticalMachineStop";
-    public bool CanHandle(IncidentSlaContext ctx) => ctx.MayDangDung;
-    public DateTime CalculateResponseDeadline(IncidentSlaContext ctx)
+    public const int MinimumResponseMinutes = 15;
+    public string PolicyCode => "CRITICAL_MACHINE_STOP_SLA";
+    public bool CanHandle(IncidentSlaContext context) => context.MayDangDung;
+    public DateTime CalculateResponseDeadline(IncidentSlaContext context)
     {
-        var baseMinutes = Math.Max(1, ctx.BaseThoiHanPhanHoiPhut);
-        var shortened = (int)Math.Ceiling(baseMinutes * 0.5);
-        var effectiveMinutes = Math.Min(baseMinutes, Math.Max(15, shortened));
-        return ctx.ThoiDiemGui.AddMinutes(effectiveMinutes);
+        int baseMinutes = Math.Max(1, context.BaseThoiHanPhanHoiPhut);
+        int reducedMinutes = (int)Math.Ceiling(baseMinutes * 0.5);
+        int effectiveMinutes = Math.Min(baseMinutes, Math.Max(MinimumResponseMinutes, reducedMinutes));
+        return context.ThoiDiemGui.AddMinutes(effectiveMinutes);
     }
 }
 \end{lstlisting}
 \begin{itemize}[leftmargin=0.9cm]
-    \item \textbf{Kết quả \& đánh đổi:} Tuân thủ triệt để OCP (thêm \texttt{SafetyHazardSlaPolicy} hay \texttt{CsvReportExporter} không cần sửa Service); đánh đổi là cần quy ước rõ độ ưu tiên chọn chiến lược khi nhiều chiến lược cùng khớp.
+    \item \textbf{Kết quả \& đánh đổi:} Tuân thủ triệt để OCP (thêm \texttt{SafetyHazardSlaPolicy} hay \texttt{CsvReportExporter} không cần sửa Service; riêng \texttt{ExactPrefixSearchStrategy} là chiến lược mở rộng dự phòng sẵn sàng kích hoạt qua DI); đánh đổi là cần quy ước rõ độ ưu tiên chọn chiến lược khi nhiều chiến lược cùng khớp.
 \end{itemize}
 
 \subsection*{Mẫu 3: Decorator Pattern (Nhóm Structural -- TV2)}
@@ -1045,16 +1116,16 @@ public sealed class CriticalMachineStopSlaPolicy : IIncidentSlaPolicy
     \item \textbf{Kết quả \& đánh đổi:} Mọi định dạng xuất mới đều tự động hưởng kiểm tra và ghi log mà không sửa mã lõi Exporter; đánh đổi là thêm một lớp bọc trong Call Stack khi gỡ lỗi.
 \end{itemize}
 
-\subsection*{Mẫu 4: Observer Pattern / In-Process Domain Event Bus (Nhóm Behavioral -- Cầu nối TV1 $\leftrightarrow$ TV2)}
+\subsection*{Mẫu 4: Observer Pattern / In-Process Domain Event Bus (Nhóm Behavioral -- Cầu nối liên phân hệ)}
 \begin{itemize}[leftmargin=0.9cm]
-    \item \textbf{Vấn đề:} Khi TV2 đóng/hủy lệnh cần cập nhật trạng thái \texttt{THIET\_BI}, \texttt{YEU\_CAU\_BAO\_TRI} và nhả giữ chỗ \texttt{PHU\_TUNG} (TV1); ngược lại khi TV1 ngừng sử dụng thiết bị cần tắt các \texttt{KE\_HOACH\_BAO\_TRI} (TV2). Gọi trực tiếp Service hai chiều sẽ tạo phụ thuộc vòng.
+    \item \textbf{Vấn đề:} Khi phân hệ Bảo trì đóng hoặc hủy lệnh cần cập nhật trạng thái \texttt{THIET\_BI}, \texttt{YEU\_CAU\_BAO\_TRI} và nhả giữ chỗ \texttt{PHU\_TUNG} ở phân hệ Tài sản -- Kho; ngược lại, khi phân hệ Tài sản ngừng sử dụng thiết bị cần tắt các \texttt{KE\_HOACH\_BAO\_TRI} tương ứng. Gọi trực tiếp Service hai chiều sẽ tạo phụ thuộc vòng.
     \item \textbf{Giải pháp:} Giao tiếp bất đồng bộ trong tiến trình qua \texttt{IDomainEventBus} với 4 sự kiện (\texttt{WorkOrderStartedEvent}, \texttt{WorkOrderClosedEvent}, \texttt{WorkOrderCancelledEvent}, \texttt{EquipmentDecommissionedEvent}) được \texttt{WorkOrderLifecycleCrossModuleHandler} xử lý trong cùng Scope \texttt{IUnitOfWork}.
-    \item \textbf{Kết quả \& đánh đổi:} Khử hoàn toàn phụ thuộc vòng giữa TV1 và TV2, đồng thời bảo toàn tính nguyên tử ACID (nếu lỗi ở Handler, toàn bộ giao dịch Rollback sạch); đánh đổi là cần theo dõi danh sách Handler đăng ký tại Composition Root.
+    \item \textbf{Kết quả \& đánh đổi:} Tránh được phụ thuộc vòng giữa các phân hệ nghiệp vụ, đồng thời bảo toàn tính nguyên tử ACID (nếu xảy ra lỗi ở Handler, toàn bộ giao dịch được hoàn nguyên); đánh đổi là cần theo dõi danh sách Handler đăng ký tại Composition Root.
 \end{itemize}
 
 \section{Thiết kế giao diện}\label{sec:giaodien}
 
-Giao diện Web SPA (\texttt{CMMS.Frontend}, React 19 + Ant Design) được tổ chức chuẩn theo mô hình \textbf{Form Main -- Form Master -- Form Detail}, tách rõ Cổng tra cứu công khai (\texttt{PublicLayout}) với Vùng tác nghiệp nội bộ (\texttt{InternalLayout} -- điểm vào duy nhất) như Hình~\ref{fig:ui-master-detail}.
+Giao diện Web SPA (\texttt{CMMS.Frontend}, React 19 + Ant Design) được tổ chức chuẩn theo mô hình \textbf{Form Main -- Form Master -- Form Detail}, tách rõ Cổng tra cứu công khai (\texttt{PublicLayout}), màn hình đăng nhập độc lập (\texttt{LoginView}) và Vùng tác nghiệp nội bộ (\texttt{InternalLayout} -- điểm vào duy nhất gồm 10 màn hình nội bộ, tổng 12 Views toàn SPA) như Hình~\ref{fig:ui-master-detail}.
 
 \begin{figure}[H]
 \centering
@@ -1067,8 +1138,8 @@ Giao diện Web SPA (\texttt{CMMS.Frontend}, React 19 + Ant Design) được t�
     biarr/.style={{Stealth[length=2.0mm]}-{Stealth[length=2.0mm]}, thick, draw=hustcoverblue}
 ]
 % Entry shells
-\node[pub, text width=4.2cm] (pub) at (0, 2.8) {Vùng Công khai (\texttt{PublicLayout})\\[-1pt]{\tiny\normalfont \texttt{PublicPortalView.tsx} (3.3 -- Không cần đăng nhập)}};
-\node[shell, text width=5.6cm] (main) at (7.4, 2.8) {Form Main -- App Shell (\texttt{InternalLayout.tsx})\\[-1pt]{\tiny\normalfont Menu động theo 22 quyền RBAC $\cdot$ 12 Views $\cdot$ Nút Đăng xuất / Hồ sơ}};
+\node[pub, text width=4.3cm] (pub) at (0, 2.8) {Vùng Công khai (\texttt{PublicLayout})\\[-1pt]{\tiny\normalfont \texttt{PublicPortalView.tsx} (1 View -- Không cần đăng nhập)}};
+\node[shell, text width=5.8cm] (main) at (8.4, 2.8) {Form Main -- App Shell (\texttt{InternalLayout.tsx})\\[-1pt]{\tiny\normalfont Menu động theo 22 quyền RBAC $\cdot$ 10 Views nội bộ $\cdot$ Đăng xuất / Hồ sơ}};
 
 % Form Master
 \node[box, text width=6.6cm] (master) at (2.8, -0.7) {
@@ -1090,15 +1161,15 @@ Giao diện Web SPA (\texttt{CMMS.Frontend}, React 19 + Ant Design) được t�
 
 % 4 Master-Detail screens bar (cleanly spaced below Form Master & Detail!)
 \node[box, text width=15.4cm, fill=blue!2, draw=hustcoverblue!55] (views) at (7.15, -4.85) {
-    \textbf{Ánh xạ 4 cụm Master--Detail trọng tâm và các màn hình chức năng:}
+    \textbf{Ánh xạ 10 màn hình nội bộ (4 cụm Master--Detail trọng tâm và 6 màn hình chức năng):}
     (1) \texttt{EquipmentView}: Thiết bị 2 cấp $\leftrightarrow$ Thông số, Định mức, Lịch sử, Xem PDF;
     (2) \texttt{CatalogView}: Đơn vị, Nhóm máy, Mã lỗi (\texttt{FaultCodeModals}), Mẫu Checklist $\leftrightarrow$ Hạng mục $[Min, Max]$;
     (3) \texttt{MaintenanceView}: Yêu cầu sự cố, Kế hoạch PM, Lệnh bảo trì $\leftrightarrow$ Phân công KTV, Checklist, Báo cáo sự cố, Nghiệm thu;
     (4) \texttt{InventoryView}: Phụ tùng, Phiếu cập nhật tồn, Phiếu xuất dùng 4 bước $\leftrightarrow$ Dòng chi tiết vật tư.
-    Cùng các màn hình: \texttt{DashboardView}, \texttt{KnowledgeBaseView}, \texttt{ReportsView} (\texttt{BC1}--\texttt{BC7}), \texttt{SystemAdminView}, \texttt{TemplatesView}, \texttt{LoginView}, \texttt{ProfileView}.
+    Cùng 6 màn hình nội bộ: \texttt{DashboardView}, \texttt{KnowledgeBaseView}, \texttt{ReportsView} (\texttt{BC1}--\texttt{BC7}), \texttt{SystemAdminView}, \texttt{TemplatesView}, \texttt{ProfileView}.
 };
 
-\draw[arr] (pub.east) -- node[above, font=\tiny]{Đăng nhập} (main.west);
+\draw[arr] (pub.east) -- node[above, align=center, font=\tiny]{Đăng nhập\\[-1pt](\texttt{LoginView.tsx})} (main.west);
 \draw[arr] ([xshift=-1.6cm]main.south) |- (master.north);
 \draw[arr] ([xshift=1.6cm]main.south)  |- (detail.north);
 \draw[biarr] (master.east) -- node[above, font=\tiny]{Thêm/Sửa/Xem} node[below, font=\tiny]{Trở lại} (detail.west);
