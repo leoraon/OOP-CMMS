@@ -109,7 +109,7 @@
 \addcontentsline{toc}{chapter}{Lời cảm ơn}
 \markboth{Lời cảm ơn}{Lời cảm ơn}
 
-Nhóm xin gửi lời cảm ơn chân thành tới giảng viên hướng dẫn \GiangVienHD{} cùng các thầy cô Khoa Toán -- Tin, Đại học Bách khoa Hà Nội đã tận tình giảng dạy, định hướng và góp ý trong suốt học phần \textit{Lập trình hướng đối tượng} (MI4090). Những nhận xét sâu sắc về cách thiết kế lớp miền giàu hành vi, phân tách trách nhiệm giữa các phân hệ, vận dụng mẫu thiết kế và kiểm định tính toàn vẹn dữ liệu đã giúp nhóm hoàn thiện báo cáo và sản phẩm sát với bài toán thực tế tại nhà máy.
+Nhóm xin gửi lời cảm ơn chân thành tới giảng viên hướng dẫn \GiangVienHD{} đã tận tình giảng dạy, định hướng và góp ý trong suốt học phần \textit{Lập trình hướng đối tượng} (MI4090) 
 
 Trong quá trình thực hiện bài tập lớn, việc kết nối đồng bộ toàn bộ vòng đời bảo trì thiết bị từ hồ sơ tài sản, tiếp nhận sự cố, điều phối lệnh, kiểm soát phụ tùng đến kho tri thức sự cố đòi hỏi sự rà soát kỹ lưỡng cả về mô hình hướng đối tượng lẫn kỷ luật làm việc nhóm. Do thời gian và kinh nghiệm thực tiễn còn hạn chế, báo cáo khó tránh khỏi những điểm có thể tiếp tục cải thiện; nhóm rất mong nhận được ý kiến đóng góp của thầy cô để hoàn thiện hệ thống tốt hơn.
 
@@ -123,18 +123,18 @@ Trong quá trình thực hiện bài tập lớn, việc kết nối đồng b�
 \addcontentsline{toc}{chapter}{Lời mở đầu}
 \markboth{Lời mở đầu}{Lời mở đầu}
 
-Tại các nhà máy gia công cơ khí, việc duy trì trạng thái vận hành ổn định cho các thiết bị chủ lực như máy CNC, máy ép thủy lực, robot hàn, hệ thống khí nén và lò hơi đòi hỏi sự phối hợp đồng bộ giữa bảo dưỡng phòng ngừa định kỳ và xử lý sự cố đột xuất. Khi công tác theo dõi lý lịch thiết bị, báo hỏng, điều phối kỹ thuật viên, cấp phát vật tư và tổng hợp lịch sử vẫn thực hiện rời rạc trên sổ giấy hoặc bảng tính phân tán, nhà máy gặp nhiều khó khăn trong việc kiểm soát tiến độ, thời gian dừng máy và sai lệch tồn kho.
+Tại các nhà máy gia công cơ khí, việc duy trì trạng thái vận hành ổn định cho các thiết bị chủ lực như máy CNC, máy ép thủy lực,...đòi hỏi sự phối hợp đồng bộ giữa bảo dưỡng phòng ngừa định kỳ và xử lý sự cố đột xuất. Khi công tác theo dõi lý lịch thiết bị, báo hỏng, điều phối kỹ thuật viên, cấp phát vật tư và tổng hợp lịch sử vẫn thực hiện rời rạc trên sổ giấy hoặc bảng tính phân tán, nhà máy gặp nhiều khó khăn trong việc kiểm soát tiến độ, thời gian dừng máy và sai lệch tồn kho.
 
-Nhằm giải quyết bài toán trên, nhóm nghiên cứu và xây dựng \textit{Hệ thống thông tin quản lý bảo trì thiết bị cho nhà máy gia công cơ khí} theo kiến trúc Web tập trung (Web CMMS), sử dụng nền tảng ASP.NET Core 10 kết hợp Entity Framework Core ở máy chủ, React/TypeScript/Ant Design ở giao diện người dùng và cơ sở dữ liệu MySQL 8.0 gồm 27 bảng chuẩn 3NF. Hệ thống bao phủ trọn vẹn 6 phân hệ chức năng (22 chức năng cấp 2, 58 chức năng lá), áp dụng cơ chế phân quyền RBAC gồm 5 vai trò với 22 mã quyền, đồng thời tách biệt vùng tra cứu thiết bị công khai cho công nhân tại xưởng với vùng quản trị -- tác nghiệp nội bộ có kiểm toán bất biến (\textit{Audit Trail}) phân biệt mạng LAN và Internet.
+Nhằm giải quyết bài toán trên, nhóm nghiên cứu và xây dựng Hệ thống thông tin quản lý bảo trì thiết bị cho nhà máy gia công cơ khí (Web CMMS) theo hướng tiếp cận lập trình hướng đối tượng và kiến trúc phân tầng rõ ràng. Giải pháp chú trọng mô hình hóa nghiệp vụ qua thiết kế lớp chặt chẽ, vận dụng các nguyên lý SOLID và mẫu thiết kế (Design Pattern) phù hợp nhằm đảm bảo tính mô-đun, dễ bảo trì và mở rộng. Hệ thống được hiện thực hóa trên nền tảng Web với ASP.NET Core, React/TypeScript và MySQL, đáp ứng đồng bộ quy trình quản lý bảo trì và kiểm soát truy cập trong nhà máy.
 
 Phần mở đầu báo cáo trình bày các danh mục tra cứu, bảng phân công công việc và \textbf{Bảng đối chiếu checklist bài tập lớn} nhằm thuận tiện cho việc theo dõi và đánh giá. Nội dung chính được tổ chức thành 6 chương:
 \begin{itemize}[leftmargin=0.9cm]
-  \item \textbf{Chương~\ref{chap:khaosat} -- Khảo sát:} Trình bày bối cảnh, hai quy trình nghiệp vụ cốt lõi (bảo trì sự cố và bảo trì phòng ngừa), đánh giá hiện trạng, khảo sát các hệ thống CMMS tham khảo, phạm vi -- mục tiêu dự án và đầu ra khảo sát với bộ 6 biểu mẫu chuẩn.
-  \item \textbf{Chương~\ref{chap:phantich} -- Phân tích hệ thống:} Mô tả yêu cầu chức năng và phi chức năng, sơ đồ phân cấp chức năng BFD 6 phân hệ -- 22 chức năng cấp 2, đặc tả tác nhân kèm ma trận phân quyền 5 vai trò $\times$ 22 mã quyền, sơ đồ ca sử dụng, luồng nghiệp vụ chính và phân tích dữ liệu miền 27 bảng 3NF.
-  \item \textbf{Chương~\ref{chap:thietke} -- Thiết kế kiến trúc, hướng đối tượng và cơ sở dữ liệu:} Trình bày kiến trúc 5 tầng phân tách sạch ranh giới TV1 -- TV2, thiết kế lớp theo quy trình chuẩn (danh sách lớp, sơ đồ lớp UML đủ 6 quan hệ, bảng ánh xạ 4 tính chất OOP và 5 nguyên lý SOLID, 4 sơ đồ hành vi, các thuật toán cốt lõi), thiết kế CSDL 3NF và cơ chế lưu trữ, các mẫu Design Pattern GoF áp dụng và thiết kế giao diện Master -- Detail.
-  \item \textbf{Chương~\ref{chap:caidat} -- Cài đặt và triển khai hệ thống:} Trình bày môi trường cài đặt, cấu trúc dự án, quy ước lập trình -- đặt tên -- tổ chức giải pháp, mô tả cài đặt các chức năng chính kèm bảo mật tầng HTTP/dữ liệu và quy trình khởi chạy sạch.
-  \item \textbf{Chương~\ref{chap:kiemthu} -- Kiểm thử:} Trình bày phương pháp và kiến trúc bộ kiểm thử tự động hai tầng (139/139 ca PASS, trong đó 67 ca Unit thuần bộ nhớ không chạm CSDL), ma trận truy vết ca kiểm thử, đối chứng số liệu trên 1.794 dòng dữ liệu mẫu và kịch bản bảo vệ.
-  \item \textbf{Chương~\ref{chap:ketluan} -- Kết luận và hướng phát triển:} Đánh giá kết quả đạt được của cả hai thành viên, nhìn nhận thẳng thắn các hạn chế kỹ thuật còn tồn tại và đề xuất hướng phát triển mở rộng trong tương lai.
+  \item \textbf{Chương~\ref{chap:khaosat} -- Khảo sát:} Làm rõ bối cảnh thực tế, hiện trạng nghiệp vụ bảo trì và xác định phạm vi, mục tiêu bài toán.
+  \item \textbf{Chương~\ref{chap:phantich} -- Phân tích hệ thống:} Xác định yêu cầu nghiệp vụ, cơ chế phân quyền, mô hình hóa chức năng và phân tích dữ liệu.
+  \item \textbf{Chương~\ref{chap:thietke} -- Thiết kế hệ thống:}  Xây dựng kiến trúc phân tầng, mô hình lớp theo nguyên lý OOP/SOLID, các mẫu thiết kế và cơ sở dữ liệu chuẩn hóa.
+  \item \textbf{Chương~\ref{chap:caidat} -- Cài đặt và triển khai hệ thống:} Trình bày môi trường cài đặt, cấu trúc dự án, và quy trình khởi chạy.
+  \item \textbf{Chương~\ref{chap:kiemthu} -- Kiểm thử:} Trình bày phương pháp, kiến trúc kiểm thử tự động và đánh giá độ tin cậy của hệ thống trên dữ liệu mẫu.
+  \item \textbf{Chương~\ref{chap:ketluan} -- Kết luận và hướng phát triển:} Tổng kết kết quả đạt được, nhìn nhận các hạn chế kỹ thuật và đề xuất hướng mở rộng trong tương lai.
 \end{itemize}
 
 \clearpage

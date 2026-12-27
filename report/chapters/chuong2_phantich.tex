@@ -7,27 +7,27 @@
 \section{Mô tả yêu cầu hệ thống}\label{sec:yeucau}
 
 \subsection{Yêu cầu tổng quát và yêu cầu chức năng}
-Hệ thống Web CMMS được xây dựng nhằm tập trung hóa dữ liệu thiết bị, chuẩn hóa chu trình xử lý sự cố (CM) và bảo trì phòng ngừa (PM), điều phối nguồn lực kỹ thuật viên, kiểm soát xuất -- tồn phụ tùng và tổng hợp báo cáo điều hành cho nhà máy gia công cơ khí. Các yêu cầu chức năng được phân tách theo 6 phân hệ chính:
+Từ kết quả khảo sát hai quy trình nghiệp vụ cốt lõi (bảo trì sự cố CM và bảo trì phòng ngừa PM), bộ 6 biểu mẫu thực tế (\texttt{BM-01} đến \texttt{BM-06}) và các hạn chế của mô hình thủ công ở Chương~\ref{chap:khaosat}, hệ thống thông tin quản lý bảo trì thiết bị cần đáp ứng sáu nhóm yêu cầu chức năng ở mức tổng quát sau:
 \begin{enumerate}[leftmargin=0.9cm]
-    \item \textbf{Quản trị hệ thống (1.0):} Đề xuất và phê duyệt cấp tài khoản (kiểm soát chéo), xác thực JWT và khóa tạm 15 phút sau 5 lần đăng nhập sai, cập nhật hồ sơ/đổi mật khẩu, khóa/mở khóa tài khoản, khai báo vai trò và ma trận phân quyền động, ghi nhận và kiểm toán nhật ký thao tác (\textit{Audit Trail}), tra cứu và tải bộ 6 biểu mẫu chuẩn.
-    \item \textbf{Quản lý danh mục dùng chung (2.0):} Quản lý cơ cấu phân xưởng -- dây chuyền -- bộ phận, hồ sơ nhân viên và chuyên môn KTV (tối đa 3 nhóm máy/KTV), danh mục nhóm thiết bị/cụm chi tiết, danh mục mã lỗi chuẩn hóa 2 bước, cấu hình mức ưu tiên và hạn SLA, mẫu checklist bảo trì kèm ngưỡng đo $[Min, Max]$ và danh mục phụ tùng với ngưỡng tồn tối thiểu.
-    \item \textbf{Quản lý tài sản thiết bị (3.0):} Quản lý lý lịch thiết bị 2 cấp cha--con, thông số kỹ thuật, hình ảnh và tài liệu PDF hướng dẫn vận hành, định mức linh kiện thay thế theo thiết bị, theo dõi trạng thái vận hành/lịch sử bảo trì và cung cấp cổng tra cứu thông tin thiết bị công khai không cần đăng nhập.
-    \item \textbf{Quản lý vận hành bảo trì (4.0):} Lập/sửa/hủy/duyệt yêu cầu báo hỏng và giám sát quá hạn SLA; quản lý kế hoạch PM định kỳ, tự động sinh lệnh và cảnh báo đến hạn/quá hạn; khởi tạo/điều chỉnh lịch/phân công KTV theo ca trực và chuyên môn; thực thi lệnh bảo trì (ghi mốc thời gian, tự động tính giờ công, ghi checklist, báo cáo sự cố, khai báo vật tư thực dùng, nghiệm thu bàn giao, đóng lệnh); quản lý và tra cứu kho tri thức sự cố.
-    \item \textbf{Quản lý kho phụ tùng và vật tư (5.0):} Lập và phê duyệt phiếu bổ sung từ kho ngoài (theo khung giờ cấu hình) và phiếu điều chỉnh kiểm kê tồn kho; quản lý luồng dự trù giữ chỗ -- đối chiếu thực dùng -- phê duyệt vượt dự trù -- xác nhận xuất trừ tồn vật lý và cảnh báo tồn kho tối thiểu.
-    \item \textbf{Quản lý báo cáo và thống kê (6.0):} Giám sát tức thời tiến độ bảo trì, thời gian dừng máy và cảnh báo tập trung trên Dashboard; lập 7 báo cáo chuyên đề (\texttt{BC1}--\texttt{BC7}) và kết xuất ra tệp Excel, PDF.
+    \item \textbf{Quản trị hệ thống:} Kiểm soát truy cập, quản lý tài khoản và phân quyền linh hoạt theo vai trò; lưu vết nhật ký thao tác phục vụ kiểm toán; đồng thời cung cấp thư viện 6 biểu mẫu chuẩn để đối chiếu quy chuẩn nội bộ, in bản cứng ký xác nhận hoặc dự phòng khi mất kết nối tại xưởng.
+    \item \textbf{Quản lý danh mục dùng chung:} Chuẩn hóa toàn bộ dữ liệu nền của nhà máy (tổ chức -- nhân sự, phân loại thiết bị -- sự cố, tiêu chuẩn bảo dưỡng và phụ tùng) làm cơ sở thống nhất cho các phân hệ nghiệp vụ.
+    \item \textbf{Quản lý tài sản thiết bị:} Tập trung hóa hồ sơ kỹ thuật thiết bị theo cấu trúc phân cấp cha -- con, quản lý tài liệu hướng dẫn vận hành, định mức linh kiện, lịch sử bảo trì và hỗ trợ tra cứu công khai ngay tại xưởng.
+    \item \textbf{Quản lý vận hành bảo trì:} Số hóa khép kín hai luồng nghiệp vụ bảo trì sự cố (CM) và bảo trì phòng ngừa định kỳ (PM) từ khâu tiếp nhận yêu cầu, lập kế hoạch, điều phối nhân lực, thực thi nghiệm thu đến tích lũy kho tri thức xử lý sự cố.
+    \item \textbf{Quản lý kho phụ tùng và vật tư:} Kiểm soát chặt chẽ hoạt động nhập bổ sung, kiểm kê tồn kho và chu trình dự trù -- xuất dùng phụ tùng gắn trực tiếp với từng lệnh bảo trì nhằm hạn chế thất thoát và sai lệch tồn kho.
+    \item \textbf{Quản lý báo cáo và thống kê:} Giám sát tức thời tình hình vận hành, thời gian dừng máy, cảnh báo quá hạn trên bảng điều khiển và hỗ trợ tổng hợp, kết xuất các báo cáo chuyên đề phục vụ quản trị.
 \end{enumerate}
 
 \subsection{Yêu cầu phi chức năng}
 \begin{itemize}[leftmargin=0.9cm]
-    \item \textbf{An toàn và bảo mật:} Mật khẩu băm bằng BCrypt; xác thực JWT kiểm tra hiệu lực tài khoản và nạp lại quyền trực tiếp từ CSDL ở mỗi yêu cầu (\texttt{OnTokenValidated}); phân quyền RBAC trên từng API endpoint; che thông tin nhạy cảm (\texttt{matKhau}, \texttt{token}, \texttt{secret}, \texttt{hash}) trong nhật ký; chặn truy cập trực tiếp tệp nội bộ (HTTP 401); chống chiếm dụng/xóa tệp chéo thư mục và chống giả mạo header IP từ mạng ngoài.
-    \item \textbf{Toàn vẹn dữ liệu và xử lý đồng thời:} Mọi giao dịch ghi đa bảng tuân thủ ACID qua \texttt{IUnitOfWork}; sử dụng \texttt{RowVersion} (\textit{Optimistic Concurrency}) trên lệnh bảo trì và phụ tùng để phát hiện ghi đè đồng thời (HTTP 409 Conflict); ngăn trùng lệnh PM khi quét nền bằng khóa đồng bộ \texttt{PmSyncLock}.
-    \item \textbf{Hiệu năng và tính sẵn sàng:} Truy vấn chỉ đọc dùng \texttt{AsNoTracking()}; ứng dụng chạy độc lập hoàn toàn trong mạng LAN nhà máy ngay cả khi mất kết nối Internet và hỗ trợ mở rộng truy cập HTTPS qua Reverse Proxy/Cloudflare Tunnel.
-    \item \textbf{Khả năng bảo trì và triển khai sạch:} Tách hoàn toàn cấu hình nhạy cảm ra tệp ngoài, chuẩn hóa định dạng hiển thị số (\texttt{\#,\#\#0}) và ngày (\texttt{dd/MM/yyyy}), có tập lệnh tự động kiểm chứng khởi chạy sạch trong $\le 3$ phút.
+    \item \textbf{An toàn và bảo mật:} Mật khẩu người dùng phải được mã hóa một chiều trước khi lưu trữ; cơ chế xác thực phải kiểm tra hiệu lực tài khoản và thu hồi quyền truy cập tức thời ngay khi tài khoản bị khóa hoặc thay đổi vai trò; phân quyền chặt chẽ theo vai trò trên từng chức năng nghiệp vụ; tự động ẩn thông tin nhạy cảm (mật khẩu, mã phiên đăng nhập) trong nhật ký thao tác; tách biệt hoàn toàn vùng tra cứu công khai với dữ liệu và tệp tin nội bộ (chặn mọi truy cập trái phép khi chưa đăng nhập); bảo vệ tệp đính kèm khỏi truy cập chéo phạm vi và phân biệt rõ nguồn truy cập từ mạng nội bộ với mạng ngoài.
+    \item \textbf{Toàn vẹn dữ liệu và xử lý đồng thời:} Mọi nghiệp vụ cập nhật liên quan đến nhiều thực thể dữ liệu (như đóng lệnh bảo trì, xác nhận xuất kho trừ tồn) phải bảo đảm tính toàn vẹn giao dịch (hoặc hoàn tất đồng bộ, hoặc hoàn nguyên hoàn toàn khi xảy ra lỗi); kiểm soát xung đột ghi đè khi nhiều người dùng cùng cập nhật đồng thời một lệnh bảo trì hoặc một mặt hàng phụ tùng; ngăn chặn việc phát sinh trùng lặp lệnh bảo trì phòng ngừa trong cùng một kỳ hạn.
+    \item \textbf{Hiệu năng và tính sẵn sàng:} Các thao tác tra cứu, lọc danh sách và tổng hợp báo cáo phải phản hồi nhanh, không gây nghẽn hay khóa treo dữ liệu; hệ thống phải vận hành ổn định, độc lập hoàn toàn trong mạng LAN nội bộ của nhà máy ngay cả khi mất kết nối Internet, đồng thời hỗ trợ truy cập từ xa an toàn khi cần quản trị ngoài xưởng.
+    \item \textbf{Khả năng bảo trì và triển khai sạch:} Tách biệt cấu hình hệ thống khỏi phần mềm lõi để thuận tiện triển khai và bảo mật; thống nhất định dạng hiển thị số lượng (\texttt{\#,\#\#0}) và ngày tháng (\texttt{dd/MM/yyyy}) trên toàn bộ giao diện và báo cáo; bảo đảm quy trình khởi chạy sạch từ đầu trong thời gian $\le 3$ phút.
 \end{itemize}
 
 \section{Sơ đồ phân cấp chức năng}\label{sec:bfd}
 
-Hệ thống Web CMMS được chuẩn hóa theo \textbf{Sơ đồ phân cấp chức năng (BFD)} gồm \textbf{6 phân hệ cấp 1}, \textbf{22 chức năng cấp 2} và \textbf{58 chức năng lá} (gồm 56 chức năng cấp 3 và 2 chức năng lá ở cấp 2 là \texttt{1.4} và \texttt{6.4}). Hình~\ref{fig:bfd-he-thong} trình bày sơ đồ BFD cấp 0--1--2, và Bảng~\ref{tab:bfd-chitiet} liệt kê đầy đủ toàn bộ cây phân rã chức năng cấp 3.
+Từ 6 nhóm yêu cầu chức năng đã xác định ở trên, nhóm áp dụng phương pháp phân rã từ trên xuống để xây dựng \textbf{Sơ đồ phân cấp chức năng (BFD)} cho toàn hệ thống. Chức năng tổng quát cấp 0 (\textit{Quản lý bảo trì thiết bị nhà máy}) được phân tách thành \textbf{6 phân hệ cấp 1} tương ứng trực tiếp với 6 nhóm yêu cầu nghiệp vụ. Tiếp đó, căn cứ vào các bước trong hai quy trình CM/PM và 6 biểu mẫu nghiệp vụ ở Chương~\ref{chap:khaosat}, từng phân hệ tiếp tục được chi tiết hóa thành \textbf{22 chức năng cấp 2} và \textbf{58 chức năng lá} (gồm 56 chức năng cấp 3 và 2 chức năng lá dừng ở cấp 2 là \texttt{1.4} và \texttt{6.4} do đã đủ rõ ràng về mặt tác vụ).
 
 \begin{figure}[H]
 \centering
@@ -184,21 +184,21 @@ Hệ thống Web CMMS được chuẩn hóa theo \textbf{Sơ đồ phân cấp c
 }
 \end{singlespace}
 
-\section{Các tác nhân của hệ thống}\label{sec:quytac}
+\section{Các tác nhân và phân quyền hệ thống}\label{sec:tacnhan}
 
 \subsection{Đặc tả các tác nhân và phạm vi tương tác}
-Hệ thống phục vụ 6 nhóm tác nhân gồm 5 vai trò nội bộ được cấp quyền qua bảng \texttt{VAI\_TRO} -- \texttt{VAI\_TRO\_QUYEN} và 1 nhóm khách tra cứu ẩn danh:
+Hệ thống Web CMMS có 5 nhóm tác nhân nội bộ được phân quyền theo vai trò chức năng và 1 nhóm tác nhân tra cứu công khai không yêu cầu đăng nhập:
 \begin{enumerate}[leftmargin=0.9cm]
-    \item \textbf{Quản trị hệ thống (\texttt{VaiTroId = 1}):} Quản lý nhân sự, đề xuất/khóa/mở tài khoản, thiết lập vai trò và ma trận 22 quyền, cấu hình mức ưu tiên SLA, quản lý biểu mẫu chuẩn, kiểm toán nhật ký LAN/Internet và sao lưu dữ liệu JSON.
-    \item \textbf{Quản lý nhà máy (\texttt{VaiTroId = 2}):} Phê duyệt/từ chối đề xuất cấp tài khoản mới (kiểm soát chéo), phê duyệt phiếu bổ sung/kiểm kê tồn kho và vượt mức dự trù phụ tùng, giám sát Dashboard realtime, kiểm toán nhật ký từ xa và xem/kết xuất toàn bộ 7 báo cáo \texttt{BC1}--\texttt{BC7}.
-    \item \textbf{Trưởng bộ phận bảo trì (\texttt{VaiTroId = 3}):} Quản lý hồ sơ thiết bị 2 cấp, định mức linh kiện, danh mục phụ tùng, mẫu checklist, mã lỗi chuẩn hóa 2 bước và Kho tri thức; thẩm định duyệt báo hỏng, lập kế hoạch PM, khởi tạo/điều phối lệnh và phân công KTV, lập phiếu đề xuất kho, xác nhận xuất kho trừ tồn và phê duyệt đóng lệnh.
-    \item \textbf{Kỹ thuật viên (\texttt{VaiTroId = 4}):} Tiếp nhận và thực hiện các lệnh được phân công (giới hạn phạm vi dữ liệu chỉ thấy lệnh của mình), ghi kết quả checklist $[Min, Max]$, lập báo cáo sự cố, đề xuất mã lỗi mới, lập phiếu dự trù và khai báo phụ tùng thực dùng, tra cứu kho tri thức.
-    \item \textbf{Người dùng thiết bị (\texttt{VaiTroId = 5}):} Tra cứu trạng thái và lịch sử vận hành thiết bị, gửi/chỉnh sửa/hủy yêu cầu báo hỏng của chính mình kèm ảnh sự cố và ký xác nhận biên bản nghiệm thu bàn giao thiết bị (\texttt{BM-06}).
-    \item \textbf{Khách tra cứu công khai (Không đăng nhập):} Truy cập Vùng công khai (\texttt{/public}) để tìm kiếm danh sách thiết bị, xem thông số kỹ thuật, ảnh máy và đọc trực tuyến tài liệu PDF hướng dẫn vận hành; tuyệt đối không truy cập được dữ liệu nội bộ.
+    \item \textbf{Quản trị hệ thống (Admin):} Quản lý tài khoản người dùng, thực hiện khóa/mở khóa tài khoản, thiết lập vai trò và quyền truy cập; quản lý nhật ký hoạt động, cấu hình các tham số hệ thống, quản lý biểu mẫu chuẩn và thực hiện sao lưu, khôi phục dữ liệu.
+    \item \textbf{Quản lý nhà máy:} Giám sát tổng thể hoạt động bảo trì và tình trạng thiết bị trong nhà máy; xem xét, phê duyệt các đề xuất vượt thẩm quyền của bộ phận bảo trì như bổ sung vật tư, điều chỉnh tồn kho hoặc sử dụng vật tư vượt định mức; theo dõi các chỉ số đánh giá hiệu quả bảo trì và khai thác các báo cáo thống kê \texttt{BC1}--\texttt{BC7}.
+    \item \textbf{Trưởng bộ phận bảo trì:} Quản lý hồ sơ thiết bị và các danh mục phục vụ hoạt động bảo trì; tiếp nhận, xem xét và phê duyệt yêu cầu bảo trì; lập kế hoạch bảo trì định kỳ, tạo và phân công lệnh bảo trì cho kỹ thuật viên; kiểm tra, phê duyệt nhu cầu sử dụng vật tư, xác nhận xuất kho đối với các trường hợp thuộc thẩm quyền; quản lý danh mục mã lỗi, tiêu chuẩn bảo dưỡng và phê duyệt nội dung đưa vào kho tri thức sự cố.
+    \item \textbf{Kỹ thuật viên bảo trì:} Tiếp nhận và thực hiện lệnh bảo trì được phân công; ghi nhận kết quả kiểm tra theo checklist, cập nhật tình trạng thiết bị và kết quả xử lý sự cố; đề xuất mã lỗi mới khi cần thiết, khai báo vật tư thực tế sử dụng và gửi đề xuất vật tư phục vụ sửa chữa; tra cứu kho tri thức sự cố để tham khảo phương án xử lý.
+    \item \textbf{Người dùng thiết bị (Nhân viên vận hành):} Theo dõi tình trạng vận hành và lịch sử bảo trì của thiết bị được phân công; gửi yêu cầu bảo trì khi phát hiện bất thường, cung cấp thông tin và hình ảnh minh chứng cho sự cố; theo dõi trạng thái xử lý yêu cầu và xác nhận việc bàn giao thiết bị sau bảo trì.
+    \item \textbf{Người tra cứu công khai (Không đăng nhập):} Truy cập vùng tra cứu công khai của hệ thống để tìm kiếm và xem các thông tin thiết bị, dây chuyền, thông số kỹ thuật và tài liệu hướng dẫn vận hành được phép công khai. Tác nhân này không được phép truy cập dữ liệu nội bộ, thực hiện nghiệp vụ quản trị hoặc thay đổi thông tin hệ thống.
 \end{enumerate}
 
 \subsection{Ma trận phân quyền theo vai trò}
-Toàn bộ 22 mã quyền trong \texttt{MaQuyen.cs} (21 mã hiển thị cấu hình động trên ma trận giao diện và mã đặc quyền quản trị \texttt{BACKUP\_EXECUTE}) được ánh xạ mặc định cho 5 vai trò như Bảng~\ref{tab:rbac-matrix}. Mọi yêu cầu HTTP đều qua \texttt{RequirePermissionAttribute} và kiểm tra thu hồi quyền tức thời tại \texttt{JwtBearerEvents.OnTokenValidated}.
+Hệ thống quản lý tập trung 22 quyền chức năng (gồm 21 quyền có thể cấu hình linh hoạt trên ma trận phân quyền và 1 đặc quyền sao lưu dữ liệu dành riêng cho Quản trị hệ thống) được ánh xạ mặc định cho 5 vai trò nội bộ như Bảng~\ref{tab:rbac-matrix}. Mọi thao tác nghiệp vụ đều được kiểm tra quyền trước khi thực thi và tự động thu hồi quyền tức thời khi vai trò hoặc trạng thái tài khoản thay đổi.
 
 \begin{table}[H]
 \centering
@@ -209,9 +209,9 @@ Toàn bộ 22 mã quyền trong \texttt{MaQuyen.cs} (21 mã hiển thị cấu h
 \begin{tabularx}{\textwidth}{|L{3.9cm}|Y|C{0.9cm}|C{0.9cm}|C{1.0cm}|C{0.85cm}|C{0.85cm}|}
 \hline
 \rowcolor{cklhead}
-\textbf{Mã quyền (\texttt{MaQuyen})} & \textbf{Phạm vi nghiệp vụ kiểm soát} & \textbf{Admin (1)} & \textbf{QL NM (2)} & \textbf{Tr.BP BT (3)} & \textbf{KTV (4)} & \textbf{Người dùng (5)} \\
+\textbf{Mã quyền} & \textbf{Phạm vi nghiệp vụ kiểm soát} & \textbf{Admin (1)} & \textbf{QL NM (2)} & \textbf{Tr.BP BT (3)} & \textbf{KTV (4)} & \textbf{Người dùng (5)} \\
 \hline
-\texttt{USER\_MANAGE} & Hồ sơ nhân sự, chuyên môn KTV, đề xuất/khóa TK & $\checkmark$ & & & & \\
+\texttt{USER\_MANAGE} & Danh mục nhân sự cơ bản, đề xuất \& khóa/mở tài khoản & $\checkmark$ & & & & \\
 \hline
 \rowcolor{cklzebra}
 \texttt{ROLE\_MANAGE} & Danh mục vai trò, ma trận quyền \& gán vai trò quản trị & $\checkmark$ & & & & \\
@@ -219,9 +219,9 @@ Toàn bộ 22 mã quyền trong \texttt{MaQuyen.cs} (21 mã hiển thị cấu h
 \texttt{SYSTEM\_CONFIG} & Cấu hình mức ưu tiên SLA \& thư viện biểu mẫu & $\checkmark$ & & & & \\
 \hline
 \rowcolor{cklzebra}
-\texttt{AUDIT\_VIEW} & Tra cứu, kiểm toán nhật ký thao tác LAN/Internet & $\checkmark$ & & & & \\
+\texttt{AUDIT\_VIEW} & Tra cứu, kiểm toán nhật ký thao tác hệ thống & $\checkmark$ & & & & \\
 \hline
-\texttt{BACKUP\_EXECUTE} & Kết xuất sao lưu JSON quản trị (ẩn khỏi ma trận UI) & $\checkmark$ & & & & \\
+\texttt{BACKUP\_EXECUTE} & Kết xuất sao lưu dữ liệu quản trị (chỉ dành cho Admin) & $\checkmark$ & & & & \\
 \hline
 \rowcolor{cklzebra}
 \texttt{ACCOUNT\_APPROVE} & Phê duyệt kích hoạt / từ chối đề xuất cấp tài khoản & & $\checkmark$ & & & \\
@@ -231,20 +231,20 @@ Toàn bộ 22 mã quyền trong \texttt{MaQuyen.cs} (21 mã hiển thị cấu h
 \rowcolor{cklzebra}
 \texttt{REPORT\_VIEW\_ALL} & Xem/xuất toàn bộ \texttt{BC1}--\texttt{BC7} \& kiểm toán từ xa & & $\checkmark$ & & & \\
 \hline
-\texttt{KPI\_MONITOR} & Giám sát bảng điều khiển realtime (Dashboard) & & $\checkmark$ & & & \\
+\texttt{KPI\_MONITOR} & Giám sát bảng điều khiển vận hành tức thời & & $\checkmark$ & & & \\
 \hline
 \rowcolor{cklzebra}
-\texttt{DEVICE\_MANAGE} & Hồ sơ thiết bị 2 cấp, thông số, PDF, định mức & & & $\checkmark$ & & \\
+\texttt{DEVICE\_MANAGE} & Hồ sơ thiết bị 2 cấp, thông số, tài liệu PDF, định mức & & & $\checkmark$ & & \\
 \hline
 \texttt{REQUEST\_APPROVE} & Thẩm định mã lỗi, duyệt yêu cầu sự cố \& Kho tri thức & & & $\checkmark$ & & \\
 \hline
 \rowcolor{cklzebra}
-\texttt{WO\_CREATE\_DISPATCH} & Lập/điều phối lệnh, phân công KTV, duyệt đóng lệnh & & & $\checkmark$ & & \\
+\texttt{WO\_CREATE\_DISPATCH} & Lập/điều phối lệnh, chuyên môn \& phân công KTV, đóng lệnh & & & $\checkmark$ & & \\
 \hline
 \texttt{STOCK\_PROPOSAL\_CREATE} & Danh mục phụ tùng, lập phiếu kho, xác nhận xuất trừ tồn & & & $\checkmark$ & & \\
 \hline
 \rowcolor{cklzebra}
-\texttt{CHECKLIST\_MANAGE} & Mẫu checklist $[Min, Max]$ \& lập kế hoạch PM & & & $\checkmark$ & & \\
+\texttt{CHECKLIST\_MANAGE} & Mẫu checklist $[\text{Min}, \text{Max}]$ \& lập kế hoạch PM & & & $\checkmark$ & & \\
 \hline
 \texttt{REPORT\_MAINTENANCE\_VIEW} & Xem và kết xuất các báo cáo bảo trì \texttt{BC1}--\texttt{BC7} & & & $\checkmark$ & & \\
 \hline
@@ -269,8 +269,8 @@ Toàn bộ 22 mã quyền trong \texttt{MaQuyen.cs} (21 mã hiển thị cấu h
 \end{tabularx}
 \end{table}
 
-\subsection{Danh mục quy tắc nghiệp vụ cốt lõi}
-Song hành với ma trận phân quyền, 11 quy tắc nghiệp vụ cốt lõi (\texttt{QT-01..QT-11}) được thực thi nhất quán ở tầng miền và dịch vụ như Bảng~\ref{tab:quytac-nghiepvu}.
+\section{Quy tắc nghiệp vụ cốt lõi}\label{sec:quytac}
+Song hành với ma trận phân quyền, hệ thống áp dụng nhất quán 11 quy tắc nghiệp vụ cốt lõi (\texttt{QT-01}--\texttt{QT-11}) nhằm bảo đảm tính chính xác, an toàn và minh bạch của toàn bộ quy trình bảo trì như trình bày ở Bảng~\ref{tab:quytac-nghiepvu}.
 
 \begin{table}[H]
 \centering
@@ -278,44 +278,44 @@ Song hành với ma trận phân quyền, 11 quy tắc nghiệp vụ cốt lõi 
 \setlength{\tabcolsep}{4pt}
 \caption[Danh mục 11 quy tắc nghiệp vụ cốt lõi]{Danh mục 11 quy tắc nghiệp vụ cốt lõi (\texttt{QT-01}--\texttt{QT-11}) trong hệ thống Web CMMS}
 \label{tab:quytac-nghiepvu}
-\begin{tabularx}{\textwidth}{|C{1.15cm}|L{3.0cm}|Y|C{1.65cm}|}
+\begin{tabularx}{\textwidth}{|C{1.15cm}|L{3.0cm}|Y|C{1.9cm}|}
 \hline
 \rowcolor{cklhead}
-\textbf{Mã QT} & \textbf{Tên quy tắc} & \textbf{Bất biến và cơ chế kiểm soát trong mã nguồn} & \textbf{Phân hệ} \\
+\textbf{Mã QT} & \textbf{Tên quy tắc} & \textbf{Nội dung quy tắc và ràng buộc nghiệp vụ} & \textbf{Phân hệ} \\
 \hline
-\texttt{QT-01} & Khóa tạm \& bảo vệ Admin & Sai mật khẩu 5 lần liên tiếp $\rightarrow$ khóa tạm 15 phút trên \texttt{TAI\_KHOAN.\allowbreak RegisterFailedLogin(now)}; chặn khóa/hạ quyền Admin \texttt{ROLE\_MANAGE} cuối cùng và chặn leo thang từ \texttt{USER\_MANAGE}. & TV2 \\
-\hline
-\rowcolor{cklzebra}
-\texttt{QT-02} & Chống trùng giờ KTV & Hai phân công còn hiệu lực của cùng KTV không giao nhau ($s_1 < e_2 \land s_2 < e_1$), đúng chuyên môn nhóm máy (tối đa 3 nhóm/KTV) và đúng khung ca trực. & TV2 \\
-\hline
-\texttt{QT-03} & Máy trạng thái Lệnh & 8 trạng thái (\texttt{WorkOrderStateRegistry}); chặn thao tác sai bước, yêu cầu đủ Checklist (PM) hoặc Báo cáo sự cố (CM) trước nghiệm thu; chặn hủy lệnh đã nghiệm thu hoặc đã có phiếu \texttt{DaXacNhanTruTon}. & TV2 \\
+\texttt{QT-01} & Khóa tạm \& bảo vệ Admin & Nhập sai mật khẩu 5 lần liên tiếp sẽ tự động khóa tạm tài khoản trong 15 phút; hệ thống chặn khóa hoặc hạ quyền quản trị viên cuối cùng còn hoạt động và ngăn chặn hành vi nâng quyền vượt phạm vi được giao. & 1.0 Quản trị \\
 \hline
 \rowcolor{cklzebra}
-\texttt{QT-04} & Ngưỡng đo Checklist & Hạng mục kiểu \texttt{NhapSoDo} tự động đối chiếu $[GiaTriMin, GiaTriMax]$ qua \texttt{IsValueWithinThreshold} để kết luận \texttt{Dat}/\texttt{KhongDat} và phát cảnh báo. & TV2 \\
+\texttt{QT-02} & Chống trùng giờ KTV & Một kỹ thuật viên không được phân công đồng thời hai lệnh bảo trì có khung thời gian giao nhau ($s_1 < e_2 \land s_2 < e_1$); nhân sự được giao phải đúng chuyên môn nhóm máy (tối đa 3 nhóm/KTV) và phù hợp khung ca trực. & 4.0 Vận hành \\
 \hline
-\texttt{QT-05} & Bất biến tồn kho & $\text{TonKhoKhaDung} = \text{SoLuongTonHienCo} - \text{SoLuongDangDuTru}$; không cho tồn vật lý âm; hỗ trợ cảnh báo thiếu tồn khả dụng khi giữ chỗ và kiểm soát đồng thời \texttt{RowVersion}. & TV1 \\
-\hline
-\rowcolor{cklzebra}
-\texttt{QT-06} & Kiểm soát chéo kho & Người lập phiếu cập nhật tồn kho không được tự xác nhận (\texttt{NguoiLapId} $\ne$ \texttt{NguoiXacNhanId}); bổ sung kho ngoài tuân thủ khung giờ cấu hình (07:00--10:00). & TV1 \\
-\hline
-\texttt{QT-07} & Duyệt vượt dự trù & Nếu \texttt{SoLuongThucDung} $>$ \texttt{SoLuongDuTru}, bắt buộc nhập giải trình và phải được Quản lý (\texttt{STOCK\_ADJUST\_APPROVE}) phê duyệt trước khi xác nhận xuất kho. & TV1 \\
+\texttt{QT-03} & Chu trình trạng thái Lệnh & Lệnh bảo trì vận hành theo chu trình 8 trạng thái chặt chẽ; chặn mọi thao tác sai bước, yêu cầu hoàn thành đủ Checklist (PM) hoặc Báo cáo sự cố (CM) trước khi nghiệm thu; chặn hủy lệnh đã nghiệm thu hoặc đã có phiếu vật tư xác nhận trừ tồn. & 4.0 Vận hành \\
 \hline
 \rowcolor{cklzebra}
-\texttt{QT-08} & Neo chu kỳ PM & Kế hoạch PM chu kỳ tháng/quý/năm bảo toàn ngày neo gốc qua cuối tháng/năm nhuận và không trôi lịch sớm hơn kỳ hạn khi đóng lệnh sớm. & TV2 \\
+\texttt{QT-04} & Ngưỡng đo Checklist & Hạng mục kiểm tra định lượng tự động đối chiếu giá trị đo thực tế với khoảng chuẩn $[\text{Min}, \text{Max}]$ để kết luận đạt hay không đạt và phát cảnh báo khi chỉ số vượt ngưỡng. & 4.0 Vận hành \\
 \hline
-\texttt{QT-09} & Liên thông đóng/hủy lệnh & Chỉ đóng lệnh khi \texttt{IKhoInventoryPort} xác nhận hết phiếu vật tư treo; đóng/hủy lệnh phát Domain Event cập nhật thiết bị, kế hoạch PM và giải phóng giữ chỗ trong cùng giao dịch ACID. & TV2$\leftrightarrow$TV1 \\
+\texttt{QT-05} & Bất biến tồn kho & Tồn kho khả dụng luôn bằng tồn kho hiện có trừ đi số lượng đang giữ chỗ dự trù; không cho phép tồn kho thực tế âm; phát cảnh báo thiếu tồn khả dụng khi giữ chỗ và kiểm soát xung đột khi cập nhật tồn kho đồng thời. & 5.0 Kho vật tư \\
 \hline
 \rowcolor{cklzebra}
-\texttt{QT-10} & Chuẩn hóa Mã lỗi 2 bước & KTV đề xuất (\texttt{ChoDuyet}), Trưởng BP thẩm định và phê duyệt (\texttt{DaDuyet}) mới được dùng chính thức; hỗ trợ mã dự phòng \texttt{LOI-CHUA-PHAN-LOAI} kèm rà soát gán lại. & TV2 \\
+\texttt{QT-06} & Kiểm soát chéo kho & Người lập phiếu bổ sung hoặc phiếu điều chỉnh kiểm kê tồn kho không được tự phê duyệt phiếu của chính mình; hoạt động bổ sung từ kho ngoài phải tuân thủ khung giờ cấu hình (mặc định 07:00--10:00). & 5.0 Kho vật tư \\
 \hline
-\texttt{QT-11} & Tuyển chọn Tri thức & Chỉ báo cáo từ lệnh \texttt{DaDong} mang mã lỗi chuẩn mới được Trưởng BP/Quản lý chọn lọc đánh dấu \texttt{LaBaiHocTieuBieu = 1} đưa lên Kho tri thức sự cố. & TV2 \\
+\texttt{QT-07} & Duyệt vượt dự trù & Khi số lượng phụ tùng thực tế sử dụng vượt quá số lượng đã dự trù, kỹ thuật viên bắt buộc nhập lý do giải trình và phải được Quản lý nhà máy phê duyệt trước khi bộ phận kho xác nhận xuất trừ tồn. & 5.0 Kho vật tư \\
+\hline
+\rowcolor{cklzebra}
+\texttt{QT-08} & Neo chu kỳ PM & Kế hoạch PM chu kỳ tháng/quý/năm bảo toàn ngày neo gốc qua cuối tháng/năm nhuận và không làm trôi lịch sớm hơn kỳ hạn chuẩn khi đóng lệnh trước hạn. & 4.0 Vận hành \\
+\hline
+\texttt{QT-09} & Liên thông đóng/hủy lệnh & Chỉ cho phép đóng lệnh khi toàn bộ phiếu dự trù vật tư đi kèm đã hoàn tất xử lý (không còn phiếu treo); khi đóng hoặc hủy lệnh, hệ thống tự động cập nhật đồng bộ trạng thái thiết bị, hạn kỳ PM kế tiếp và giải phóng lượng vật tư đang giữ chỗ. & 4.0 \& 5.0 \\
+\hline
+\rowcolor{cklzebra}
+\texttt{QT-10} & Chuẩn hóa Mã lỗi 2 bước & KTV đề xuất mã lỗi mới ở trạng thái chờ duyệt; chỉ mã lỗi đã được Trưởng bộ phận bảo trì thẩm định và phê duyệt mới được dùng chính thức; hỗ trợ gán tạm mã lỗi dự phòng chưa phân loại để không gián đoạn sửa chữa, kèm cơ chế rà soát gán lại mã chuẩn. & 2.0 \& 4.0 \\
+\hline
+\texttt{QT-11} & Tuyển chọn Tri thức & Chỉ các báo cáo sự cố thuộc lệnh bảo trì đã đóng và mang mã lỗi chuẩn mới được Trưởng bộ phận bảo trì hoặc Quản lý nhà máy rà soát, chọn lọc làm bài học tiêu biểu đưa vào kho tri thức phục vụ tra cứu. & 4.0 Vận hành \\
 \hline
 \end{tabularx}
 \end{table}
 
-\section{Sơ đồ ca sử dụng và luồng nghiệp vụ chính}\label{sec:usecase}
+\section{Sơ đồ Use Case và luồng nghiệp vụ chính}\label{sec:usecase}
 
-Hình~\ref{fig:usecase-total} mô hình hóa sơ đồ ca sử dụng tổng quát của hệ thống Web CMMS với 6 tác nhân và 11 nhóm ca sử dụng cốt lõi (trong đó có $\ge 4$ luồng giao dịch phức hợp xuyên ranh giới TV1 $\leftrightarrow$ TV2).
+Hình~\ref{fig:usecase-total} mô hình hóa sơ đồ ca sử dụng (Use Case) tổng quát của hệ thống Web CMMS với \textbf{6 tác nhân} và \textbf{14 ca sử dụng} được tổ chức rạch ròi theo đúng \textbf{6 phân hệ nghiệp vụ} của BFD. Trong đó, 5 vai trò nội bộ dùng chung ca sử dụng \texttt{UC-01} thông qua tác nhân tổng quát hóa \textit{Người dùng nội bộ}.
 
 \begin{figure}[H]
 \centering
@@ -323,35 +323,64 @@ Hình~\ref{fig:usecase-total} mô hình hóa sơ đồ ca sử dụng tổng qu�
 \begin{tikzpicture}[
     font=\scriptsize,
     actor/.style={align=center, font=\scriptsize\bfseries},
-    uc/.style={ellipse, draw=blue!55!black, fill=blue!4, align=center, inner sep=2.5pt, minimum width=3.25cm, minimum height=0.88cm, font=\scriptsize},
-    ucx/.style={uc, draw=teal!60!black, fill=teal!6},
+    pkg/.style={draw=hustcoverblue!45, dashed, line width=0.65pt, fill=blue!2, rounded corners=3pt},
+    pkgtitle/.style={font=\scriptsize\bfseries\color{hustcoverblue}, anchor=north west},
+    uc/.style={ellipse, draw=blue!55!black, fill=white, align=center, inner sep=2pt, minimum width=4.4cm, minimum height=0.82cm, font=\scriptsize},
     assoc/.style={draw=black!75, line width=0.65pt},
-    inc/.style={-{Stealth[length=1.8mm]}, dashed, draw=orange!75!black, line width=0.65pt}
+    ext/.style={-{Straight Barb[length=2.2mm, width=2.2mm]}, dashed, draw=orange!75!black, line width=0.75pt}
 ]
 % System boundary
-\draw[draw=hustcoverblue, line width=1pt, rounded corners=4pt, fill=blue!1] (2.75, 0.9) rectangle (14.45, -10.8);
-\node[font=\small\bfseries\color{hustcoverblue}] at (8.6, 0.45) {Hệ thống Web CMMS (6 phân hệ -- 11 nhóm Use Case cốt lõi)};
+\draw[draw=hustcoverblue, line width=1.1pt, rounded corners=4pt, fill=blue!0.5] (3.25, 1.05) rectangle (16.55, -13.15);
+\node[font=\small\bfseries\color{hustcoverblue}] at (9.9, 0.58) {Hệ thống Web CMMS (6 phân hệ -- 14 Use Case theo mục tiêu nghiệp vụ)};
 
-% Left column Use Cases (x = 5.55)
-\node[uc]  (uc1) at (5.55, -0.7)  {UC-01: Xác thực JWT,\\đổi mật khẩu \& Audit};
-\node[uc]  (uc2) at (5.55, -2.1)  {UC-02: Quản lý nhân sự,\\tài khoản \& RBAC 22 quyền};
-\node[uc]  (uc3) at (5.55, -3.6)  {UC-03: Quản lý hồ sơ TB 2 cấp\\\& Tra cứu công khai (3.3)};
-\node[ucx] (uc4) at (5.55, -5.2)  {UC-04: Báo hỏng, tính SLA\\\& duyệt tạo lệnh sự cố};
-\node[uc]  (uc5) at (5.55, -6.8)  {UC-05: Lập kế hoạch PM\\\& tự động sinh lệnh};
-\node[uc]  (uc8) at (5.55, -8.5)  {UC-08: Bổ sung \& kiểm kê\\tồn kho kiểm soát chéo};
-\node[ucx] (uc11) at (5.55, -9.95) {UC-11: Giám sát Dashboard\\\& kết xuất BC1--BC7};
+% === 6 Subsystem Packages (Left: 1.0, 2.0, 3.0; Right: 4.0, 5.0, 6.0) ===
+% Left packages (x = 3.55 to 9.45)
+\draw[pkg] (3.55, -0.05) rectangle (9.45, -4.45);
+\node[pkgtitle] at (3.70, -0.15) {1.0 Quản trị hệ thống};
 
-% Right column Use Cases (x = 11.45)
-\node[uc]  (uc6)  at (11.45, -2.5) {UC-06: Điều phối lệnh\\\& phân công KTV theo ca};
-\node[ucx] (uc7)  at (11.45, -4.8) {UC-07: Thực thi lệnh, Checklist,\\Xuất kho 4 bước \& Đóng lệnh};
-\node[uc]  (uc9)  at (11.45, -7.2) {UC-09: Đề xuất \& phê duyệt\\mã lỗi 2 bước (QT-10)};
-\node[uc]  (uc10) at (11.45, -9.2) {UC-10: Bình duyệt \& tra cứu\\Kho tri thức (QT-11)};
+\draw[pkg] (3.55, -4.85) rectangle (9.45, -8.15);
+\node[pkgtitle] at (3.70, -4.95) {2.0 Quản lý danh mục dùng chung};
 
-% Include / Extend inside system
-\draw[inc] (uc4.east) -- node[above, sloped, pos=0.34, font=\tiny, fill=blue!1, inner sep=1pt]{«include»} (uc6.west);
-\draw[inc] (uc5.east) to[bend right=12] node[below, sloped, pos=0.66, font=\tiny, fill=blue!1, inner sep=1pt]{«include»} (uc6.south west);
-\draw[inc] (uc7.south) -- node[right, font=\tiny]{«extend»} (uc9.north);
-\draw[inc] (uc9.south) -- node[right, font=\tiny]{«include»} (uc10.north);
+\draw[pkg] (3.55, -8.55) rectangle (9.45, -11.95);
+\node[pkgtitle] at (3.70, -8.65) {3.0 Quản lý tài sản thiết bị};
+
+% Right packages (x = 10.35 to 16.25)
+\draw[pkg] (10.35, -0.05) rectangle (16.25, -5.85);
+\node[pkgtitle] at (10.50, -0.15) {4.0 Quản lý vận hành bảo trì};
+
+\draw[pkg] (10.35, -6.25) rectangle (16.25, -9.55);
+\node[pkgtitle] at (10.50, -6.35) {5.0 Quản lý kho phụ tùng \& vật tư};
+
+\draw[pkg] (10.35, -9.95) rectangle (16.25, -11.95);
+\node[pkgtitle] at (10.50, -10.05) {6.0 Quản lý báo cáo \& thống kê};
+
+% === Left Column Use Cases (x = 6.50) ===
+\node[uc] (uc1) at (6.50, -1.15) {UC-01: Đăng nhập và\\quản lý phiên cá nhân};
+\node[uc] (uc2) at (6.50, -2.45) {UC-02: Quản lý người dùng,\\tài khoản và phân quyền};
+\node[uc] (uc3) at (6.50, -3.75) {UC-03: Cấu hình hệ thống\\và kiểm toán nhật ký};
+
+\node[uc] (uc4) at (6.50, -6.00) {UC-04: Quản lý danh mục đơn vị,\\nhóm thiết bị và phụ tùng};
+\node[uc] (uc5) at (6.50, -7.35) {UC-05: Quản lý tiêu chuẩn\\checklist và mã lỗi sự cố};
+
+\node[uc] (uc6) at (6.50, -9.75) {UC-06: Quản lý hồ sơ\\kỹ thuật thiết bị};
+\node[uc] (uc7) at (6.50, -11.15){UC-07: Tra cứu thông tin\\và lịch sử thiết bị};
+
+% === Right Column Use Cases (x = 13.30) ===
+\node[uc] (uc8)  at (13.30, -1.15) {UC-08: Báo hỏng và phê duyệt\\yêu cầu sự cố};
+\node[uc] (uc9)  at (13.30, -2.45) {UC-09: Lập kế hoạch\\bảo trì phòng ngừa};
+\node[uc] (uc11) at (13.30, -3.75) {UC-11: Quản lý và tra cứu\\kho tri thức sự cố};
+\node[uc] (uc10) at (13.30, -5.10) {UC-10: Điều phối, thực hiện\\và nghiệm thu lệnh bảo trì};
+
+\node[uc] (uc12) at (13.30, -7.45) {UC-12: Dự trù và xuất dùng\\phụ tùng bảo trì};
+\node[uc] (uc13) at (13.30, -8.80) {UC-13: Bổ sung và kiểm kê\\tồn kho phụ tùng};
+
+\node[uc] (uc14) at (13.30, -11.15){UC-14: Giám sát vận hành\\và lập báo cáo thống kê};
+
+% UML 2.x <<extend>> relationship (UC-12 optionally extends UC-10)
+\draw[ext] (uc12.north) -- node[right, font=\tiny, fill=blue!0.5, inner sep=1pt]{«extend»} (uc10.south);
+
+% Legend / generalization note inside bottom of boundary
+\node[font=\tiny\itshape, text=black!75, align=center] at (9.90, -12.60) {Ghi chú: 5 vai trò nội bộ đều kế thừa tác nhân tổng quát hóa \textbf{Người dùng nội bộ} để thực hiện \texttt{UC-01}; nét đứt \texttt{«extend»} biểu thị phát sinh vật tư tùy chọn khi thực hiện lệnh bảo trì.};
 
 % Helper macro for stick figure actor
 \newcommand{\drawactor}[3]{%
@@ -365,69 +394,178 @@ Hình~\ref{fig:usecase-total} mô hình hóa sơ đồ ca sử dụng tổng qu�
   \end{scope}
 }
 
-% Left Actors (x = 1.0)
-\drawactor{1.0}{-1.5}{Quản trị\\hệ thống}
-\drawactor{1.0}{-4.2}{Khách công khai\\(Public Portal)}
-\drawactor{1.0}{-6.8}{Người dùng\\thiết bị}
-\drawactor{1.0}{-9.4}{Quản lý\\nhà máy}
+% Left Actors (x = 0.90)
+\drawactor{0.90}{-1.15}{Người dùng nội bộ\\(5 vai trò)}
+\drawactor{0.90}{-3.30}{Quản trị\\hệ thống}
+\drawactor{0.90}{-8.20}{Nhân viên vận\\hành thiết bị}
+\drawactor{0.90}{-11.15}{Người tra cứu\\công khai}
 
-% Right Actors (x = 16.2)
-\drawactor{16.2}{-3.2}{Trưởng BP\\bảo trì}
-\drawactor{16.2}{-6.8}{Kỹ thuật\\viên}
+% Right Actors (x = 18.90)
+\drawactor{18.90}{-2.55}{Trưởng bộ phận\\bảo trì}
+\drawactor{18.90}{-6.45}{Kỹ thuật viên\\bảo trì}
+\drawactor{18.90}{-10.10}{Quản lý\\nhà máy}
 
-% Left Actor associations (clean routing, no text crossings)
-\draw[assoc] (1.35, -1.4) -- (uc1.west);
-\draw[assoc] (1.35, -1.55) -- (uc2.west);
-\draw[assoc] (1.35, -4.15) -- (uc3.west);
-\draw[assoc] (1.35, -6.5) -- (uc4.west);
-\draw[assoc] (1.35, -6.8) -- ++(0.9,0) |- (uc3.south west);
-\draw[assoc] (1.35, -9.2) -- (uc8.west);
-\draw[assoc] (1.35, -9.5) -- (uc11.west);
-\draw[assoc] (1.35, -9.0) -- ++(0.65,0) |- (uc2.south west);
+% === Left Actor Associations ===
+% Người dùng nội bộ -> UC-01
+\draw[assoc] (1.25, -1.15) -- (uc1.west);
 
-% Right Actor associations
-\draw[assoc] (15.85, -2.9) -- (uc6.east);
-\draw[assoc] (15.85, -3.2) -- (uc7.north east);
-\draw[assoc] (15.85, -3.5) -- ++(-0.8,0) |- (uc9.north east);
-\draw[assoc] (15.85, -3.65) -- ++(-0.55,0) |- (uc10.north east);
-\draw[assoc] (15.85, -2.75) -- ++(-0.55,0) |- (uc5.north east);
-\draw[assoc] (15.85, -6.6) -- (uc7.south east);
-\draw[assoc] (15.85, -6.85) -- (uc9.east);
-\draw[assoc] (15.85, -7.1) -- (uc10.east);
+% Quản trị hệ thống -> UC-02, UC-03
+\draw[assoc] (1.25, -3.15) -- (2.55, -3.15) |- (uc2.west);
+\draw[assoc] (1.25, -3.45) -- (2.55, -3.45) |- (uc3.west);
+
+% Nhân viên vận hành thiết bị -> UC-07, UC-08, UC-10
+\draw[assoc] (1.25, -8.35) -- (2.55, -8.35) |- ([yshift=0.14cm]uc7.west);
+\draw[assoc] (1.25, -8.05) -- (2.85, -8.05) -- (2.85, -4.65) -- (9.75, -4.65) |- (uc8.west);
+\draw[assoc] (9.75, -4.65) |- (uc10.west);
+
+% Người tra cứu công khai -> UC-07
+\draw[assoc] (1.25, -11.15) -- (uc7.west);
+
+% === Right Actor Associations ===
+% Trưởng BP bảo trì -> UC-04, UC-05, UC-06, UC-08, UC-09, UC-10, UC-11, UC-12, UC-13, UC-14
+\draw[assoc] (18.55, -2.20) -- (17.25, -2.20) |- (uc8.east);
+\draw[assoc] (18.55, -2.35) -- (uc9.east);
+\draw[assoc] (18.55, -2.50) -- (17.25, -2.50) |- (uc11.east);
+\draw[assoc] (18.55, -2.65) -- (17.05, -2.65) |- (uc10.east);
+\draw[assoc] (18.55, -2.80) -- (16.85, -2.80) -- (16.85, -6.05) -- (10.05, -6.05) |- (uc4.east);
+\draw[assoc] (10.05, -6.05) |- (uc5.east);
+\draw[assoc] (10.05, -6.05) |- (uc6.east);
+\draw[assoc] (16.85, -6.05) |- ([yshift=0.14cm]uc12.east);
+\draw[assoc] (16.85, -6.05) |- ([yshift=0.14cm]uc13.east);
+\draw[assoc] (16.85, -6.05) |- ([yshift=0.14cm]uc14.east);
+
+% Kỹ thuật viên bảo trì -> UC-05, UC-10, UC-11, UC-12
+\draw[assoc] (18.55, -6.20) -- (17.30, -6.20) |- ([yshift=-0.16cm]uc11.east);
+\draw[assoc] (18.55, -6.35) -- (17.50, -6.35) |- ([yshift=-0.16cm]uc10.east);
+\draw[assoc] (18.55, -6.55) -- (17.30, -6.55) |- (uc12.east);
+\draw[assoc] (18.55, -6.70) -- (17.10, -6.70) -- (17.10, -6.12) -- (9.90, -6.12) |- ([yshift=-0.16cm]uc5.east);
+
+% Quản lý nhà máy -> UC-02, UC-03, UC-11, UC-12, UC-13, UC-14
+\draw[assoc] (18.55, -9.85) -- (17.75, -9.85) -- (17.75, -0.35) -- (9.65, -0.35) |- (uc2.east);
+\draw[assoc] (9.65, -0.35) |- (uc3.east);
+\draw[assoc] (18.55, -9.95) -- (17.55, -9.95) |- ([yshift=-0.26cm]uc11.east);
+\draw[assoc] (18.55, -10.05) -- (17.35, -10.05) |- ([yshift=-0.16cm]uc12.east);
+\draw[assoc] (18.55, -10.15) -- (17.15, -10.15) |- ([yshift=-0.16cm]uc13.east);
+\draw[assoc] (18.55, -10.25) -- (17.15, -10.25) |- ([yshift=-0.16cm]uc14.east);
 \end{tikzpicture}%
 }
-\caption{Sơ đồ ca sử dụng tổng quát của Hệ thống Web CMMS}
+\caption{Sơ đồ Use Case tổng quát phân nhóm theo 6 phân hệ của Hệ thống Web CMMS}
 \label{fig:usecase-total}
 \end{figure}
 
-Hai bảng dưới đây đặc tả chi tiết hai luồng nghiệp vụ trọng tâm có tương tác xuyên ranh giới TV1 $\leftrightarrow$ TV2: \textbf{UC-04} (Tiếp nhận báo hỏng, tính SLA và tạo lệnh sửa chữa) và \textbf{UC-07} (Thực thi lệnh bảo trì, cấp phát vật tư 4 bước và đóng lệnh).
+Bảng~\ref{tab:uc-tonghop} tổng hợp đầy đủ 14 ca sử dụng theo 6 phân hệ nghiệp vụ, nêu rõ vai trò của từng tác nhân (\textit{Đề xuất / Thực hiện / Phê duyệt}) khớp với ma trận phân quyền ở Bảng~\ref{tab:rbac-matrix}.
+
+\begin{singlespace}
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{|C{1.15cm}|L{3.55cm}|L{4.05cm}|L{5.65cm}|}
+\caption{Tổng hợp 14 ca sử dụng theo 6 phân hệ nghiệp vụ của Hệ thống Web CMMS} \label{tab:uc-tonghop} \\
+\hline
+\rowcolor{cklhead}
+\textbf{Mã UC} & \textbf{Tên ca sử dụng} & \textbf{Tác nhân \& Vai trò} & \textbf{Mô tả mục tiêu nghiệp vụ} \\
+\hline
+\endfirsthead
+\multicolumn{4}{c}{\small\itshape (Tiếp theo bảng tổng hợp ca sử dụng)} \\
+\hline
+\rowcolor{cklhead}
+\textbf{Mã UC} & \textbf{Tên ca sử dụng} & \textbf{Tác nhân \& Vai trò} & \textbf{Mô tả mục tiêu nghiệp vụ} \\
+\hline
+\endhead
+\hline
+\multicolumn{4}{r}{\itshape (Xem tiếp trang sau)} \\
+\endfoot
+\hline
+\endlastfoot
+
+\rowcolor{cklgroup}
+\multicolumn{4}{|l|}{\textbf{Phân hệ 1.0 -- Quản trị hệ thống}} \\*
+\hline
+\texttt{UC-01} & Đăng nhập và quản lý phiên cá nhân & 5 vai trò nội bộ (\textit{Thực hiện}) & Xác thực đăng nhập, kiểm soát khóa tạm khi sai mật khẩu, đổi mật khẩu và cập nhật thông tin cá nhân. \\
+\hline
+\rowcolor{cklzebra}
+\texttt{UC-02} & Quản lý người dùng, tài khoản và phân quyền & Quản trị HT (\textit{Đề xuất, thiết lập}); Quản lý NM (\textit{Phê duyệt TK}) & Khai báo danh mục người dùng nền, đề xuất/phê duyệt cấp tài khoản mới, khóa/mở tài khoản và thiết lập ma trận quyền theo vai trò. \\
+\hline
+\texttt{UC-03} & Cấu hình hệ thống và kiểm toán nhật ký & Quản trị HT (\textit{Cấu hình, kiểm toán}); Quản lý NM (\textit{Kiểm toán từ xa}) & Cấu hình mức ưu tiên SLA, quản lý thư viện 6 biểu mẫu chuẩn, sao lưu dữ liệu quản trị và tra cứu nhật ký thao tác hệ thống. \\
+\hline
+
+\rowcolor{cklgroup}
+\multicolumn{4}{|l|}{\textbf{Phân hệ 2.0 -- Quản lý danh mục dùng chung}} \\*
+\hline
+\texttt{UC-04} & Quản lý danh mục đơn vị, nhóm thiết bị và phụ tùng & Trưởng BP bảo trì (\textit{Thực hiện}) & Quản lý phân xưởng/dây chuyền lắp đặt, phân loại nhóm thiết bị, chuyên môn kỹ thuật viên và danh mục phụ tùng kèm ngưỡng tồn tối thiểu. \\
+\hline
+\rowcolor{cklzebra}
+\texttt{UC-05} & Quản lý tiêu chuẩn checklist và mã lỗi sự cố & Trưởng BP bảo trì (\textit{Ban hành, phê duyệt}); KTV (\textit{Đề xuất mã lỗi}) & Lập mẫu checklist kiểm tra định lượng $[\text{Min}, \text{Max}]$; tiếp nhận đề xuất mã lỗi mới từ KTV và thẩm định phê duyệt theo quy trình 2 bước. \\
+\hline
+
+\rowcolor{cklgroup}
+\multicolumn{4}{|l|}{\textbf{Phân hệ 3.0 -- Quản lý tài sản thiết bị}} \\*
+\hline
+\texttt{UC-06} & Quản lý hồ sơ kỹ thuật thiết bị & Trưởng BP bảo trì (\textit{Thực hiện}) & Khai báo cấu trúc thiết bị cha--con 2 cấp, bộ thông số kỹ thuật, hình ảnh, tài liệu hướng dẫn vận hành và định mức linh kiện thay thế. \\
+\hline
+\rowcolor{cklzebra}
+\texttt{UC-07} & Tra cứu thông tin và lịch sử thiết bị & Người tra cứu công khai (\textit{Xem công khai}); NV vận hành (\textit{Xem nội bộ}) & Tra cứu nhanh thông số và tài liệu vận hành công khai tại xưởng; theo dõi tình trạng vận hành và lịch sử bảo trì thiết bị. \\
+\hline
+
+\rowcolor{cklgroup}
+\multicolumn{4}{|l|}{\textbf{Phân hệ 4.0 -- Quản lý vận hành bảo trì}} \\*
+\hline
+\texttt{UC-08} & Báo hỏng và phê duyệt yêu cầu sự cố & NV vận hành (\textit{Đề xuất}); Trưởng BP bảo trì (\textit{Thẩm định, phê duyệt}) & Tiếp nhận phiếu báo hỏng kèm ảnh, tự động tính hạn phản hồi SLA, phân loại lỗi và phê duyệt tạo lệnh sửa chữa. \\
+\hline
+\rowcolor{cklzebra}
+\texttt{UC-09} & Lập kế hoạch bảo trì phòng ngừa & Trưởng BP bảo trì (\textit{Thực hiện}) & Thiết lập kế hoạch bảo dưỡng định kỳ gắn thiết bị và mẫu checklist, theo dõi hạn kỳ và phát hành lệnh bảo trì phòng ngừa. \\
+\hline
+\texttt{UC-10} & Điều phối, thực hiện và nghiệm thu lệnh bảo trì & Trưởng BP (\textit{Phân công, đóng}); KTV (\textit{Thực hiện}); NV vận hành (\textit{Nghiệm thu}) & Điều phối lịch và phân công KTV đúng chuyên môn/ca trực; thực thi sửa chữa/checklist, lập báo cáo sự cố, ký biên bản bàn giao và đóng lệnh. \\
+\hline
+\rowcolor{cklzebra}
+\texttt{UC-11} & Quản lý và tra cứu kho tri thức sự cố & Trưởng BP \& Quản lý NM (\textit{Bình duyệt}); KTV (\textit{Tra cứu}) & Tuyển chọn các ca xử lý sự cố tiêu biểu đã đóng lệnh vào kho tri thức và tra cứu nhanh kinh nghiệm khắc phục lỗi. \\
+\hline
+
+\rowcolor{cklgroup}
+\multicolumn{4}{|l|}{\textbf{Phân hệ 5.0 -- Quản lý kho phụ tùng và vật tư}} \\*
+\hline
+\texttt{UC-12} & Dự trù và xuất dùng phụ tùng bảo trì & KTV (\textit{Đề xuất, khai báo}); Quản lý NM (\textit{Duyệt vượt}); Trưởng BP (\textit{Xác nhận xuất}) & Lập phiếu dự trù giữ chỗ vật tư cho lệnh bảo trì, khai báo số lượng thực dùng, phê duyệt vượt dự trù và xác nhận xuất trừ tồn kho. \\
+\hline
+\rowcolor{cklzebra}
+\texttt{UC-13} & Bổ sung và kiểm kê tồn kho phụ tùng & Trưởng BP bảo trì (\textit{Đề xuất}); Quản lý NM (\textit{Phê duyệt chéo}) & Lập và phê duyệt chéo phiếu bổ sung phụ tùng từ kho ngoài (trong khung giờ quy định) và phiếu điều chỉnh kiểm kê tồn kho. \\
+\hline
+
+\rowcolor{cklgroup}
+\multicolumn{4}{|l|}{\textbf{Phân hệ 6.0 -- Quản lý báo cáo và thống kê}} \\*
+\hline
+\texttt{UC-14} & Giám sát vận hành và lập báo cáo thống kê & Quản lý NM (\textit{Giám sát toàn bộ}); Trưởng BP (\textit{Báo cáo bảo trì}) & Giám sát tức thời tiến độ bảo trì, dừng máy và cảnh báo trên bảng điều khiển; tổng hợp và kết xuất 7 báo cáo \texttt{BC1}--\texttt{BC7} (Excel, PDF). \\
+\hline
+\end{longtable}
+}
+\end{singlespace}
+
+Hai bảng dưới đây đặc tả chi tiết kịch bản tương tác giữa tác nhân và hệ thống của hai luồng nghiệp vụ phức hợp trọng tâm: \textbf{UC-08} (Báo hỏng và phê duyệt yêu cầu sự cố) và \textbf{UC-10 kết hợp UC-12} (Điều phối, thực hiện, dự trù -- xuất dùng vật tư và nghiệm thu đóng lệnh bảo trì).
 
 \begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Đặc tả chi tiết UC-04: Tiếp nhận báo hỏng, đánh giá SLA và khởi tạo Lệnh sự cố}
-\label{tab:uc04}
+\caption{Đặc tả chi tiết UC-08: Báo hỏng và phê duyệt yêu cầu sự cố}
+\label{tab:uc08}
 \begin{tabularx}{\textwidth}{|L{2.8cm}|Y|}
 \hline
-\textbf{Mã / Tên UC} & \textbf{UC-04: Tiếp nhận báo hỏng thiết bị, tính hạn SLA và khởi tạo Lệnh sửa chữa (TV1 $\leftrightarrow$ TV2)} \\
+\textbf{Mã / Tên UC} & \textbf{UC-08: Báo hỏng và phê duyệt yêu cầu sự cố} \\
 \hline
-\textbf{Tác nhân chính} & Người dùng thiết bị (lập phiếu), Trưởng BP Bảo trì (duyệt \& phát lệnh) \\
+\textbf{Tác nhân chính} & Nhân viên vận hành thiết bị (đề xuất báo hỏng), Trưởng bộ phận bảo trì (thẩm định, phê duyệt) \\
 \hline
-\textbf{Tiền điều kiện} & Thiết bị tồn tại và không ở trạng thái \texttt{NgungSuDung}; tài khoản đã đăng nhập hợp lệ. \\
+\textbf{Tiền điều kiện} & Thiết bị tồn tại trong danh mục và không ở trạng thái \textit{Ngừng sử dụng}; người dùng đã đăng nhập với quyền hợp lệ. \\
 \hline
 \textbf{Luồng chính} &
-1. Người dùng chọn thiết bị, nhập triệu chứng, trạng thái \texttt{MayDangDung}, đính kèm ảnh (\texttt{/uploads/suco\_anh/}) và gửi phiếu qua \texttt{YeuCauService.TaoYeuCauAsync} (TV1).\newline
-2. Hệ thống có thể gợi ý mã lỗi từ mô tả thông qua cổng \texttt{IKnowledgeBaseQueryPort} (TV2).\newline
-3. \texttt{YeuCauService} chọn chiến lược \texttt{IIncidentSlaPolicy}: nếu \texttt{MayDangDung = true} áp dụng \texttt{CriticalMachineStopSlaPolicy} (rút 50\% hạn phản hồi, tối thiểu 15 phút), ngược lại dùng \texttt{StandardSlaPolicy}; tự động chuyển thiết bị sang \texttt{DungDoSuCo} nếu máy dừng.\newline
-4. Trưởng BP xem hàng đợi sắp xếp ưu tiên phiếu quá hạn SLA trước, thẩm định mã lỗi \texttt{DaDuyet}, chốt mức ưu tiên chính thức và phê duyệt (\texttt{DaPheDuyet}).\newline
-5. Trưởng BP khởi tạo lệnh sửa chữa qua \texttt{LenhBaoTriService.TaoLenhTuYeuCauAsync} (TV2) $\rightarrow$ yêu cầu chuyển sang \texttt{DangXuLy}. \\
+1. Nhân viên vận hành thiết bị chọn máy gặp sự cố, mô tả triệu chứng, khai báo tình trạng máy đang dừng (nếu có), đính kèm hình ảnh hiện trường và gửi yêu cầu báo hỏng.\newline
+2. Hệ thống kiểm tra tính hợp lệ của thông tin và hình ảnh đính kèm, đồng thời có thể gợi ý mã lỗi phù hợp dựa trên mô tả triệu chứng và lịch sử sự cố trước đó.\newline
+3. Hệ thống tự động tính hạn phản hồi cam kết (SLA): nếu máy đang dừng hoạt động thì rút ngắn 50\% thời hạn phản hồi chuẩn (tối thiểu 15 phút) và chuyển trạng thái thiết bị sang \textit{Dừng do sự cố}; ngược lại áp dụng hạn SLA chuẩn. Yêu cầu được lưu ở trạng thái \textit{Chờ tiếp nhận}.\newline
+4. Trưởng bộ phận bảo trì mở hàng đợi yêu cầu (được hệ thống sắp xếp ưu tiên các phiếu quá hạn SLA lên đầu), kiểm tra tình trạng hư hỏng, gán mã lỗi chuẩn, chốt mức ưu tiên chính thức và phê duyệt yêu cầu (chuyển sang \textit{Đã phê duyệt}).\newline
+5. Trưởng bộ phận bảo trì khởi tạo lệnh sửa chữa từ yêu cầu đã duyệt; hệ thống tạo lệnh mới liên kết với yêu cầu và chuyển trạng thái yêu cầu sang \textit{Đang xử lý}. \\
 \hline
 \textbf{Luồng ngoại lệ} &
--- Đường dẫn ảnh ngoài phạm vi \texttt{/uploads/suco\_anh/} hoặc tái sử dụng trái phép ảnh của phiếu khác $\rightarrow$ từ chối HTTP 400.\newline
--- Trưởng BP từ chối yêu cầu (\texttt{TuChoi}) hoặc người gửi hủy khi còn \texttt{ChoTiepNhan} $\rightarrow$ nếu máy không còn yêu cầu dừng máy hay lệnh đang chạy khác thì tự khôi phục \texttt{DangHoatDong}. \\
+-- Hình ảnh đính kèm không hợp lệ hoặc vượt quá phạm vi cho phép $\rightarrow$ hệ thống từ chối tiếp nhận và thông báo yêu cầu người dùng kiểm tra lại.\newline
+-- Trưởng bộ phận bảo trì từ chối yêu cầu (kèm lý do) hoặc người gửi chủ động hủy khi yêu cầu còn ở trạng thái \textit{Chờ tiếp nhận} $\rightarrow$ hệ thống cập nhật trạng thái tương ứng; nếu thiết bị không còn yêu cầu dừng máy hay lệnh bảo trì nào khác đang hoạt động thì tự động khôi phục trạng thái \textit{Đang hoạt động}. \\
 \hline
-\textbf{Hậu điều kiện} & Yêu cầu ở trạng thái \texttt{DangXuLy} gắn 1--1 với lệnh bảo trì mới tạo; nhật ký thao tác được ghi nhận. \\
+\textbf{Hậu điều kiện} & Yêu cầu báo hỏng ở trạng thái \textit{Đang xử lý} và gắn kết 1--1 với lệnh sửa chữa mới tạo; toàn bộ thao tác được ghi nhận vào nhật ký hệ thống. \\
 \hline
 \end{tabularx}
 \end{table}
@@ -436,58 +574,182 @@ Hai bảng dưới đây đặc tả chi tiết hai luồng nghiệp vụ trọn
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Đặc tả chi tiết UC-07: Thực thi Lệnh Bảo trì, Cấp phát Vật tư 4 bước và Đóng lệnh}
-\label{tab:uc07}
+\caption{Đặc tả chi tiết UC-10 (mở rộng UC-12): Thực hiện lệnh bảo trì, xuất dùng vật tư và nghiệm thu}
+\label{tab:uc10}
 \begin{tabularx}{\textwidth}{|L{2.8cm}|Y|}
 \hline
-\textbf{Mã / Tên UC} & \textbf{UC-07: Thực thi Lệnh Bảo trì, Xuất kho 4 bước \& Đóng lệnh liên phân hệ (TV2 $\leftrightarrow$ TV1)} \\
+\textbf{Mã / Tên UC} & \textbf{UC-10 (mở rộng UC-12): Điều phối, thực hiện, xuất dùng vật tư và nghiệm thu lệnh bảo trì} \\
 \hline
-\textbf{Tác nhân chính} & Kỹ thuật viên, Trưởng BP Bảo trì, Quản lý nhà máy, Người dùng thiết bị \\
+\textbf{Tác nhân chính} & Kỹ thuật viên bảo trì, Trưởng bộ phận bảo trì, Quản lý nhà máy, Nhân viên vận hành thiết bị \\
 \hline
-\textbf{Tiền điều kiện} & Lệnh bảo trì ở trạng thái \texttt{DaPhanCong} hoặc \texttt{DangThucHien}; KTV được phân công hợp lệ. \\
+\textbf{Tiền điều kiện} & Lệnh bảo trì đang ở trạng thái \textit{Đã phân công} hoặc \textit{Đang thực hiện}; kỹ thuật viên bảo trì được phân công hợp lệ. \\
 \hline
 \textbf{Luồng chính} &
-1. KTV bắt đầu lệnh (\texttt{LenhBaoTriService} -- TV2) $\rightarrow$ phát \texttt{WorkOrderStartedEvent} chuyển thiết bị sang \texttt{DangBaoTri} và ghi mốc \texttt{[WO\_START]}.\newline
-2. KTV lập Phiếu dự trù phụ tùng (\texttt{KhoService} -- TV1) $\rightarrow$ tăng \texttt{SoLuongDangDuTru} trên \texttt{PHU\_TUNG}.\newline
-3. KTV thực hiện công việc (hỗ trợ tạm dừng/tiếp tục hoặc bổ sung KTV, tự động chốt giờ công chính xác theo từng phân đoạn), ghi kết quả Checklist $[Min, Max]$ (PM) hoặc Báo cáo sự cố theo mã lỗi \texttt{DaDuyet} (CM), và khai báo số lượng phụ tùng thực dùng.\newline
-4. Nếu \texttt{SoLuongThucDung} $>$ \texttt{SoLuongDuTru}: KTV bắt buộc nhập giải trình, phiếu chuyển \texttt{ChoDuyetVuotDuTru} chờ Quản lý (\texttt{STOCK\_ADJUST\_APPROVE}) duyệt.\newline
-5. KTV kết thúc công việc (\texttt{DaHoanThanh}); Trưởng BP xác nhận xuất trừ tồn vật lý (\texttt{DaXacNhanTruTon}); Người dùng ký nghiệm thu (\texttt{BM-06} $\rightarrow$ \texttt{DaNghiemThu}); Trưởng BP duyệt đóng lệnh (\texttt{DongLenhAsync}).\newline
-6. Hệ thống gọi \texttt{IKhoInventoryPort} kiểm tra hết phiếu vật tư treo $\rightarrow$ phát \texttt{WorkOrderClosedEvent} khôi phục trạng thái thiết bị (TV1) và cập nhật ngày đến hạn kỳ PM kế tiếp (TV2). \\
+1. Kỹ thuật viên bảo trì xác nhận bắt đầu lệnh; hệ thống chuyển trạng thái lệnh sang \textit{Đang thực hiện}, cập nhật thiết bị sang \textit{Đang bảo trì} và ghi nhận mốc thời gian bắt đầu.\newline
+2. Khi phát sinh nhu cầu thay thế linh kiện (mở rộng sang \texttt{UC-12}), kỹ thuật viên lập phiếu dự trù phụ tùng gắn với lệnh; hệ thống ghi nhận số lượng giữ chỗ để giảm tồn kho khả dụng và phát cảnh báo nếu tồn khả dụng không đủ.\newline
+3. Kỹ thuật viên tiến hành sửa chữa hoặc bảo dưỡng (có thể tạm dừng/tiếp tục công việc để hệ thống tự động cộng dồn giờ công thực tế), ghi nhận kết quả kiểm tra checklist $[\text{Min}, \text{Max}]$ (với lệnh PM) hoặc lập báo cáo xử lý sự cố theo mã lỗi chuẩn (với lệnh CM), sau đó khai báo số lượng phụ tùng thực tế đã sử dụng.\newline
+4. Nếu số lượng thực dùng vượt quá mức dự trù ban đầu, hệ thống yêu cầu kỹ thuật viên nhập lý do giải trình và chuyển phiếu sang trạng thái \textit{Chờ duyệt vượt dự trù} để Quản lý nhà máy xem xét phê duyệt.\newline
+5. Kỹ thuật viên báo hoàn thành công việc; Trưởng bộ phận bảo trì đối chiếu và xác nhận xuất kho trừ tồn vật lý; Nhân viên vận hành thiết bị kiểm tra vận hành và ký xác nhận biên bản nghiệm thu bàn giao (\texttt{BM-06}); Trưởng bộ phận bảo trì duyệt đóng lệnh.\newline
+6. Trước khi đóng lệnh, hệ thống kiểm tra bảo đảm không còn phiếu dự trù vật tư treo; sau đó đồng bộ chuyển lệnh sang \textit{Đã đóng}, khôi phục trạng thái vận hành của thiết bị và tính ngày đến hạn cho chu kỳ bảo trì định kỳ kế tiếp (nếu là lệnh PM). \\
 \hline
 \textbf{Luồng ngoại lệ} &
--- Vi phạm máy trạng thái $\rightarrow$ \texttt{WorkOrderStateRegistry} ném \texttt{InvalidStateTransitionException} (HTTP 409).\newline
--- Hủy lệnh khi đã có phiếu \texttt{DaXacNhanTruTon} $\rightarrow$ bị chặn để không gây tồn kho trừ mồ côi.\newline
--- Xung đột cập nhật đồng thời \texttt{RowVersion} $\rightarrow$ \texttt{EfUnitOfWork} ném \texttt{ConcurrencyConflictException} (HTTP 409).\newline
--- Lỗi Audit/DB giữa chừng $\rightarrow$ \texttt{IUnitOfWork.RollbackAsync()} hoàn nguyên đồng bộ cả TV1 và TV2. \\
+-- Người dùng thực hiện thao tác sai trình tự trạng thái (ví dụ: nghiệm thu khi chưa đủ kết quả checklist/báo cáo sự cố, hoặc đóng lệnh khi còn phiếu vật tư chưa chốt) $\rightarrow$ hệ thống chặn thao tác và thông báo rõ điều kiện chưa đáp ứng.\newline
+-- Yêu cầu hủy lệnh khi đã có phiếu vật tư xác nhận trừ tồn kho hoặc lệnh đã nghiệm thu $\rightarrow$ hệ thống từ chối để tránh sai lệch tồn kho.\newline
+-- Phát hiện hai người dùng cùng cập nhật đồng thời trên cùng một lệnh hoặc mặt hàng phụ tùng $\rightarrow$ hệ thống phát hiện xung đột ghi đè, từ chối thao tác sau và yêu cầu tải lại dữ liệu mới nhất.\newline
+-- Xảy ra lỗi hệ thống giữa chừng trong bước cập nhật đồng bộ $\rightarrow$ hệ thống hoàn nguyên toàn bộ các thay đổi dở dang để bảo toàn tính nhất quán dữ liệu. \\
 \hline
-\textbf{Hậu điều kiện} & Lệnh ở trạng thái \texttt{DaDong}; tồn kho vật lý và đang dự trù nhất quán; dữ liệu \texttt{BC1}--\texttt{BC7} và hàng đợi Kho tri thức đồng bộ. \\
+\textbf{Hậu điều kiện} & Lệnh bảo trì ở trạng thái \textit{Đã đóng}; tồn kho thực tế và tồn kho đang dự trù nhất quán; số liệu báo cáo \texttt{BC1}--\texttt{BC7} và danh sách chờ rà soát vào kho tri thức được cập nhật đồng bộ. \\
 \hline
 \end{tabularx}
 \end{table}
 
 \section{Phân tích dữ liệu}\label{sec:erd}
 
-Dữ liệu miền của nhà máy được chuẩn hóa thành \textbf{27 thực thể quan hệ đạt chuẩn 3NF}, tuân thủ chặt chẽ hai nguyên tắc cốt lõi:
+Từ việc phân tích thông tin cần lưu trữ trên bộ 6 biểu mẫu nghiệp vụ (\texttt{BM-01} đến \texttt{BM-06}) ở Chương~\ref{chap:khaosat} và các luồng ca sử dụng ở trên, dữ liệu nghiệp vụ của nhà máy được mô hình hóa ở mức khái niệm gồm \textbf{27 thực thể} bao phủ 6 phân hệ chức năng (Hình~\ref{fig:erd-khainiem}). Quá trình phân tích dữ liệu tuân thủ chặt chẽ hai nguyên tắc cốt lõi nhằm bảo đảm tính nhất quán và loại bỏ dư thừa ngay từ giai đoạn phân tích:
 
 \begin{enumerate}[leftmargin=0.9cm]
-    \item \textbf{Loại bỏ hoàn toàn thuộc tính suy dẫn vật lý:} Bốn đại lượng tính toán động được tính trực tiếp tại tầng miền/truy vấn nhằm tránh lệch dữ liệu khi cập nhật:
+    \item \textbf{Loại bỏ thuộc tính suy dẫn khỏi lưu trữ tĩnh:} Bốn đại lượng nghiệp vụ mang tính biến động theo thời gian hoặc tổng hợp được xác định là thuộc tính suy dẫn (tính toán động khi truy xuất) nhằm tránh sai lệch dữ liệu:
     \begin{itemize}[leftmargin=0.6cm]
-        \item \texttt{/TonKhoKhaDung} = $\text{SoLuongTonHienCo} - \text{SoLuongDangDuTru}$ (trên \texttt{PHU\_TUNG}).
-        \item \texttt{/TuoiThoNgay} = $\text{Today} - \text{NgayDuaVaoSuDung}$ (trên \texttt{THIET\_BI}).
-        \item \texttt{/TongGioDungMay} = $\max\big(0,\; (t_{\text{khoiPhuc}} - t_{\text{xayRa}}).\text{TotalHours}\big)$ (trên \texttt{BAO\_CAO\_SU\_CO}).
-        \item \texttt{/ChenhLech} = $\text{SoLuongThucDung} - \text{SoLuongDuTru}$ (khi tổng hợp \texttt{BC7}).
+        \item \textit{Tồn kho khả dụng} = Tồn kho hiện có $-$ Số lượng đang giữ chỗ dự trù (trên thực thể \textbf{Phụ tùng}).
+        \item \textit{Tuổi thọ vận hành (ngày)} = Ngày hiện tại $-$ Ngày đưa vào sử dụng (trên thực thể \textbf{Thiết bị}).
+        \item \textit{Tổng giờ dừng máy} = $\max\big(0,\; \text{Thời điểm khôi phục} - \text{Thời điểm xảy ra sự cố}\big)$ tính theo giờ (trên thực thể \textbf{Báo cáo sự cố}).
+        \item \textit{Chênh lệch vật tư} = Số lượng thực dùng $-$ Số lượng dự trù (khi tổng hợp báo cáo đối chiếu \texttt{BC7}).
     \end{itemize}
 
-    \item \textbf{Phân rã triệt để 7 quan hệ nhiều -- nhiều ($n$--$n$) thành thực thể kết hợp độc lập:}
+    \item \textbf{Xác định các liên kết nhiều -- nhiều ($n$--$n$) mang thuộc tính nghiệp vụ:}
     \begin{itemize}[leftmargin=0.6cm]
-        \item \texttt{VAI\_TRO\_QUYEN}: \texttt{(VaiTroId, MaQuyen)} -- ma trận quyền RBAC động.
-        \item \texttt{CHUYEN\_MON\_KTV}: \texttt{(NhanVienId, NhomThietBiId)} -- phạm vi nhóm thiết bị KTV đảm nhiệm và ghi chú vai trò chính/phụ.
-        \item \texttt{DINH\_MUC\_LINH\_KIEN}: \texttt{(ThietBiId, PhuTungId)} -- số lượng định mức, cờ thay thế định kỳ và vị trí lắp đặt trên máy.
-        \item \texttt{PHAN\_CONG\_KTV}: \texttt{(LenhBaoTriId, KyThuatVienId)} -- khung giờ ca làm việc, vai trò thợ chính/phụ, trạng thái phân công và \texttt{SoGioCongThucTe}.
-        \item \texttt{KET\_QUA\_CHECKLIST}: \texttt{(LenhBaoTriId, HangMucId)} -- giá trị đo thực tế, kết luận \texttt{Dat}/\texttt{KhongDat}, người và thời điểm kiểm tra.
-        \item \texttt{CHI\_TIET\_CAP\_NHAT\_TON\_KHO}: \texttt{(PhieuCapNhatId, PhuTungId)} -- số lượng thay đổi ($\pm$) khi bổ sung hoặc kiểm kê.
-        \item \texttt{CHI\_TIET\_PHIEU\_XUAT}: \texttt{(PhieuXuatId, PhuTungId)} -- chụp cố định \texttt{SoLuongDuTru}, \texttt{SoLuongThucDung} và giải trình tại thời điểm xuất dùng để bảo toàn số liệu đối chiếu \texttt{BC7}.
+        \item \textbf{Phân quyền vai trò} (gắn với \textit{Vai trò} theo danh mục 22 quyền chức năng): biểu diễn ma trận cấp quyền linh hoạt cho từng vai trò hệ thống.
+        \item \textbf{Chuyên môn kỹ thuật viên} (giữa \textit{Nhân viên} và \textit{Nhóm thiết bị}): ghi nhận phạm vi nhóm máy kỹ thuật viên đảm nhiệm cùng ghi chú vai trò chính/phụ.
+        \item \textbf{Định mức linh kiện} (giữa \textit{Thiết bị} và \textit{Phụ tùng}): lưu số lượng định mức, cờ thay thế định kỳ và vị trí lắp đặt trên máy.
+        \item \textbf{Phân công kỹ thuật viên} (giữa \textit{Lệnh bảo trì} và \textit{Nhân viên}): lưu khung giờ theo ca làm việc, vai trò thợ chính/phụ, trạng thái phân công và số giờ công thực tế.
+        \item \textbf{Kết quả kiểm tra checklist} (giữa \textit{Lệnh bảo trì} và \textit{Hạng mục checklist}): lưu giá trị đo thực tế, kết luận đạt/không đạt, người kiểm tra và thời điểm ghi nhận.
+        \item \textbf{Chi tiết cập nhật tồn kho} (giữa \textit{Phiếu cập nhật tồn kho} và \textit{Phụ tùng}): lưu số lượng điều chỉnh tăng/giảm khi bổ sung từ kho ngoài hoặc kiểm kê tồn kho.
+        \item \textbf{Chi tiết phiếu xuất dùng} (giữa \textit{Phiếu dự trù xuất dùng} và \textit{Phụ tùng}): lưu cố định số lượng dự trù, số lượng thực dùng và giải trình tại thời điểm xuất dùng để bảo toàn số liệu đối chiếu báo cáo \texttt{BC7}.
     \end{itemize}
 \end{enumerate}
 
-Các khóa ngoại cầu nối giữa dữ liệu của TV1 và TV2 được ràng buộc toàn vẹn tham chiếu trực tiếp ở tầng CSDL: \texttt{LENH\_BAO\_TRI.ThietBiId} $\rightarrow$ \texttt{THIET\_BI}, \texttt{LENH\_BAO\_TRI.YeuCauId} $\rightarrow$ \texttt{YEU\_CAU\_BAO\_TRI}, \texttt{KE\_HOACH\_BAO\_TRI.ThietBiId} $\rightarrow$ \texttt{THIET\_BI}, \texttt{BAO\_CAO\_SU\_CO.MaLoiChinhThucId} $\rightarrow$ \texttt{DANH\_MUC\_MA\_LOI} và \texttt{PHIEU\_DU\_TRU\_XUAT\_DUNG.LenhBaoTriId} $\rightarrow$ \texttt{LENH\_BAO\_TRI}. Chi tiết thiết kế lược đồ vật lý 27 bảng và cơ chế lưu trữ được trình bày ở Mục~\ref{sec:csdl}.
+Các thực thể nghiệp vụ liên kết chặt chẽ xuyên suốt vòng đời bảo trì: một \textbf{Thiết bị} có thể có cấu trúc cha--con 2 cấp, gắn với nhiều \textbf{Thông số thiết bị}, nhiều \textbf{Yêu cầu bảo trì}, nhiều \textbf{Kế hoạch bảo trì định kỳ} và nhiều \textbf{Lệnh bảo trì}; mỗi \textbf{Yêu cầu bảo trì} sau khi duyệt liên kết 1--1 với một \textbf{Lệnh bảo trì}; mỗi \textbf{Lệnh bảo trì} có thể phát sinh một \textbf{Báo cáo sự cố} (gắn với \textbf{Mã lỗi sự cố} chuẩn) và nhiều \textbf{Phiếu dự trù xuất dùng} phụ tùng.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\scriptsize,
+    ent/.style={rectangle, draw=hustcoverblue, line width=0.8pt, fill=blue!4, rounded corners=2pt, align=center, minimum width=2.95cm, minimum height=0.82cm, font=\scriptsize\bfseries},
+    assoc/.style={rectangle, draw=teal!70!black, line width=0.8pt, double, fill=teal!7, rounded corners=2pt, align=center, minimum width=2.95cm, minimum height=0.82cm, font=\scriptsize\bfseries},
+    rel/.style={draw=black!75, line width=0.65pt},
+    card/.style={font=\tiny, fill=white, inner sep=1pt}
+]
+% === ROW 1 (y = 0): Quản trị & Tổ chức (5 thực thể) ===
+\node[ent]   (bieumau) at (0,    0)    {Thư viện biểu mẫu};
+\node[assoc] (vtq)     at (4.6,  0)    {Phân quyền vai trò};
+\node[ent]   (vaitro)  at (9.2,  0)    {Vai trò};
+\node[ent]   (tk)      at (13.8, 0)    {Tài khoản};
+\node[ent]   (nhatky)  at (18.4, 0)    {Nhật ký thao tác};
+
+% === ROW 2 (y = -2.3): Nhân sự & Phân loại (5 thực thể) ===
+\node[ent]   (sla)     at (0,    -2.3) {Mức ưu tiên SLA};
+\node[ent]   (nhomtb)  at (4.6,  -2.3) {Nhóm thiết bị};
+\node[assoc] (cmktv)   at (9.2,  -2.3) {Chuyên môn KTV};
+\node[ent]   (nv)      at (13.8, -2.3) {Nhân viên};
+\node[ent]   (donvi)   at (18.4, -2.3) {Đơn vị / Phân xưởng};
+
+% === ROW 3 (y = -4.7): Tài sản & Tiêu chuẩn PM (5 thực thể) ===
+\node[ent]   (yc)      at (0,    -4.7) {Yêu cầu bảo trì};
+\node[ent]   (tb)      at (4.6,  -4.7) {Thiết bị};
+\node[ent]   (khpm)    at (9.2,  -4.7) {Kế hoạch PM};
+\node[ent]   (mauck)   at (13.8, -4.7) {Mẫu checklist};
+\node[ent]   (hmck)    at (18.4, -4.7) {Hạng mục checklist};
+
+% === ROW 4 (y = -7.3): Vận hành lệnh bảo trì (5 thực thể) ===
+\node[ent]   (maloi)   at (0,    -7.3) {Mã lỗi sự cố};
+\node[ent]   (bcsc)    at (4.6,  -7.3) {Báo cáo sự cố};
+\node[ent]   (lenh)    at (9.2,  -7.3) {Lệnh bảo trì};
+\node[assoc] (pcktv)   at (13.8, -7.3) {Phân công KTV};
+\node[assoc] (kqck)    at (18.4, -7.3) {Kết quả checklist};
+
+% === ROW 5 (y = -9.9): Kho phụ tùng & Xuất dùng (4 thực thể) ===
+\node[assoc] (dmlk)    at (0,    -9.9) {Định mức linh kiện};
+\node[ent]   (pt)      at (4.6,  -9.9) {Phụ tùng};
+\node[assoc] (ctpx)    at (9.2,  -9.9) {Chi tiết phiếu xuất};
+\node[ent]   (px)      at (13.8, -9.9) {Phiếu dự trù xuất dùng};
+
+% === ROW 6 (y = -11.9): Thông số TB, Bổ sung/Kiểm kê kho (3 thực thể -> Tổng = 27) ===
+\node[ent]   (tstb)    at (0,    -11.9) {Thông số thiết bị};
+\node[assoc] (ctcnk)   at (4.6,  -11.9) {Chi tiết cập nhật kho};
+\node[ent]   (pcnk)    at (9.2,  -11.9) {Phiếu cập nhật tồn kho};
+
+% --- Row 1 connections ---
+\draw[rel] (vtq.east)   -- node[card, pos=0.18, above]{0..n} node[card, pos=0.82, above]{1} (vaitro.west);
+\draw[rel] (vaitro.east)-- node[card, pos=0.18, above]{1} node[card, pos=0.82, above]{0..n} (tk.west);
+\draw[rel] (tk.east)    -- node[card, pos=0.18, above]{1} node[card, pos=0.82, above]{0..n} (nhatky.west);
+
+% --- Row 1 <-> Row 2 ---
+\draw[rel] (tk.south)   -- node[card, pos=0.22, right]{0..1} node[card, pos=0.78, right]{1} (nv.north);
+
+% --- Row 2 connections ---
+\draw[rel] (nhomtb.east)-- node[card, pos=0.18, above]{1} node[card, pos=0.82, above]{0..n} (cmktv.west);
+\draw[rel] (cmktv.east) -- node[card, pos=0.18, above]{0..n} node[card, pos=0.82, above]{1} (nv.west);
+\draw[rel] (nv.east)    -- node[card, pos=0.18, above]{0..n} node[card, pos=0.82, above]{1} (donvi.west);
+
+% --- Row 2 <-> Row 3 ---
+\draw[rel] (sla.south)    -- node[card, pos=0.22, right]{1} node[card, pos=0.78, right]{0..n} (yc.north);
+\draw[rel] (nhomtb.south) -- node[card, pos=0.22, right]{1} node[card, pos=0.78, right]{0..n} (tb.north);
+
+% --- Row 3 connections ---
+\draw[rel] (yc.east)    -- node[card, pos=0.18, above]{0..n} node[card, pos=0.82, above]{1} (tb.west);
+\draw[rel] (tb.east)    -- node[card, pos=0.18, above]{1} node[card, pos=0.82, above]{0..n} (khpm.west);
+\draw[rel] (khpm.east)  -- node[card, pos=0.18, above]{0..n} node[card, pos=0.82, above]{1} (mauck.west);
+\draw[rel] (mauck.east) -- node[card, pos=0.18, above]{1} node[card, pos=0.82, above]{1..n} (hmck.west);
+
+% Self-relationship on Thiết bị (cha -- con 2 cấp)
+\draw[rel] (tb.north east) ++(-0.35, 0) -- ++(0, 0.45) -- ++(0.95, 0) |- node[card, pos=0.25, above]{cha--con (1:0..n)} ([yshift=0.15cm]tb.east);
+
+% --- Row 3 <-> Row 4 ---
+\draw[rel] (khpm.south) -- node[card, pos=0.22, right]{0..1} node[card, pos=0.78, right]{0..n} (lenh.north);
+\draw[rel] (hmck.south) -- node[card, pos=0.22, right]{1} node[card, pos=0.78, right]{0..n} (kqck.north);
+
+% Yêu cầu bảo trì -> Lệnh bảo trì (routed cleanly in y = -5.95 corridor)
+\draw[rel] (yc.south) -- (0, -5.95) -| node[card, pos=0.08, left]{0..1} node[card, pos=0.92, left]{0..1} ([xshift=-0.75cm]lenh.north);
+% Thiết bị -> Lệnh bảo trì (routed cleanly in y = -5.60 corridor)
+\draw[rel] (tb.south) -- (4.6, -5.60) -| node[card, pos=0.08, right]{1} node[card, pos=0.90, right]{0..n} ([xshift=-0.35cm]lenh.north);
+
+% --- Row 4 connections ---
+\draw[rel] (maloi.east) -- node[card, pos=0.18, above]{1} node[card, pos=0.82, above]{0..n} (bcsc.west);
+\draw[rel] (bcsc.east)  -- node[card, pos=0.18, above]{0..1} node[card, pos=0.82, above]{1} (lenh.west);
+\draw[rel] (lenh.east)  -- node[card, pos=0.18, above]{1} node[card, pos=0.82, above]{0..n} (pcktv.west);
+% Lệnh bảo trì -> Kết quả checklist (routed cleanly below pcktv in y = -8.5 corridor)
+\draw[rel] ([xshift=0.35cm]lenh.south) -- ++(0, -0.75) -| node[card, pos=0.06, right]{1} node[card, pos=0.94, right]{0..n} (kqck.south);
+% Nhân viên -> Phân công KTV (routed cleanly in x = 16.1 corridor)
+\draw[rel] ([xshift=0.9cm]nv.south) -- ++(0, -0.55) -| (16.1, -6.2) -| node[card, pos=0.92, right]{0..n} ([xshift=0.7cm]pcktv.north);
+\node[card] at (14.95, -2.95) {1};
+
+% --- Row 4 <-> Row 5 & Row 6 ---
+% Thiết bị -> Định mức linh kiện & Thông số thiết bị (via x = 2.3 corridor)
+\draw[rel] ([xshift=-0.95cm]tb.south) -- ++(0, -0.95) -| (2.3, -8.7) -| node[card, pos=0.92, left]{0..n} (dmlk.north);
+\draw[rel] (2.3, -8.7) -- (-1.95, -8.7) |- node[card, pos=0.92, above]{0..n} (tstb.west);
+\node[card] at (3.45, -5.35) {1};
+% Lệnh bảo trì -> Phiếu dự trù xuất dùng (routed via x = 11.55 corridor)
+\draw[rel] ([xshift=0.95cm]lenh.south) -- ++(0, -1.15) -| node[card, pos=0.06, right]{1} node[card, pos=0.92, left]{0..n} ([xshift=-0.5cm]px.north);
+
+% --- Row 5 connections ---
+\draw[rel] (dmlk.east) -- node[card, pos=0.18, above]{0..n} node[card, pos=0.82, above]{1} (pt.west);
+\draw[rel] (pt.east)   -- node[card, pos=0.18, above]{1} node[card, pos=0.82, above]{0..n} (ctpx.west);
+\draw[rel] (ctpx.east) -- node[card, pos=0.18, above]{1..n} node[card, pos=0.82, above]{1} (px.west);
+
+% --- Row 5 <-> Row 6 ---
+\draw[rel] (pt.south)   -- node[card, pos=0.22, right]{1} node[card, pos=0.78, right]{0..n} (ctcnk.north);
+\draw[rel] (ctcnk.east) -- node[card, pos=0.18, above]{1..n} node[card, pos=0.82, above]{1} (pcnk.west);
+
+% --- Legend box at bottom right ---
+\draw[draw=black!35, fill=gray!4, rounded corners=2pt] (12.15, -11.35) rectangle (19.9, -12.45);
+\node[ent, minimum width=1.6cm, minimum height=0.42cm, font=\tiny\bfseries] at (13.25, -11.9) {Thực thể chính (20)};
+\node[assoc, minimum width=2.2cm, minimum height=0.42cm, font=\tiny\bfseries] at (15.55, -11.9) {Liên kết $n$--$n$ (7)};
+\node[align=left, font=\tiny] at (18.3, -11.9) {Bản số: \texttt{1}, \texttt{0..1},\\\texttt{0..n}, \texttt{1..n}};
+\end{tikzpicture}%
+}
+\caption{Sơ đồ thực thể -- liên kết (ERD) mức khái niệm gồm 27 thực thể của Hệ thống Web CMMS}
+\label{fig:erd-khainiem}
+\end{figure}
+
+Chi tiết chuyển đổi từ mô hình dữ liệu khái niệm sang lược đồ cơ sở dữ liệu vật lý 27 bảng và cơ chế lưu trữ được trình bày ở Mục~\ref{sec:csdl}.
