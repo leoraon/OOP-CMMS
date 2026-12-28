@@ -188,6 +188,8 @@ builder.Services.AddScoped<IYeuCauRepository, EfYeuCauRepository>();
 builder.Services.AddScoped<IKhoRepository, EfKhoRepository>();
 builder.Services.AddScoped<IDanhMucRepository, EfDanhMucRepository>();
 builder.Services.AddScoped<ITv1ReportQueryRepository, EfTv1ReportQueryRepository>();
+builder.Services.AddScoped<IPublicQueryRepository, EfPublicQueryRepository>();
+builder.Services.AddScoped<IBackupRepository, EfBackupRepository>();
 
 // --- SERVICES TV A ---
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -208,6 +210,8 @@ builder.Services.AddScoped<IChecklistService, ChecklistService>();
 builder.Services.AddScoped<IKeHoachService, KeHoachService>();
 builder.Services.AddScoped<IKhoService, KhoService>();
 builder.Services.AddScoped<IBaoCaoService, BaoCaoService>();
+builder.Services.AddScoped<IPublicQueryService, PublicQueryService>();
+builder.Services.AddScoped<IBackupService, BackupService>();
 
 var app = builder.Build();
 

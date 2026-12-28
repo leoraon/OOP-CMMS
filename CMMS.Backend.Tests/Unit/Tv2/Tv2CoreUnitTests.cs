@@ -704,7 +704,7 @@ public sealed class Tv2CoreUnitTests
         Assert.Equal("TB-CNC-01", ws.Cell(8, 1).GetString());
     }
 
-    // 19. Gate 4.3 (23/12 morning TV1 task): 0/16 service files use EF Core; 0/15 service classes expose CmmsDbContext in DI ctor or fields
+    // 19. Gate 4.3: 0/18 service files & 0/18 controller files use EF Core; 0/17 service classes expose CmmsDbContext in DI ctor or fields
     [Fact]
     public void Gate43_AllServiceImplementations_HaveZeroDirectEfCoreOrDbContextDependencies()
     {
@@ -714,12 +714,25 @@ public sealed class Tv2CoreUnitTests
             .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-        Assert.Equal(16, csFiles.Length);
+        Assert.Equal(18, csFiles.Length);
         foreach (var file in csFiles)
         {
             var content = File.ReadAllText(file);
             Assert.DoesNotContain("using Microsoft.EntityFrameworkCore", content, StringComparison.Ordinal);
             Assert.DoesNotContain("Microsoft.EntityFrameworkCore.", content, StringComparison.Ordinal);
+        }
+
+        var controllersDir = Path.Combine(repoRoot, "CMMS.Backend", "Controllers");
+        var controllerFiles = Directory.GetFiles(controllersDir, "*.cs", SearchOption.TopDirectoryOnly)
+            .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        Assert.Equal(18, controllerFiles.Length);
+        foreach (var file in controllerFiles)
+        {
+            var content = File.ReadAllText(file);
+            Assert.DoesNotContain("using Microsoft.EntityFrameworkCore", content, StringComparison.Ordinal);
+            Assert.DoesNotContain("CmmsDbContext", content, StringComparison.Ordinal);
         }
 
         var backendAsm = typeof(ThietBiService).Assembly;
@@ -730,7 +743,7 @@ public sealed class Tv2CoreUnitTests
             .OrderBy(t => t.Name, StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Equal(15, serviceTypes.Length);
+        Assert.Equal(17, serviceTypes.Length);
         foreach (var svcType in serviceTypes)
         {
             var publicCtors = svcType.GetConstructors(BindingFlags.Public | BindingFlags.Instance);
