@@ -7,99 +7,314 @@
 \section{Môi trường cài đặt và cấu trúc dự án}\label{sec:moitruong}
 
 \subsection{Môi trường công nghệ và công cụ phát triển}
-Hệ thống được phát triển, biên dịch và kiểm chứng trên ngăn xếp công nghệ mã nguồn mở hiện đại như Bảng~\ref{tab:tech-stack}.
+Hệ thống được phát triển trên hệ sinh thái mở hiện đại với hai môi trường tích hợp chính: \textbf{Visual Studio} (mở trực tiếp tệp giải pháp \texttt{CMMS.slnx} cho 3 dự án .NET và thư mục giải pháp \texttt{/Database/}) cùng \textbf{Visual Studio Code / Node.js} (cho tầng giao diện \texttt{CMMS.Frontend}). Toàn bộ phiên bản thư viện đối chiếu chính xác từ các tệp \texttt{.csproj} và \texttt{package.json} được tổng hợp tại Bảng~\ref{tab:tech-stack}.
 
 \begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Ngăn xếp công nghệ cài đặt và triển khai Hệ thống Web CMMS}
+\caption[Ngăn xếp công nghệ cốt lõi ảnh hưởng kiến trúc và OOP]{Ngăn xếp công nghệ cốt lõi tác động trực tiếp đến thiết kế kiến trúc và OOP trong \texttt{CMMS.slnx}}
 \label{tab:tech-stack}
-\begin{tabularx}{\textwidth}{|L{3.2cm}|L{4.4cm}|Y|}
+\begin{tabularx}{\textwidth}{|L{3.1cm}|L{4.5cm}|Y|}
 \hline
 \rowcolor{cklhead}
-\textbf{Thành phần} & \textbf{Công nghệ / Thư viện} & \textbf{Vai trò trong giải pháp \texttt{CMMS.slnx}} \\
+\textbf{Thành phần} & \textbf{Công nghệ cốt lõi} & \textbf{Tác động đến kiến trúc / OOP} \\
 \hline
-Tầng Máy chủ (Backend) & .NET 10, ASP.NET Core Web API, C\# 13 & Cung cấp 17 REST Controllers, JWT/RBAC, Middleware bảo mật và tiến trình nền PM \\
-\hline
-\rowcolor{cklzebra}
-ORM \& CSDL & Entity Framework Core 10, MySQL 8.0 InnoDB & Ánh xạ 27 bảng 3NF, 100\% truy vấn tham số hóa, \texttt{RowVersion}, giao dịch ACID \\
-\hline
-Kết xuất \& Bảo mật & ClosedXML, QuestPDF (Community), BCrypt.Net-Next & Xuất Excel (\texttt{.xlsx}), PDF (\texttt{.pdf}) chuẩn \texttt{\#,\#\#0} và băm mật khẩu BCrypt \\
+Backend \& Lõi OOP & .NET 10 (\texttt{net10.0}), ASP.NET Core 10, C\# 14 & Composition Root (DI), Middleware, Primary Constructors, lớp \texttt{sealed}/\texttt{record} cho 17 Controllers và mô hình miền \\
 \hline
 \rowcolor{cklzebra}
-Tầng Giao diện (Frontend) & React 19, TypeScript, Ant Design, Vite 6, Axios, Day.js & Giao diện SPA 12 Views + Public Portal, biên dịch bundle tĩnh vào \texttt{wwwroot/assets/} \\
+ORM \& CSDL & Entity Framework Core 10, MySQL 8.0 InnoDB \cite{microsoft_efcore_2025} & Ánh xạ 27 bảng 3NF, backing field \texttt{private set}, token \texttt{RowVersion}, Shadow Property, \texttt{ValueConverter}, giao dịch ACID \\
 \hline
-Kiểm thử tự động & xUnit, SQLite In-Memory, \texttt{WebApplicationFactory} & 13 tệp kiểm thử (139/139 ca PASS, 67 Unit thuần bộ nhớ không chạm CSDL thật) \\
+Kết xuất báo cáo & \texttt{ClosedXML}, \texttt{QuestPDF 2024} (Community) & Cài đặt cụ thể của chiến lược \texttt{IReportExporter} bọc bởi \texttt{AuditLoggingExporterDecorator} \\
 \hline
 \rowcolor{cklzebra}
-Triển khai mạng kép & Kestrel LAN (\texttt{:5189}), Reverse Proxy / Cloudflare Tunnel & Hoạt động độc lập trên LAN nhà máy, hỗ trợ HTTPS từ xa và Audit LAN/Internet \\
+Giao diện SPA & React 18 (\texttt{18.3}), TypeScript \texttt{5.6} (\texttt{strict: true}), Ant Design \texttt{5.22} \cite{react_ts_docs} & Tổ chức 12 Views theo mô hình Master--Detail, kiểm tra kiểu tĩnh DTO đồng bộ Backend \\
+\hline
+Kiểm thử tự động & \texttt{xUnit 2.x}, EF Core SQLite \texttt{10.0}, \texttt{WebApplicationFactory} & 67 ca Unit thuần bộ nhớ (0 DB), kiểm thử Rollback ACID trên SQLite và E2E HTTP pipeline \\
 \hline
 \end{tabularx}
+\par\vspace{2pt}{\raggedright\tiny Công cụ hỗ trợ (chi tiết phiên bản tại \texttt{.csproj} và \texttt{package.json}): Vite 6.0, Zustand 5.0, React Router 6.28, Axios 1.7, Day.js 1.11, BCrypt.Net-Next 4.x, Scalar 2.x, Kestrel/Cloudflare Tunnel.\par}
 \end{table}
+Bảng~\ref{tab:tech-stack} được tinh gọn để giữ lại đúng những công nghệ chi phối cấu trúc hướng đối tượng và khả năng kiểm thử; các thư viện tiện ích phụ trợ không làm thay đổi thiết kế miền nên được ghi chú gọn bên dưới. Nhờ tổ hợp .NET/EF Core/xUnit và TypeScript kiểm tra kiểu tĩnh, giải pháp duy trì được ranh giới Clean Architecture rõ ràng từ API đến kiểm thử cô lập.
 
-\subsection{Cấu trúc thư mục và quy trình khởi chạy sạch}\label{sec:cleanroom}
-Giải pháp \texttt{CMMS.slnx} được phân tách rõ ràng theo vai trò để người mới tải mã nguồn về có thể tự dựng môi trường hoàn chỉnh trong $\le 3$ phút:
-\begin{itemize}[leftmargin=0.9cm]
-    \item \texttt{CMMS.Shared/}: \texttt{Domain/Abstractions/} (\texttt{CmmsDocumentBase}, \texttt{DocumentSubmissionValidator}), \texttt{Domain/Exceptions/} (6 ngoại lệ miền), \texttt{Policies/} (\texttt{IIncidentSlaPolicy}, \texttt{CriticalMachineStopSlaPolicy}), \texttt{DTOs/} và \texttt{Enums/} (\texttt{CmmsConstants}, \texttt{MaQuyen}).
-    \item \texttt{CMMS.Backend/}: \texttt{Controllers/} (18 tệp), \texttt{Domain/States/LenhBaoTri/} (8 Concrete States), \texttt{Entities/} (27 thực thể + \texttt{CmmsDbContext}), \texttt{Repositories/} (\texttt{Interfaces/}, \texttt{Implementations/}, \texttt{Adapters/}), \texttt{Services/} (\texttt{Contracts/}, \texttt{Events/}, \texttt{Background/}, \texttt{Interfaces/}, \texttt{Implementations/}), \texttt{Helpers/} (\texttt{Exporters/}, \texttt{Search/}), \texttt{Security/} và \texttt{wwwroot/} (SPA bundle + 131 tệp media đồng bộ dữ liệu mẫu).
-    \item \texttt{CMMS.Frontend/}: Mã nguồn TypeScript (\texttt{src/api/}, \texttt{src/components/}, \texttt{src/layouts/}, \texttt{src/store/}, \texttt{src/types/}, \texttt{src/views/}).
-    \item \texttt{CMMS.Backend.Tests/}, \texttt{Database/} (\texttt{create-database.sql}, \texttt{seed\_data.sql}, \texttt{erd-diagram.mmd}, \texttt{bfd-cap-0-1-2.svg}, \texttt{bang-doi-chung-bao-cao.md}) và \texttt{scripts/clean-room-start.ps1}.
+\subsection{Cấu trúc giải pháp và cây thư mục trên Visual Studio}
+Khi mở tệp \texttt{CMMS.slnx} trong \textbf{Visual Studio Solution Explorer}, giải pháp gồm \textbf{1 Solution Folder} (\texttt{/Database/}) và \textbf{3 dự án .NET} (\texttt{CMMS.Shared}, \texttt{CMMS.Backend}, \texttt{CMMS.Backend.Tests}) tuân thủ nghiêm ngặt chiều phụ thuộc một chiều không vòng lặp: \texttt{CMMS.Backend} tham chiếu \texttt{CMMS.Shared}; \texttt{CMMS.Backend.Tests} tham chiếu \texttt{CMMS.Backend} và \texttt{CMMS.Shared}. Cấu trúc cây thư mục tổng quan của giải pháp \texttt{CMMS.slnx} cùng phân hệ giao diện \texttt{CMMS.Frontend}, tài nguyên CSDL \texttt{Database/}, kịch bản khởi chạy sạch \texttt{scripts/} và báo cáo \texttt{report/} được thể hiện tại Hình~\ref{fig:vs-tree}.
+
+\begin{figure}[!htbp]
+\begin{singlespace}
+\begingroup
+\fontsize{8.2}{8.6}\selectfont
+\begin{verbatim}
+CMMS.slnx
+│
+├── CMMS.Shared/                  # Thành phần dùng chung
+│
+├── CMMS.Backend/                 # Backend ASP.NET Core
+│   │
+│   ├── Controllers/              # Tầng giao tiếp HTTP/API
+│   │
+│   ├── Entities/                 # 27 thực thể miền
+│   │
+│   ├── Domain/
+│   │   └── States/
+│   │       └── LenhBaoTri/       # State Pattern
+│   │
+│   ├── Services/
+│   │   ├── Interfaces/
+│   │   ├── Implementations/
+│   │   ├── Contracts/
+│   │   ├── Events/
+│   │   └── Background/
+│   │
+│   ├── Repositories/
+│   │   ├── Interfaces/
+│   │   ├── Implementations/
+│   │   └── Adapters/
+│   │
+│   ├── Helpers/
+│   │   ├── Exporters/            # Strategy + Decorator
+│   │   └── Search/               # Strategy tìm kiếm
+│   │
+│   ├── Security/                 # Authentication, RBAC
+│   │
+│   ├── wwwroot/                  # Frontend bundle, static assets
+│   │
+│   ├── Program.cs                # Composition Root, DI
+│   └── CMMS.Backend.csproj
+│
+├── CMMS.Backend.Tests/           # Bộ kiểm thử Backend
+│   │
+│   ├── Fixtures/
+│   ├── Unit/
+│   │   ├── Tv1/
+│   │   └── Tv2/
+│   ├── Integration/
+│   └── CMMS.Backend.Tests.csproj
+│
+├── CMMS.Frontend/                # Frontend React + TypeScript
+│   │
+│   └── src/
+│       ├── api/
+│       ├── components/
+│       ├── layouts/
+│       ├── store/
+│       ├── types/
+│       └── views/
+│           ├── auth/
+│           ├── catalog/
+│           ├── dashboard/
+│           ├── equipment/
+│           ├── inventory/
+│           ├── knowledge/
+│           ├── maintenance/
+│           ├── reports/
+│           ├── system/
+│           └── public/
+│
+├── Database/                     # Tài nguyên CSDL
+│   ├── create-database.sql
+│   └── seed_data.sql
+│
+├── scripts/
+│   └── clean-room-start.ps1      # Khởi chạy sạch
+│
+└── report/
+    ├── chapters/
+    ├── figures/
+    ├── main.tex
+    └── refs.bib
+\end{verbatim}
+\endgroup
+\end{singlespace}
+\caption[Cấu trúc cây thư mục giải pháp CMMS]{Cấu trúc cây thư mục tổng quan của giải pháp \texttt{CMMS.slnx} và mã nguồn dự án}
+\label{fig:vs-tree}
+\end{figure}
+
+\subsection{Quy trình khởi chạy sạch và kỷ luật cộng tác Git}\label{sec:cleanroom}
+Giải pháp được đóng gói để giảng viên hoặc người mới tải kho mã nguồn về có thể tự khởi chạy hoàn chỉnh trên máy sạch (\textit{Clean-room Run}) trong thời gian $\le 3$ phút qua hai bước:
+\begin{enumerate}[leftmargin=0.9cm]
+    \item \textbf{Chuẩn bị tệp cấu hình ngoài duy nhất:} Sao chép \texttt{CMMS.Backend/appsettings.Example.json} sang \texttt{CMMS.Backend/appsettings.json} (đã loại trừ khỏi Git qua \texttt{.gitignore}), điền chuỗi kết nối MySQL và khóa ký \texttt{JwtSettings:SecretKey} ($\ge 32$ ký tự).
+    \item \textbf{Khởi tạo CSDL và kiểm chứng tự động một lệnh:} Chạy tập lệnh:
+    \begin{quote}
+    \texttt{powershell -ExecutionPolicy Bypass -File scripts/clean-room-start.ps1 -InitDatabase -StartServer}
+    \end{quote}
+    Tập lệnh tự động kiểm tra .NET SDK, nạp \texttt{create-database.sql} cùng \texttt{seed\_data.sql} (1.794 dòng SQL / nạp thực tế 1.658 bản ghi trên 27 bảng), biên dịch toàn giải pháp, xác minh bundle SPA trong \texttt{wwwroot/assets/}, chạy 67 Unit Tests cô lập (\texttt{Category=Unit}) và gọi kiểm tra tình trạng sống tại \texttt{GET /health}.
+    \item \textbf{Quản lý cấu hình tập trung duy nhất:} Toàn bộ tham số triển khai — chuỗi kết nối MySQL (\texttt{ConnectionStrings:DefaultConnection}), khóa ký xác thực (\texttt{JwtSettings}), chính sách tồn kho (\texttt{InventorySettings}), chu kỳ đồng bộ PM (\texttt{PmSchedulerSettings}) và danh sách proxy tin cậy (\texttt{NetworkSettings}) — đều tập trung tại duy nhất một tệp \texttt{CMMS.Backend/appsettings.json} (tạo từ \texttt{appsettings.Example.json}). Thay đổi máy chủ CSDL hoặc khóa bảo mật chỉ cần cập nhật một chỗ, không phải tìm sửa rải rác trong mã nghiệp vụ.
+\end{enumerate}
+
+\noindent\textbf{Bảng kiểm đóng gói bàn giao theo checklist:} Bảng~\ref{tab:packaging-checklist} tổng hợp tình trạng từng thành phần bàn giao.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption[Bảng kiểm đóng gói bàn giao sản phẩm]{Kiểm kê thành phần đóng gói bàn giao hệ thống Web CMMS theo checklist}
+\label{tab:packaging-checklist}
+\begin{tabularx}{\textwidth}{|L{3.5cm}|C{2.4cm}|Y|}
+\hline
+\rowcolor{cklhead}
+\textbf{Thành phần bàn giao} & \textbf{Trạng thái} & \textbf{Vị trí / Nội dung kiểm chứng} \\
+\hline
+Hướng dẫn cài đặt & Có trong kho Git & \texttt{README.md} (4 bước: cấu hình, khởi chạy LAN, Cloudflare Tunnel, demo 5 vai trò) \\
+\hline
+\rowcolor{cklzebra}
+Quy tắc loại trừ tệp thừa & Có trong kho Git & \texttt{.gitignore} (chặn \texttt{appsettings.json}, \texttt{bin/}, \texttt{obj/}, \texttt{node\_modules/}, \texttt{uploads/*/*}) \\
+\hline
+Tệp cấu hình mẫu ngoài & Có trong kho Git & \texttt{CMMS.Backend/appsettings.Example.json} (duy nhất 1 điểm cấu hình hệ thống) \\
+\hline
+\rowcolor{cklzebra}
+Kịch bản khởi chạy sạch & Có trong kho Git & \texttt{scripts/clean-room-start.ps1} (nạp DB, build, test Unit, kiểm tra \texttt{/health}) \\
+\hline
+Cơ sở dữ liệu \& Seed & Có trong kho Git & \texttt{Database/create-database.sql} (27 bảng 3NF), \texttt{seed\_data.sql} (1.794 dòng SQL / 1.658 bản ghi) \\
+\hline
+\rowcolor{cklzebra}
+Video minh họa 5 vai trò & Nộp ngoài kho Git & Nộp kèm gói sản phẩm ngoài kho Git; quay theo kịch bản chạy thử 5 vai trò ở Mục~\ref{sec:api} \\
+\hline
+\end{tabularx}
+\par\vspace{2pt}{\raggedright\tiny Nguồn: Kiểm kê trực tiếp cây tệp kho Git dự án tại mốc 27/12/2026.\par}
+\end{table}
+Bảng~\ref{tab:packaging-checklist} xác nhận toàn bộ thành phần tái lập môi trường chạy sạch (mã nguồn, cấu hình mẫu, DDL, seed và script) đã nằm đầy đủ trong kho Git để người chấm dựng hệ thống trong một lệnh, còn video minh họa 5 vai trò được bàn giao tách biệt ngoài kho nhằm tránh làm phình dung lượng Git.
+
+\noindent\textbf{Lịch sử cộng tác Git, Pull Request và phân tích \texttt{git blame} mã logic thực chất:}
+Thay vì chỉ dựa vào số lượng commit (vốn có thể bị lệch do kích thước từng commit), nhóm trình bày đầy đủ cả mốc thời gian 3 tuần lịch, các Pull Request đã hợp nhất và thống kê \texttt{git blame} theo từng thư mục mã nguồn logic (\texttt{.cs}, \texttt{.ts}, \texttt{.tsx}):
+\begin{itemize}[leftmargin=0.9cm, itemsep=2pt]
+    \item \textbf{Hai mốc commit được tách bạch minh bạch:} Tại mốc chốt hợp nhất mã nguồn \textbf{24/12/2026}, lịch sử đạt \textbf{82 commits} nằm trong biên cân bằng 40\%--60\%: \texttt{leoraon} (TV1) có \textbf{33 commits (40,2\%)} và \texttt{lethuydung07120513} (TV2) có \textbf{49 commits (59,8\%)}. Tính đến bản hoàn thiện báo cáo ngày \textbf{27/12/2026}, tổng nhánh hiện hành là \textbf{89 commits} (TV1: 35 [39,3\%] / TV2: 54 [60,7\%], phát sinh thêm các commit cập nhật báo cáo \LaTeX\ và tệp PDF).
+    \item \textbf{Tiến trình commit trải dài 3 tuần lịch (08/12 -- 27/12/2026):}
+    \begin{itemize}[nosep, leftmargin=0.6cm]
+        \item \textit{Tuần 1 (08--09/12):} 14 commits (TV1: 14, TV2: 0) — thiết kế CSDL 27 bảng, dựng khung Backend/Frontend ban đầu.
+        \item \textit{Tuần 2 (20/12):} 31 commits (TV1: 0, TV2: 31) — tích hợp phân hệ TV2, kiến trúc Repository/Ports/State/EventBus và bộ test nền.
+        \item \textit{Tuần 3 (21--27/12):} 44 commits (TV1: 21, TV2: 23) — tái cấu trúc 7 Rich Entities + 5 Repository TV1, hợp nhất mã lỗi 2 bước (\texttt{QT-10}), Gate 4.3, vá bảo mật \texttt{S1}--\texttt{S4}, sửa lỗi biên \texttt{B1}--\texttt{B11} và hoàn thiện báo cáo.
+    \end{itemize}
+    \item \textbf{Danh sách 6 Pull Request đã merge thực tế:} \texttt{\#4} (\texttt{feature/tv1-2112}), \texttt{\#5} (\texttt{feature/tv1-2212}), \texttt{\#6} (\texttt{feature/fault-code-unification-2112}), \texttt{\#8} (\texttt{fix/tv1-fallback-fault-code}), \texttt{\#10} (\texttt{feature/tv2-2312}) và \texttt{\#12} (\texttt{docs/tv1-report-review-2712}), bên cạnh các lượt hợp nhất nhánh tính năng \texttt{feature/tv1-*} và \texttt{feature/tv2-*} vào \texttt{develop}.
 \end{itemize}
 
-\noindent\textbf{Các bước triển khai khởi chạy sạch (\textit{Clean-room Run}):}
-\begin{enumerate}[leftmargin=0.9cm]
-    \item \textbf{Chuẩn bị cấu hình ngoài duy nhất:} Sao chép \texttt{CMMS.Backend/appsettings.Example.json} sang \texttt{CMMS.Backend/appsettings.json} (đã khai báo trong \texttt{.gitignore}) rồi điền mật khẩu MySQL và khóa bí mật \texttt{JwtSettings:SecretKey} ($\ge 32$ ký tự).
-    \item \textbf{Khởi tạo CSDL và kiểm chứng một lệnh:} Chạy \texttt{powershell -ExecutionPolicy Bypass -File scripts/clean-room-start.ps1 -InitDatabase -StartServer}. Tập lệnh tự kiểm tra .NET SDK, nạp \texttt{create-database.sql} + \texttt{seed\_data.sql} (1.794 dòng), biên dịch toàn giải pháp, kiểm tra bundle SPA \texttt{wwwroot/assets/}, chạy 67 Unit Tests cô lập và gọi kiểm tra \texttt{GET /health}.
-    \item \textbf{Kỷ luật Git cộng tác:} Tách nhánh rõ ràng theo thành viên (\texttt{feature/tv1-*}, \texttt{feature/tv2-*}) trước khi tích hợp. Lịch sử Git hợp nhất đạt \textbf{81 commits} cân bằng trong biên chuẩn 40\%--60\% giữa hai thành viên: \texttt{lethuydung07120513} (TV2) có \textbf{48 commits (59,3\%)} và \texttt{leoraon} (TV1) có \textbf{33 commits (40,7\%)}.
-\end{enumerate}
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption[Phân tích đóng góp mã nguồn logic theo git blame]{Cơ cấu đóng góp dòng mã logic thực chất (\texttt{.cs}, \texttt{.ts}, \texttt{.tsx}) theo \texttt{git blame} giữa TV1 và TV2}
+\label{tab:git-blame-logic}
+\begin{tabularx}{\textwidth}{|L{4.0cm}|C{1.25cm}|C{2.4cm}|C{2.4cm}|C{1.5cm}|Y|}
+\hline
+\rowcolor{cklhead}
+\textbf{Thư mục / Thành phần} & \textbf{Số tệp (tệp)} & \textbf{TV1 (dòng / \%)} & \textbf{TV2 (dòng / \%)} & \textbf{Tổng (dòng)} & \textbf{Trọng tâm đóng góp} \\
+\hline
+\texttt{CMMS.Shared} & 18 & 826 (48,2\%) & 886 (51,8\%) & 1.712 & Abstraction, Exceptions, SLA, DTOs \\
+\hline
+\rowcolor{cklzebra}
+\texttt{CMMS.Backend/Domain} & 1 & 0 (0,0\%) & 124 (100,0\%) & 124 & State Pattern 8 trạng thái \\
+\hline
+\texttt{CMMS.Backend/Entities} & 28 & 1.563 (52,6\%) & 1.410 (47,4\%) & 2.973 & 27 thực thể (22 Rich Domain) \\
+\hline
+\rowcolor{cklzebra}
+\texttt{CMMS.Backend/Services} & 36 & 2.166 (31,2\%) & 4.782 (68,8\%) & 6.948 & 15 Services, Ports, Event Bus \\
+\hline
+\texttt{CMMS.Backend/Repositories} & 18 & 724 (30,2\%) & 1.671 (69,8\%) & 2.395 & 15 Repos, UoW, Adapters \\
+\hline
+\rowcolor{cklzebra}
+\texttt{CMMS.Backend/Helpers} & 17 & 579 (56,4\%) & 447 (43,6\%) & 1.026 & Lịch PM, Exporters, Search \\
+\hline
+\texttt{CMMS.Backend/Controllers} & 18 & 558 (36,0\%) & 992 (64,0\%) & 1.550 & 17 REST Controllers \\
+\hline
+\rowcolor{cklzebra}
+\texttt{CMMS.Backend/Security} & 6 & 280 (80,5\%) & 68 (19,5\%) & 348 & Middleware, JWT, RBAC, Audit \\
+\hline
+\texttt{CMMS.Backend.Tests} & 18 & 1.973 (25,5\%) & 5.767 (74,5\%) & 7.740 & Unit (0 DB), Integration, E2E \\
+\hline
+\rowcolor{cklzebra}
+\texttt{CMMS.Frontend/src} & 39 & 14.195 (50,5\%) & 13.926 (49,5\%) & 28.121 & 12 Views React/TS + API clients \\
+\hline
+\rowcolor{cklhead}
+\textbf{Tổng cộng mã logic} & \textbf{199} & \textbf{22.864 (43,2\%)} & \textbf{30.073 (56,8\%)} & \textbf{52.937} & \textit{Cân bằng theo lát cắt dọc} \\
+\hline
+\end{tabularx}
+\par\vspace{2pt}{\raggedright\tiny Nguồn: Lệnh \texttt{git blame} trên nhánh hiện hành (199 tệp logic \texttt{.cs/.ts/.tsx}), mốc 27/12/2026. TV1: \texttt{leoraon}; TV2: \texttt{lethuydung07120513}.\par}
+\end{table}
+
+\noindent Kết quả \texttt{git blame} cho thấy cả hai thành viên đều tham gia thực chất vào tầng miền (\texttt{Entities}: 52,6\% / 47,4\%), nền tảng dùng chung (\texttt{Shared}: 48,2\% / 51,8\%), \texttt{Helpers} (56,4\% / 43,6\%) và giao diện (\texttt{Frontend}: 50,5\% / 49,5\%); TV2 giữ tỷ trọng lớn hơn ở \texttt{Domain/State}, điều phối lệnh/báo cáo (\texttt{Services}) và bộ kiểm thử tự động (\texttt{Tests}), còn TV1 giữ tỷ trọng cao hơn ở lớp bảo mật (\texttt{Security}) và ngang bằng ở tầng thực thể, giao diện.
 
 \section{Quy ước lập trình, đặt tên và tổ chức giải pháp}\label{sec:quyuoc}
 
-Nhằm bảo đảm tính nhất quán khi hai thành viên lập trình song song trên cùng một kho mã nguồn, dự án thống nhất ba trụ cột quy ước chuẩn của học phần MI4090:
-
+\subsection{Cơ sở lý thuyết và hệ chuẩn tham chiếu}
+Để bảo đảm tính nhất quán khi hai thành viên phát triển song song mà \textbf{không rơi vào tình trạng viết mã tự phát rồi mới liệt kê ngược quy tắc từ mã nguồn}, bộ quy ước của dự án được xác lập \textit{trước khi lập trình} dựa trên bốn nền tảng lý thuyết và tiêu chuẩn kỹ nghệ phần mềm chính thức:
 \begin{enumerate}[leftmargin=0.9cm]
-    \item \textbf{Solution Convention (Quy ước tổ chức giải pháp):}
-    \begin{itemize}[leftmargin=0.6cm]
-        \item Tên Solution rõ ràng (\texttt{CMMS.slnx}); tách biệt 4 dự án theo đúng chiều phụ thuộc (\texttt{Frontend} $\rightarrow$ \texttt{Backend} $\rightarrow$ \texttt{Shared}; \texttt{Tests} kiểm chứng \texttt{Backend} và \texttt{Shared}).
-        \item Phân nhóm các màn hình và bộ điều khiển thống nhất theo phân hệ BFD: 12 màn hình React đặt hậu tố \texttt{View.tsx} trong từng thư mục nghiệp vụ (\texttt{public/}, \texttt{equipment/}, \texttt{maintenance/}, \texttt{inventory/}, \texttt{catalog/}, \texttt{knowledge/}, \texttt{reports/}, \texttt{dashboard/}, \texttt{system/}, \texttt{auth/}) tương ứng với 17 Controllers ở Backend.
-    \end{itemize}
-
-    \item \textbf{Naming Convention (Quy ước đặt tên):} Tuân thủ nguyên tắc \textit{đủ dài -- dễ hiểu -- tránh nhầm lẫn -- nhất quán ngôn ngữ theo từng tầng} như Bảng~\ref{tab:naming-conv}.
-
-    \begin{table}[H]
-    \centering
-    \footnotesize
-    \setlength{\tabcolsep}{4pt}
-    \caption{Quy ước đặt tên thống nhất trên CSDL, Backend C\# và Frontend TypeScript}
-    \label{tab:naming-conv}
-    \begin{tabularx}{\textwidth}{|L{2.8cm}|L{3.5cm}|Y|}
-    \hline
-    \rowcolor{cklhead}
-    \textbf{Tầng / Đối tượng} & \textbf{Quy tắc đặt tên} & \textbf{Ví dụ thực tế trong dự án} \\
-    \hline
-    Bảng MySQL & \texttt{UPPER\_SNAKE\_CASE} & \texttt{LENH\_BAO\_TRI}, \texttt{PHIEU\_DU\_TRU\_XUAT\_DUNG}, \texttt{NHAT\_KY\_HE\_THONG} \\
-    \hline
-    \rowcolor{cklzebra}
-    Cột / Khóa MySQL & \texttt{PascalCase}, hậu tố \texttt{Id} & \texttt{LenhBaoTriId}, \texttt{ThietBiId}, \texttt{SoLuongTonHienCo} \\
-    \hline
-    Class, Method, Property, Enum (C\#) & \texttt{PascalCase}; hàm bất đồng bộ có hậu tố \texttt{Async} & \texttt{LenhBaoTriService}, \texttt{DongLenhAsync}, \texttt{UpdateSchedule} \\
-    \hline
-    \rowcolor{cklzebra}
-    Interface \& Field (C\#) & Tiền tố \texttt{I} cho Interface; \texttt{\_camelCase} cho trường \texttt{private} & \texttt{ILenhBaoTriState}, \texttt{IKhoInventoryPort}, \texttt{\_phanCongKtvs}, \texttt{\_uow} \\
-    \hline
-    React / TypeScript & \texttt{PascalCase} cho Component/Type; hậu tố \texttt{View.tsx}/\texttt{Api.ts} & \texttt{MaintenanceView.tsx}, \texttt{FaultCodeModals.tsx}, \texttt{knowledgeApi.ts} \\
-    \hline
-    \end{tabularx}
-    \end{table}
-
-    \item \textbf{Coding Style Convention (Quy ước phong cách lập trình):}
-    \begin{itemize}[leftmargin=0.6cm]
-        \item \textbf{Controller mỏng, Service sạch EF Core:} Controller chỉ kiểm tra quyền RBAC/phạm vi dữ liệu và gọi Service; 100\% Service không tham chiếu \texttt{Microsoft.EntityFrameworkCore}, không nối chuỗi SQL động.
-        \item \textbf{Xử lý ngoại lệ và giao dịch chuẩn mực:} Tuyệt đối không dùng \texttt{catch \{\}} rỗng; mọi giao dịch ghi đa bảng bọc trong \texttt{IUnitOfWork} có \texttt{RollbackAsync()} trên mọi nhánh lỗi/trả sớm và cho phép \texttt{ConcurrencyConflictException} nổi lên Middleware để trả HTTP 409.
-        \item \textbf{Mã nguồn sạch (Zero Dead Code):} Loại bỏ hoàn toàn 12 tệp JS/CSS tĩnh cũ và các bundle trùng lặp trong \texttt{wwwroot/assets/}; kiểm tra kiểu tĩnh TypeScript (\texttt{tsc --noEmit}) đạt 0 lỗi.
-    \end{itemize}
+    \item \textbf{Khung ba trụ cột quy ước của học phần MI4090 (Khoa Toán -- Tin, ĐHBK Hà Nội):} Chia rõ \textit{Solution Convention}, \textit{Naming Convention} (nguyên tắc cốt lõi: \textit{đủ dài -- dễ hiểu -- tránh nhầm lẫn -- nhất quán ngôn ngữ}) và \textit{Coding Style Convention}, kèm định hướng ánh xạ quy ước đặt tên màn hình theo phân hệ nghiệp vụ.
+    \item \textbf{Microsoft C\# Coding Conventions \& .NET Framework Design Guidelines \cite{microsoft_csharp_conventions}:} Quy định chuẩn định danh cho toàn hệ sinh thái .NET (\texttt{PascalCase} cho kiểu/phương thức/thuộc tính/hằng \texttt{public const}, \texttt{camelCase} cho tham số/biến cục bộ, \texttt{\_camelCase} cho trường \texttt{private readonly}, tiền tố \texttt{I} cho \texttt{interface}, hậu tố \texttt{Async} cho phương thức bất đồng bộ TAP và hậu tố vai trò \texttt{Exception}/\texttt{Attribute}/\texttt{Controller}).
+    \item \textbf{Clean Code \& Domain-Driven Design \cite{martin2008cleancode,evans2003domain,martin2017clean}:} Áp dụng nguyên tắc tên bộc lộ ý định (\textit{Intention-Revealing Names}), ngôn ngữ miền thống nhất (\textit{Ubiquitous Language}) theo nghiệp vụ xưởng gia công cơ khí, tách biệt tầng dịch vụ khỏi công nghệ ORM, không nuốt ngoại lệ và loại bỏ các tài nguyên tĩnh không còn sử dụng trong phạm vi kiểm tra.
+    \item \textbf{React \& TypeScript Official Style Guide \cite{react_ts_docs}:} Quy ước \texttt{PascalCase} cho Component/Type/Interface, \texttt{camelCase} cho hàm/biến/module API, tiền tố \texttt{use*} cho Hook/Store và bật chế độ kiểm tra kiểu nghiêm ngặt (\texttt{"strict": true}).
 \end{enumerate}
+
+\subsection{Quy ước tổ chức giải pháp và phân nhóm giao diện}
+\begin{itemize}[leftmargin=0.9cm]
+    \item \textbf{Phân tách dự án theo chiều phụ thuộc Clean Architecture:} Giải pháp đặt tên rõ ràng \texttt{CMMS.slnx}, tách lõi dùng chung (\texttt{CMMS.Shared}) khỏi lớp triển khai Web API/EF Core (\texttt{CMMS.Backend}) và dự án kiểm thử (\texttt{CMMS.Backend.Tests}). Nhờ đó mọi kiểu DTO, hằng số, chính sách SLA và lớp trừu tượng \texttt{CmmsDocumentBase} không phụ thuộc vào hạ tầng CSDL hay HTTP.
+    \item \textbf{Ánh xạ quy ước màn hình học phần MI4090 sang Web SPA:} Trên lý thuyết học phần (slide MI4090), màn hình ứng dụng Desktop được phân nhóm theo tiền tố phân hệ như \texttt{frm000\_dang\_nhap}, \texttt{frm001\_dm\_*} (danh mục), \texttt{frm002\_nv\_*} (nghiệp vụ) và \texttt{frm003\_bc\_*} (báo cáo). Khi hiện thực hóa trên Web SPA React/TypeScript, nhóm ánh xạ nhất quán cấu trúc phân hệ BFD này thành 10 thư mục tính năng trong \texttt{src/views/} (\texttt{auth/}, \texttt{public/}, \texttt{catalog/}, \texttt{equipment/}, \texttt{maintenance/}, \texttt{inventory/}, \texttt{knowledge/}, \texttt{reports/}, \texttt{dashboard/}, \texttt{system/}) với 12 màn hình đặt hậu tố \texttt{*View.tsx} và 9 lớp gọi API đặt hậu tố \texttt{*Api.ts}, tương ứng 1:1 với 17 Concrete Controllers ở Backend.
+\end{itemize}
+
+\subsection{Quy ước đặt tên và đối chiếu chuẩn thực tế}
+Bảng~\ref{tab:naming-conv} đối chiếu trực tiếp giữa \textbf{chuẩn lý thuyết gốc} với \textbf{quy ước áp dụng thực tế} trên từng tầng, phân tách rạch ròi những hạng mục tuân thủ hình thái chuẩn, những điểm thích ứng có chủ đích và các tồn tại đặt tên kế thừa từ giai đoạn thiết kế ban đầu.
+
+\begin{singlespace}
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{|L{2.5cm}|L{3.2cm}|L{4.5cm}|L{3.9cm}|}
+\caption[Đối chiếu quy ước đặt tên theo chuẩn lý thuyết và thực tế dự án]{Đối chiếu quy ước đặt tên giữa chuẩn lý thuyết gốc (.NET, React, SQL, MI4090) và áp dụng thực tế trong dự án} \label{tab:naming-conv} \\
+\hline
+\rowcolor{cklhead}
+\textbf{Đối tượng / Tầng} & \textbf{Chuẩn lý thuyết gốc} & \textbf{Áp dụng \& Ví dụ thực tế} & \textbf{Mức tuân thủ / Lý do thích ứng} \\
+\hline
+\endfirsthead
+\multicolumn{4}{c}{\small\itshape (Tiếp theo bảng đối chiếu quy ước đặt tên ở trang trước)} \\
+\hline
+\rowcolor{cklhead}
+\textbf{Đối tượng / Tầng} & \textbf{Chuẩn lý thuyết gốc} & \textbf{Áp dụng \& Ví dụ thực tế} & \textbf{Mức tuân thủ / Lý do thích ứng} \\
+\hline
+\endhead
+\hline
+\multicolumn{4}{r}{\itshape (Xem tiếp trang sau)} \\
+\endfoot
+\hline
+\endlastfoot
+
+Class hạ tầng, Service, Controller, DTO, Exception (C\#) & Microsoft .NET \cite{microsoft_csharp_conventions}: \texttt{PascalCase}, hậu tố vai trò & \texttt{LenhBaoTriService}, \texttt{WorkOrderStateRegistry}, \texttt{CmmsDocumentBase}, \texttt{ValidationException} & \textbf{Tuân thủ hình thái} \texttt{PascalCase}/hậu tố; còn pha trộn song ngữ Việt--Anh ở tên Service (vd. \texttt{LenhBaoTriService} vs \texttt{KnowledgeBaseService}) \\
+\hline
+\rowcolor{cklzebra}
+Interface, Method, Async, Property (C\#) & Microsoft .NET \cite{microsoft_csharp_conventions}: tiền tố \texttt{I}, \texttt{PascalCase}, hậu tố \texttt{Async} & \texttt{ILenhBaoTriState}, \texttt{IKhoInventoryPort}, \texttt{DongLenhAsync()}, \texttt{TonKhoKhaDung} & \textbf{Tuân thủ hình thái} \texttt{I*}/\texttt{PascalCase}/\texttt{Async}; còn pha trộn tên phương thức Việt (Service) và Anh (Entity) \\
+\hline
+Field \texttt{private} \& biến cục bộ (C\#) & Microsoft .NET \cite{microsoft_csharp_conventions}: \texttt{\_camelCase} và \texttt{camelCase} & \texttt{\_phanCongKtvs}, \texttt{\_uow}, \texttt{\_repo}, \texttt{lenhBaoTriId}, \texttt{currentSegStart} & \textbf{Tuân thủ 100\%} chuẩn Microsoft C\# \\
+\hline
+\rowcolor{cklzebra}
+Hằng số nghiệp vụ \texttt{CmmsConstants} & Microsoft .NET \cite{microsoft_csharp_conventions}: \texttt{PascalCase} cho \texttt{public const} & \texttt{CmmsConstants.\allowbreak TrangThaiLenh.\allowbreak MoiTao}, \texttt{DonViChuKy.Thang} (23 lớp hằng) & \textbf{Tuân thủ 100\%} chuẩn Microsoft (không dùng \texttt{ALL\_CAPS} cho hằng thường) \\
+\hline
+Hằng mã quyền \texttt{MaQuyen} & Microsoft dùng \texttt{PascalCase}; chuẩn RBAC/OAuth hay dùng \texttt{UPPER\_SNAKE} & \texttt{MaQuyen.\allowbreak WO\_CREATE\_DISPATCH}, \texttt{MaQuyen.ROLE\_MANAGE} (22 mã quyền) & \textbf{Thích ứng có chủ đích:} trùng 1:1 với chuỗi lưu bảng \texttt{VAI\_TRO\_QUYEN} \& Claim JWT \texttt{"perm"} \\
+\hline
+\rowcolor{cklzebra}
+Lớp Thực thể miền C\# (27 Entities) & Microsoft .NET dùng \texttt{PascalCase} tiếng Anh (vd. \texttt{WorkOrder}) & \texttt{LENH\_BAO\_TRI}, \texttt{PHU\_TUNG}, \texttt{YEU\_CAU\_BAO\_TRI}, \texttt{PHIEU\_DU\_TRU\_\allowbreak XUAT\_DUNG} & \textbf{Chưa theo chuẩn \texttt{PascalCase} C\# (kế thừa Database-First):} đặt trùng tên bảng MySQL \texttt{UPPER\_SNAKE\_CASE}; hướng chuẩn hóa là đổi sang \texttt{PascalCase} kèm \texttt{.ToTable(...)} (đã có sẵn trong \texttt{CmmsDbContext}) \\
+\hline
+Bảng \& Cột MySQL 8.0 & SQL phổ biến dùng \texttt{snake\_case} thường hoặc hoa nhất quán & Bảng: \texttt{UPPER\_SNAKE\_CASE} (\texttt{LENH\_BAO\_TRI}); Cột: \texttt{PascalCase} hậu tố \texttt{Id} (\texttt{ThietBiId}) & \textbf{Thích ứng có chủ đích:} cột \texttt{PascalCase} khớp trực tiếp Property C\#, giảm ánh xạ EF thừa \\
+\hline
+\rowcolor{cklzebra}
+React / TypeScript Frontend & React/TS Guide \cite{react_ts_docs}: \texttt{PascalCase} Component/Type, \texttt{camelCase} hàm/API, \texttt{use*} Hook & \texttt{MaintenanceView.tsx}, \texttt{FaultCodeModals.tsx}, \texttt{knowledgeApi.ts}, \texttt{useAuthStore} & \textbf{Tuân thủ 100\%} chuẩn React \& TypeScript (\texttt{strict: true}) \\
+\hline
+\end{longtable}
+}
+\end{singlespace}
+
+\noindent\textbf{Phân tích thẳng thắn về các điểm thích ứng và đánh đổi kỹ thuật:}
+Thay vì mặc định xem mọi quy ước trong mã nguồn là chuẩn sách giáo khoa, nhóm chủ động ghi nhận ba đánh đổi đã cân nhắc ngay từ giai đoạn thiết kế:
+\begin{enumerate}[leftmargin=0.9cm]
+    \item \textbf{Tồn tại đặt tên Entity (\texttt{UPPER\_SNAKE\_CASE}) và pha trộn song ngữ Việt--Anh:} 27 lớp thực thể miền vẫn giữ tên \texttt{UPPER\_SNAKE\_CASE} trùng hệt tên bảng MySQL (kế thừa từ cách dựng lược đồ \textit{Database-First} ban đầu); về mặt kỹ thuật EF Core đã có đủ 27/27 ánh xạ \texttt{.ToTable("...")} trong \texttt{CmmsDbContext.cs}, nên đây không phải ràng buộc bắt buộc của ORM mà là điểm chưa chuẩn hóa về \texttt{PascalCase} C\#. Đồng thời, tầng dịch vụ và phương thức miền còn pha trộn song ngữ Việt--Anh (vd. \texttt{LenhBaoTriService.\allowbreak DongLenhAsync()}, \texttt{TaoPhieuDuTruAsync()} song song với \texttt{KnowledgeBaseService}, \texttt{wo.Close()}, \texttt{part.Reserve()}). Nhóm giữ nguyên ở bản nộp này để tránh sửa dây chuyền trên 199 tệp mã nguồn, 139 ca kiểm thử và làm lệch lịch sử \texttt{git blame} (Bảng~\ref{tab:git-blame-logic}), đồng thời ghi nhận là hạn chế cần chuẩn hóa tại \texttt{H3} (Chương~\ref{chap:ketluan}).
+    \item \textbf{Tách quy tắc giữa \texttt{CmmsConstants} và \texttt{MaQuyen}:} Nhóm tuân thủ quy tắc \texttt{PascalCase} của Microsoft trên toàn bộ 23 lớp hằng trạng thái trong \texttt{CmmsConstants.cs}; chỉ giữ ngoại lệ \texttt{UPPER\_SNAKE\_CASE} trong \texttt{MaQuyen.cs} nhằm đối soát trực tiếp không sai ký tự với ma trận 22 quyền lưu trong CSDL và thuộc tính \texttt{[RequirePermission(MaQuyen.WO\_CREATE\_DISPATCH)]}.
+    \item \textbf{Chuẩn tên cột \texttt{PascalCase} trong MySQL:} Thay vì đặt cột \texttt{snake\_case} chữ thường rồi khai báo lại hàng trăm lệnh \texttt{HasColumnName(...)} trong \texttt{CmmsDbContext}, việc dùng cột \texttt{PascalCase} trùng tên Property C\# giúp mã ánh xạ EF Core gọn sạch, nhất quán 100\% giữa truy vấn SQL thuần (\texttt{seed\_data.sql}) và tầng ứng dụng.
+\end{enumerate}
+
+\subsection{Quy ước phong cách lập trình và cơ chế kiểm định tự động}
+Để quy ước phong cách (\textit{Coding Style}) được tuân thủ thực chất chứ không chỉ tồn tại trên văn bản, nhóm áp dụng bốn quy tắc bắt buộc đi kèm cơ chế kiểm định tự động trong quá trình biên dịch và chạy kiểm thử:
+\begin{itemize}[leftmargin=0.9cm]
+    \item \textbf{An toàn kiểu tĩnh và chống lỗi \texttt{null}:} Bật \texttt{<Nullable>enable</Nullable>} trên cả 3 dự án C\# (\texttt{CMMS.Shared}, \texttt{CMMS.Backend}, \texttt{CMMS.Backend.Tests}) và bật \texttt{"strict": true}, \texttt{"noFallthroughCasesInSwitch": true} trong \texttt{CMMS.Frontend/tsconfig.json}; lệnh kiểm tra kiểu tĩnh \texttt{tsc --noEmit} đạt 0 lỗi.
+    \item \textbf{Controller mỏng và tầng Service độc lập ORM (cưỡng chế bằng Reflection Test):} Controller chỉ xác thực quyền RBAC, phạm vi người dùng (\texttt{IsOperatorScopeOnly}, \texttt{IsTechnicianScopeOnly}) và chuyển tiếp lời gọi xuống Service. Kỷ luật ``Service sạch EF Core'' được cưỡng chế tự động bởi \textbf{Gate 4.3 Reflection Test} trong \texttt{Tv2CoreUnitTests}: khẳng định \textbf{0/16 tệp} trong \texttt{Services/Implementations/} khai báo \texttt{using Microsoft.EntityFrameworkCore;} và \textbf{0/15 lớp Service} nhận \texttt{CmmsDbContext} ở hàm khởi tạo công khai.
+    \item \textbf{Xử lý ngoại lệ minh bạch và giao dịch ACID nghiêm ngặt:} Cấm tuyệt đối khối \texttt{catch \{\}} rỗng nuốt lỗi; mọi lỗi nghiệp vụ ném cây \texttt{CmmsDomainException} chuẩn hóa HTTP qua Middleware (xem Mục~\ref{subsec:baomat}); mọi thao tác ghi đa bảng bọc trong \texttt{IUnitOfWork} với \texttt{RollbackAsync()} trên nhánh lỗi và truyền nổi \texttt{ConcurrencyConflictException} (HTTP \texttt{409}).
+    \item \textbf{Dọn tài nguyên tĩnh thừa và truy vấn tham số hóa:} Đã loại bỏ 12 tệp JS/CSS tĩnh cũ không còn sử dụng trong \texttt{wwwroot/}; việc xác minh bundle SPA khi khởi chạy sạch xem Mục~\ref{sec:cleanroom}, còn kiểm tra 131 tệp media vật lý trình bày tại Chương~\ref{chap:kiemthu}. Trong phạm vi tầng dữ liệu kiểm tra, các truy vấn sử dụng LINQ/EF Core tham số hóa, không nối chuỗi SQL động.
+\end{itemize}
 
 \section{Mô tả cài đặt các chức năng chính và minh họa chạy thử}\label{sec:api}
 
@@ -134,11 +349,11 @@ Backend ASP.NET Core 10 cung cấp \textbf{17 Concrete Controllers} kế thừa 
 \hline
 \texttt{PhanQuyenController} & \texttt{/api/vaitro} & Ma trận 22 quyền theo 5 vai trò RBAC \& gán vai trò & TV2 \\
 \hline
-\texttt{NhatKyController} & \texttt{/api/nhatky} & Tra cứu, thống kê Audit Trail \texttt{LAN/Internet} & TV2 \\
+\texttt{NhatKyController} & \texttt{/api/nhatky} & Tra cứu, thống kê nhật ký Append-Only tầng ứng dụng \texttt{LAN/Internet} & TV2 \\
 \hline
 \texttt{BieuMauController} & \texttt{/api/bieumau} & Quản lý, tải và xem nội tuyến biểu mẫu \texttt{BM-01..06} & TV2 \\
 \hline
-\texttt{ChecklistController} & \texttt{/api/mauchecklist} & Mẫu kiểm tra \& hạng mục định lượng $[Min, Max]$ & TV2 \\
+\texttt{ChecklistController} & \texttt{/api/mauchecklist} & Mẫu kiểm tra \& hạng mục định lượng \texttt{[Min, Max]} & TV2 \\
 \hline
 \texttt{KeHoachController} & \texttt{/api/kehoach} & Kế hoạch PM định kỳ, dự báo lịch \& \texttt{sync-work-orders} & TV2 \\
 \hline
@@ -165,12 +380,13 @@ Backend ASP.NET Core 10 cung cấp \textbf{17 Concrete Controllers} kế thừa 
 \end{longtable}
 }
 \end{singlespace}
+Bảng~\ref{tab:controllers} phân bổ rõ trách nhiệm HTTP giữa hai thành viên (11 bộ điều khiển TV2, 4 bộ TV1 và 2 bộ tích hợp chung), nhờ lớp cha \texttt{ApiControllerBase} gom gọn việc đọc Claims JWT và đóng gói \texttt{ApiResponse<T>} nên các bộ điều khiển đều giữ vai trò mỏng, không chứa logic nghiệp vụ.
 
-\subsection{Chuỗi Pipeline bảo mật và kiểm soát toàn vẹn nghiệp vụ}
+\subsection{Chuỗi xử lý bảo mật và kiểm soát toàn vẹn nghiệp vụ}\label{subsec:baomat}
 Bên cạnh xác thực JWT và 22 quyền RBAC, tầng bảo mật đã được gia cố qua kiểm toán toàn diện:
 \begin{enumerate}[leftmargin=0.9cm]
     \item \textbf{Xử lý ngoại lệ và xung đột đồng thời (\texttt{ExceptionHandlingMiddleware}):} Chuyển đổi cây \texttt{CmmsDomainException} sang HTTP 400/403/404/409/422; riêng \texttt{ConcurrencyConflictException} từ \texttt{EfUnitOfWork} được truyền thẳng qua các tầng dịch vụ để trả HTTP \texttt{409 Conflict}; môi trường Production ẩn chi tiết stack/message nội bộ.
-    \item \textbf{Thu hồi quyền tức thời và chống leo thang đặc quyền:} \texttt{OnTokenValidated} đối chiếu lại trạng thái tài khoản/nhân viên và nạp mới danh sách \texttt{perm} từ DB trên mỗi request. Tại \texttt{PhanQuyenService} và \texttt{NhanSuService}, tài khoản chỉ có \texttt{USER\_MANAGE} bị chặn tự đổi vai trò hoặc gán/sửa vai trò quản trị khi không có \texttt{ROLE\_MANAGE}; đồng thời hệ thống chặn khóa hoặc chuyển nghỉ việc tài khoản quản trị hoạt động cuối cùng giữ \texttt{ROLE\_MANAGE}.
+    \item \textbf{Thu hồi quyền tức thời và chống leo thang đặc quyền (JWT + DB Revalidation):} Khác với JWT thuần không trạng thái (\textit{stateless}), \texttt{OnTokenValidated} đối chiếu lại trạng thái tài khoản/nhân viên và nạp mới danh sách \texttt{perm} từ DB trên mỗi request (đánh đổi thêm 1 truy vấn nhẹ mỗi request để đổi lấy khả năng thu hồi quyền tức thời). Tại \texttt{PhanQuyenService} và \texttt{NhanSuService}, tài khoản chỉ có \texttt{USER\_MANAGE} bị chặn tự đổi vai trò hoặc gán/sửa vai trò quản trị khi không có \texttt{ROLE\_MANAGE}; đồng thời hệ thống chặn khóa hoặc chuyển nghỉ việc tài khoản quản trị hoạt động cuối cùng giữ \texttt{ROLE\_MANAGE}.
     \item \textbf{Bảo vệ tệp nội bộ và chống IDOR/xóa tệp chéo thư mục:} Middleware trong \texttt{Program.cs} chuẩn hóa đường dẫn và chặn HTTP 401 khi truy cập tĩnh trực tiếp vào \texttt{/bieu-mau}, \texttt{/anh-su-co}, \texttt{/uploads/suco\_anh}, \texttt{/uploads/bieu\_mau}. Tại \texttt{YeuCauService} và \texttt{YeuCauController}, đường dẫn ảnh sự cố bị khóa chặt trong \texttt{/uploads/suco\_anh/} hoặc \texttt{/anh-su-co/}, chặn tái sử dụng trái phép ảnh của phiếu khác, chỉ xóa tệp trong \texttt{/uploads/suco\_anh/} khi không còn phiếu nào tham chiếu, và khóa quyền tải \texttt{GET /api/yeucau/\{id\}/anh} theo đúng phạm vi chủ sở hữu của Người dùng thiết bị.
     \item \textbf{Kiểm toán LAN/Internet chống giả mạo IP:} \texttt{ClientNetworkHelper} chỉ tin cậy \texttt{CF-Connecting-IP}/\texttt{X-Forwarded-For} khi kết nối trực tiếp xuất phát từ proxy cục bộ (\texttt{127.0.0.1}/\texttt{::1}); mọi kết nối trực tiếp từ LAN hoặc Internet đều lấy IP nguồn thật \texttt{RemoteIpAddress}, ngăn giả mạo nhật ký \texttt{LAN/Internet}; \texttt{AutoAuditMiddleware} che đệ quy các trường nhạy cảm trong JSON.
 \end{enumerate}
@@ -178,7 +394,7 @@ Bên cạnh xác thực JWT và 22 quyền RBAC, tầng bảo mật đã đượ
 \subsection{Trích đoạn mã nguồn cài đặt tiêu biểu}
 Hai đoạn mã dưới đây trích trực tiếp từ mã nguồn sản phẩm, minh họa cách kết hợp \textit{Decorator + Strategy} trong \texttt{Program.cs} và cơ chế chốt giờ công theo phân đoạn khi bổ sung KTV giữa lệnh trong \texttt{LenhBaoTriService.cs}:
 
-\begin{lstlisting}[language=CSharp,caption={Đăng ký Decorator bọc Strategy Exporter và Strategy SLA trong Program.cs}]
+\begin{lstlisting}[language=CSharp,caption={[Đăng ký Decorator bọc Strategy Exporter và Strategy SLA]{Đăng ký Decorator bọc Strategy Exporter và Strategy SLA trong \texttt{Program.cs}}}]
 // CMMS.Backend/Program.cs - Register Decorator + Strategy via DI
 builder.Services.AddSingleton<ExcelReportExporter>();
 builder.Services.AddSingleton<PdfReportExporter>();
@@ -197,7 +413,7 @@ builder.Services.AddSingleton<IIncidentSlaPolicy, StandardSlaPolicy>();
 \end{lstlisting}
 
 \noindent\begin{minipage}{\linewidth}
-\begin{lstlisting}[language=CSharp,caption={Chốt giờ công theo phân đoạn khi bổ sung KTV vào lệnh đang thực hiện}]
+\begin{lstlisting}[language=CSharp,caption={[Chốt giờ công theo phân đoạn khi bổ sung KTV giữa lệnh]{Chốt giờ công theo phân đoạn khi bổ sung KTV vào lệnh đang thực hiện trong \texttt{LenhBaoTriService.cs}}}]
 // CMMS.Backend/Services/Implementations/LenhBaoTriService.cs
 var existingRunningAssignments = lenh.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DangThucHien
     ? lenh.PhanCongKtvs
@@ -215,11 +431,11 @@ if (existingRunningAssignments.Count > 0)
 \end{minipage}
 
 \subsection{Minh họa kịch bản chạy thử theo 5 vai trò}
-Hệ thống đi kèm 5 tài khoản mẫu đồng bộ với 1.794 dòng dữ liệu \texttt{seed\_data.sql} (mật khẩu chung \texttt{123456}) để minh họa trọn chu trình chạy thử trên trình duyệt tại \texttt{http://localhost:5189}:
-\begin{enumerate}[leftmargin=0.9cm]
+Hệ thống đi kèm 5 tài khoản mẫu đồng bộ với 1.794 dòng SQL (nạp 1.658 bản ghi thực tế) trong \texttt{seed\_data.sql} (mật khẩu chung \texttt{123456}) để minh họa trọn chu trình chạy thử trên trình duyệt tại \texttt{http://localhost:5189}:
+\begin{enumerate}[leftmargin=0.9cm,itemsep=2pt]
     \item \textbf{Vùng Công khai (\texttt{/public}, không đăng nhập):} Lọc 25 thiết bị theo phân xưởng/trạng thái, xem chi tiết cấu trúc máy cha -- cụm con và mở trực tiếp tài liệu PDF hướng dẫn vận hành; kiểm chứng truy cập \texttt{/bieu-mau/BM-01\_So\_Ly\_Lich\_Thiet\_Bi.docx} trả JSON 401.
     \item \textbf{Người dùng thiết bị (\texttt{op.cuong}):} Tạo phiếu báo hỏng máy \texttt{TB-CNC-01} với cờ \texttt{MayDangDung = true} $\rightarrow$ kiểm chứng hạn SLA tự rút ngắn 50\%, trạng thái máy chuyển \texttt{DungDoSuCo}, và cuối chu trình ký biên bản nghiệm thu \texttt{BM-06}.
     \item \textbf{Trưởng bộ phận bảo trì (\texttt{lead.trong}):} Xem hàng đợi yêu cầu ưu tiên quá hạn SLA lên đầu, duyệt yêu cầu, khởi tạo lệnh sửa chữa, phân công \texttt{ktv.bale}, xác nhận xuất kho trừ tồn vật lý, phê duyệt đóng lệnh và rà soát bài học vào Kho tri thức.
-    \item \textbf{Kỹ thuật viên (\texttt{ktv.bale}):} Tiếp nhận lệnh được giao (chỉ nhìn thấy lệnh của mình), bấm Bắt đầu, lập phiếu dự trù phụ tùng, nhập kết quả Checklist $[Min, Max]$ hoặc Báo cáo sự cố (hỗ trợ đề xuất mã lỗi mới hoặc chọn tạm \texttt{LOI-CHUA-PHAN-LOAI}), khai báo thực dùng và bấm Hoàn thành.
+    \item \textbf{Kỹ thuật viên (\texttt{ktv.bale}):} Tiếp nhận lệnh được giao (chỉ nhìn thấy lệnh của mình), bấm Bắt đầu, lập phiếu dự trù phụ tùng, nhập kết quả Checklist \texttt{[Min, Max]} hoặc Báo cáo sự cố (hỗ trợ đề xuất mã lỗi mới hoặc chọn tạm \texttt{LOI-CHUA-PHAN-LOAI}), khai báo thực dùng và bấm Hoàn thành.
     \item \textbf{Quản lý nhà máy (\texttt{manager.an}) \& Quản trị hệ thống (\texttt{admin.hung}):} Phê duyệt phiếu bổ sung/kiểm kê kho, duyệt vượt dự trù, xem Dashboard realtime, kết xuất 7 báo cáo \texttt{BC1}--\texttt{BC7} ra Excel/PDF (tên tệp chuẩn một dấu chấm \texttt{.xlsx}/\texttt{.pdf}) và kiểm toán nhật ký \texttt{LAN/Internet} trên \texttt{SystemAdminView}.
 \end{enumerate}

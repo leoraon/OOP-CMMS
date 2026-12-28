@@ -35,7 +35,7 @@ Bảng dưới đây thống nhất các mã ký hiệu truy vết và chữ vi�
   \texttt{BM-01}--\texttt{BM-06} & Biểu mẫu nghiệp vụ & Bộ 6 biểu mẫu thực tế thu thập từ hiện trường và ánh xạ vào cơ sở dữ liệu. \\
   \texttt{BC1}--\texttt{BC7} & Báo cáo thống kê & 7 báo cáo quản trị và thống kê chuyên đề hỗ trợ kết xuất Excel và PDF. \\
   \texttt{QT-01}--\texttt{QT-11} & Quy tắc nghiệp vụ & 11 quy tắc ràng buộc được kiểm soát thống nhất ở tầng miền và dịch vụ. \\
-  \texttt{UC} & \textit{Use Case} & Mã định danh 11 nhóm ca sử dụng cốt lõi của hệ thống Web CMMS. \\
+  \texttt{UC} & \textit{Use Case} & Mã định danh 14 ca sử dụng cốt lõi của hệ thống Web CMMS. \\
   \texttt{TV1}, \texttt{TV2} & Thành viên nhóm & Hai thành viên phụ trách theo lát cắt dọc các phân hệ của dự án. \\
   \texttt{CM} & \textit{Corrective Maintenance} & Bảo trì sửa chữa khắc phục khi phát sinh sự cố đột xuất. \\
   \texttt{PM} & \textit{Preventive Maintenance} & Bảo trì phòng ngừa định kỳ theo chu kỳ lịch và mẫu checklist chuẩn. \\
@@ -55,7 +55,7 @@ Bảng dưới đây thống nhất các mã ký hiệu truy vết và chữ vi�
   \texttt{EF Core} & \textit{Entity Framework Core} & Khung ánh xạ đối tượng -- quan hệ (ORM) trên nền tảng .NET 10. \\
   \texttt{ERD} & \textit{Entity-Relationship Diagram} & Sơ đồ thực thể -- liên kết mô tả cấu trúc cơ sở dữ liệu miền. \\
   \texttt{GoF} & \textit{Gang of Four} & Tập hợp các mẫu thiết kế hướng đối tượng kinh điển. \\
-  \texttt{JWT} & \textit{JSON Web Token} & Chuẩn mã thông báo phục vụ xác thực không trạng thái qua HTTP. \\
+  \texttt{JWT} & \textit{JSON Web Token} & Chuẩn mã thông báo xác thực qua HTTP, kết hợp đối soát trạng thái tài khoản và quyền từ CSDL trên mỗi yêu cầu (DB Revalidation). \\
   \texttt{KPI} & \textit{Key Performance Indicator} & Chỉ số đo lường hiệu suất và tiến độ của hoạt động bảo trì. \\
   \texttt{LSP} & \textit{Liskov Substitution Principle} & Nguyên lý thay thế Liskov trong thiết kế hướng đối tượng. \\
   \texttt{OCP} & \textit{Open/Closed Principle} & Nguyên lý mở rộng hành vi mới nhưng đóng với việc sửa đổi mã cũ. \\
@@ -63,7 +63,7 @@ Bảng dưới đây thống nhất các mã ký hiệu truy vết và chữ vi�
   \texttt{RBAC} & \textit{Role-Based Access Control} & Cơ chế kiểm soát truy cập và phân quyền theo vai trò người dùng. \\
   \texttt{REST} & \textit{Representational State Transfer} & Kiểu kiến trúc thiết kế dịch vụ web theo tài nguyên HTTP. \\
   \texttt{SOLID} & 5 nguyên lý thiết kế OOP & Tập hợp các nguyên lý SRP, OCP, LSP, ISP và DIP. \\
-  \texttt{SPA} & \textit{Single Page Application} & Ứng dụng web đơn trang (xây dựng bằng React 19 và TypeScript). \\
+  \texttt{SPA} & \textit{Single Page Application} & Ứng dụng web đơn trang (xây dựng bằng React 18 và TypeScript). \\
   \texttt{SQL} & \textit{Structured Query Language} & Ngôn ngữ truy vấn dữ liệu có cấu trúc. \\
   \texttt{UML} & \textit{Unified Modeling Language} & Ngôn ngữ mô hình hóa thống nhất dùng cho sơ đồ lớp, tuần tự và trạng thái. \\
   \texttt{UoW} & \textit{Unit of Work} & Mẫu quản lý đơn vị công việc và giao dịch cơ sở dữ liệu nhất quán. \\
@@ -83,7 +83,7 @@ Bảng dưới đây thống nhất các mã ký hiệu truy vết và chữ vi�
 \addcontentsline{toc}{chapter}{Bảng phân công công việc}
 \markboth{Bảng phân công công việc}{Bảng phân công công việc}
 
-Bảng~\ref{tab:phan-cong} tóm tắt phân công trách nhiệm giữa hai thành viên theo lát cắt dọc các phân hệ nghiệp vụ từ giao diện, tầng biên HTTP, tầng dịch vụ, thực thể miền, kho lưu trữ đến bộ kiểm thử tự động; chi tiết ánh xạ theo từng phân hệ BFD được trình bày tại Bảng~\ref{tab:phan-cong-tv}.
+Bảng~\ref{tab:phan-cong} tóm tắt phân công trách nhiệm giữa hai thành viên theo lát cắt dọc các phân hệ nghiệp vụ từ giao diện, tầng biên HTTP, tầng dịch vụ, thực thể miền, kho lưu trữ đến bộ kiểm thử tự động.
 
 \begin{table}[H]
   \centering
@@ -95,7 +95,7 @@ Bảng~\ref{tab:phan-cong} tóm tắt phân công trách nhiệm giữa hai thà
     \toprule
     \textbf{Mã} & \textbf{Họ và tên -- MSSV} & \textbf{Phân hệ / chức năng phụ trách} & \textbf{Phần việc chính đã hoàn thành} \\
     \midrule
-    \textbf{TV1} & \textbf{Trịnh Thị Thanh Loan} \newline MSSV: \texttt{202418936} & Phân hệ 3.0 Tài sản thiết bị (gồm 3.3 Công khai); 2.2.1 \& 2.4 Danh mục thiết bị/phụ tùng; 4.1 Yêu cầu sự cố; 5.0 Kho phụ tùng; báo cáo \texttt{BC2}, \texttt{BC3}, \texttt{BC6}, \texttt{BC7}. & Hồ sơ thiết bị cha--con 2 cấp, thông số kỹ thuật, ảnh/PDF, cổng tra cứu công khai; tiếp nhận báo hỏng, chiến lược SLA \texttt{CriticalMachineStopSlaPolicy}, gợi ý mã lỗi qua \texttt{IKnowledgeBaseQueryPort}; 7 Rich Entities (3 lớp con \texttt{CmmsDocumentBase}), 5 Repository TV1 tách sạch EF Core, phát sự kiện \texttt{EquipmentDecommissionedEvent}; kho phụ tùng 4 bước, báo cáo Phần B (\texttt{BC2}, \texttt{BC3}, \texttt{BC6}, \texttt{BC7}) và bộ kiểm thử TV1 (18 khai báo / 25 ca). \\
+    \textbf{TV1} & \textbf{Trịnh Thị Thanh Loan} \newline MSSV: \texttt{202418936} & Phân hệ 3.0 Tài sản thiết bị (gồm 3.3 Công khai); 2.2.1 \& 2.4 Danh mục thiết bị/phụ tùng; 4.1 Yêu cầu sự cố; 5.0 Kho phụ tùng; báo cáo \texttt{BC2}, \texttt{BC3}, \texttt{BC6}, \texttt{BC7}. & Hồ sơ thiết bị cha--con 2 cấp, thông số kỹ thuật, ảnh/PDF, cổng tra cứu công khai; tiếp nhận báo hỏng, chiến lược SLA \texttt{CriticalMachineStopSlaPolicy}, gợi ý mã lỗi qua \texttt{IKnowledgeBaseQueryPort}; 7 Rich Entities (3 lớp con \texttt{CmmsDocumentBase}), 5 Repository TV1 tách sạch EF Core, tích hợp \texttt{IWorkOrderPort} trong \texttt{KhoService}, phát sự kiện \texttt{EquipmentDecommissionedEvent}; kho phụ tùng 4 bước, báo cáo Phần B (\texttt{BC2}, \texttt{BC3}, \texttt{BC6}, \texttt{BC7}) và bộ kiểm thử TV1 (34 khai báo / 43 ca: 34 Unit thuần bộ nhớ + 9 SQLite). \\
     \addlinespace[4pt]
     \textbf{TV2} & \textbf{Lê Thị Thùy Dung} \newline MSSV: \texttt{202418876} & Phân hệ 1.0 Quản trị hệ thống; 2.1, 2.2.2--2.3 Tổ chức, nhân sự, mã lỗi, checklist; 4.2--4.5 Kế hoạch PM, Lệnh bảo trì và Kho tri thức; 6.1 Dashboard, \texttt{BC1}, \texttt{BC4}, \texttt{BC5} \& 6.4 Kết xuất Excel/PDF. & Tài khoản, RBAC 5 vai trò -- 22 quyền, nhật ký LAN/Internet, thư viện biểu mẫu, sao lưu JSON; quản trị mã lỗi 2 bước (\texttt{QT-10}), mã dự phòng \texttt{LOI-CHUA-PHAN-LOAI} và Kho tri thức (\texttt{QT-11}); kế hoạch PM định kỳ, máy trạng thái 8 trạng thái \texttt{ILenhBaoTriState}, 15 Rich Entities TV2, 10 Repository TV2, \texttt{IDomainEventBus}, \texttt{IUnitOfWork}, Decorator/Strategy xuất báo cáo và bộ kiểm thử TV2 + tích hợp liên phân hệ. \\
     \bottomrule
