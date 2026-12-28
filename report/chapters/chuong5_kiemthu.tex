@@ -619,13 +619,6 @@ Bốn màn hình đầu tiên minh họa lớp truy cập công khai, giám sát
 
 \begin{figure}[H]
 \centering
-{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_dashboard.png}}}
-\caption[Giao diện Dashboard vận hành tức thời]{Giao diện Bảng điều khiển tức thời (\texttt{/dashboard}, vai trò Quản lý nhà máy) với KPI và Trung tâm Cảnh báo Nguy cấp}
-\label{fig:ui-dashboard}
-\end{figure}
-
-\begin{figure}[H]
-\centering
 {\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_system_rbac.png}}}
 \caption[Giao diện Quản trị Vai trò và Ma trận Phân quyền RBAC]{Giao diện Quản trị hệ thống (\texttt{/system}, thẻ \textit{Vai trò \& Phân quyền}) hiển thị mô hình Master -- Detail 5 vai trò và 22 mã quyền}
 \label{fig:ui-rbac}
@@ -639,7 +632,7 @@ Bốn màn hình đầu tiên minh họa lớp truy cập công khai, giám sát
 \end{figure}
 
 \subsection{Quy trình vận hành bảo trì khép kín và bộ biểu mẫu điện tử}
-Mười hình ảnh sau minh họa đầy đủ vòng đời khép kín của cả hai luồng bảo trì (phòng ngừa PM và sự cố CM) cùng toàn bộ 6 biểu mẫu điện tử chuẩn (\texttt{BM-01}--\texttt{BM-06}) cài đặt theo mô hình \textbf{Form Master -- Form Detail}:
+Các hình dưới đây cùng các hình đã trình bày tại Mục~\ref{sec:giaodien} (Hình~\ref{fig:ui-dashboard}, Hình~\ref{fig:ui-md-eq}, Hình~\ref{fig:ui-req-bm02}, Hình~\ref{fig:ui-md-wo}, Hình~\ref{fig:ui-wo-bm03}, Hình~\ref{fig:ui-wo-bm04} và Hình~\ref{fig:ui-wo-bm06}) minh họa đầy đủ vòng đời khép kín của cả hai luồng bảo trì (phòng ngừa PM và sự cố CM) cùng toàn bộ 6 biểu mẫu điện tử chuẩn (\texttt{BM-01}--\texttt{BM-06}) cài đặt theo mô hình \textbf{Form Master -- Form Detail}:
 \begin{itemize}[leftmargin=0.9cm]
     \item \textbf{Hồ sơ Lý lịch Thiết bị \texttt{BM-01} (Hình~\ref{fig:ui-md-eq}):} Cửa sổ Detail 4 thẻ (\textit{Lý lịch chung \& Tài liệu}, \textit{Thông số kỹ thuật}, \textit{Định mức linh kiện}, \textit{Lịch sử bảo trì \& Thay phụ tùng}) mở trực tiếp từ danh sách Master 2 cấp cha -- con.
     \item \textbf{Đánh giá \& Phê duyệt Phiếu Báo hỏng \texttt{BM-02} (Hình~\ref{fig:ui-req-bm02}):} Trưởng bộ phận bảo trì xem triệu chứng hiện trường của phiếu \texttt{YC-2026-CM089}, phân loại mã lỗi sơ bộ, chốt mức độ ưu tiên chính thức (\texttt{Cao -- SLA: 120 phút}), chọn hướng xử lý và bấm \textit{Phê duyệt \& Phát lệnh ngay}.
@@ -651,20 +644,6 @@ Mười hình ảnh sau minh họa đầy đủ vòng đời khép kín của c�
     \item \textbf{Biên bản Nghiệm thu Bàn giao điện tử \texttt{BM-06} (Hình~\ref{fig:ui-wo-bm06}):} Hiển thị đầy đủ KTV bàn giao, người dùng thiết bị ký nhận (\textit{Vận hành}), thời điểm nghiệm thu, tình trạng thiết bị sau bảo trì (\textit{Đạt chuẩn vận hành}) và nhận xét nghiệm thu làm điều kiện tiên quyết để đóng lệnh.
     \item \textbf{Kho Tri thức Sự cố \texttt{QT-11} \& Phê duyệt Mã lỗi \texttt{QT-10} (Hình~\ref{fig:ui-kb}):} Tách riêng \textit{Cơ sở Tri thức Chính thức}, hàng đợi \textit{Rà soát Báo cáo Đóng lệnh} và thẻ \textit{Danh mục \& Phê duyệt Mã lỗi}, hỗ trợ tìm kiếm tiếng Việt tự nhiên và kết xuất Excel/PDF.
 \end{itemize}
-
-\begin{figure}[H]
-\centering
-{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_md_equipment_detail.png}}}
-\caption[Giao diện Master -- Detail Hồ sơ Thiết bị và Phiếu Lý lịch BM-01]{Giao diện Master -- Detail Quản lý tài sản thiết bị (\texttt{/equipment}) mở cửa sổ chi tiết Phiếu Lý lịch \texttt{BM-01} 4 thẻ}
-\label{fig:ui-md-eq}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_request_eval_bm02.png}}}
-\caption[Giao diện Đánh giá và Phê duyệt Phiếu Yêu cầu Báo hỏng BM-02]{Hộp thoại Đánh giá \& Phê duyệt Phiếu Yêu cầu Báo hỏng (\texttt{BM-02}, mã \texttt{YC-2026-CM089}) chốt mức ưu tiên SLA và phát lệnh sửa chữa}
-\label{fig:ui-req-bm02}
-\end{figure}
 
 \begin{figure}[H]
 \centering
@@ -682,37 +661,9 @@ Mười hình ảnh sau minh họa đầy đủ vòng đời khép kín của c�
 
 \begin{figure}[H]
 \centering
-{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_md_maintenance_detail.png}}}
-\caption[Giao diện Phân công KTV và Tổng giờ công tích lũy trên Lệnh đã đóng]{Giao diện Lệnh Bảo trì \texttt{WO-2026-CM085} hiển thị danh sách KTV đã thực hiện (Thợ chính/Thợ phụ), ca làm việc và tổng giờ công tích lũy}
-\label{fig:ui-md-wo}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_wo_checklist_bm03.png}}}
-\caption[Giao diện Phiếu Kiểm tra Checklist Định kỳ BM-03]{Giao diện Phiếu Kiểm tra Checklist Định kỳ (\texttt{BM-03}) trên lệnh \texttt{WO-2026-PM130} với thông số đo thực tế trong ngưỡng \texttt{[Min, Max]} và kết luận Đạt/Không đạt}
-\label{fig:ui-wo-bm03}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_wo_incident_bm04.png}}}
-\caption[Giao diện Báo cáo Xử lý Sự cố và Dừng máy BM-04]{Giao diện Báo cáo Xử lý Sự cố \& Dừng máy (\texttt{BM-04}) trên \texttt{WO-2026-CM085} tích hợp gợi ý nhanh Kho tri thức và hướng dẫn chuẩn theo mã lỗi}
-\label{fig:ui-wo-bm04}
-\end{figure}
-
-\begin{figure}[H]
-\centering
 {\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_md_inventory.png}}}
 \caption[Giao diện Master -- Detail Kho Phụ tùng và Xuất dùng 4 bước BM-05]{Giao diện Kho phụ tùng \& vật tư (\texttt{/inventory}) trên thẻ Xuất dùng \& Đối chiếu dự trù -- thực dùng 4 bước (\texttt{BM-05})}
 \label{fig:ui-md-inv}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_wo_acceptance_bm06.png}}}
-\caption[Giao diện Biên bản Nghiệm thu Bàn giao Thiết bị điện tử BM-06]{Giao diện Biên bản Nghiệm thu Bàn giao Thiết bị điện tử (\texttt{BM-06}) trên \texttt{WO-2026-CM085} hiển thị người bàn giao, người ký nhận, tình trạng đạt chuẩn và nhận xét}
-\label{fig:ui-wo-bm06}
 \end{figure}
 
 \begin{figure}[H]
