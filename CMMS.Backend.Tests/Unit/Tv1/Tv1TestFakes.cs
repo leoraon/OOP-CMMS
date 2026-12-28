@@ -88,10 +88,14 @@ internal sealed class FakeTv1AuditWriter : IAuditWriter
 internal sealed class MockWorkOrderPort : IWorkOrderPort
 {
     private readonly Dictionary<string, string> _statuses = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<(string WorkOrderId, string TechnicianId)> _assignedTechnicians = [];
 
     public List<string> QueriedIds { get; } = [];
 
     public void SetStatus(string lenhBaoTriId, string status) => _statuses[lenhBaoTriId] = status;
+
+    public void AssignTechnician(string lenhBaoTriId, string nhanVienId)
+        => _assignedTechnicians.Add((lenhBaoTriId.ToUpperInvariant(), nhanVienId.ToUpperInvariant()));
 
     public Task<bool> WorkOrderExistsAsync(string lenhBaoTriId, CancellationToken ct = default)
     {
@@ -103,6 +107,12 @@ internal sealed class MockWorkOrderPort : IWorkOrderPort
     {
         QueriedIds.Add(lenhBaoTriId);
         return Task.FromResult(_statuses.TryGetValue(lenhBaoTriId, out var status) ? status : null);
+    }
+
+    public Task<bool> IsTechnicianAssignedToWorkOrderAsync(string lenhBaoTriId, string nhanVienId, CancellationToken ct = default)
+    {
+        QueriedIds.Add(lenhBaoTriId);
+        return Task.FromResult(_assignedTechnicians.Contains((lenhBaoTriId.ToUpperInvariant(), nhanVienId.ToUpperInvariant())));
     }
 }
 
@@ -325,6 +335,19 @@ internal sealed class FakeKhoRepository : IKhoRepository
         => QueryPartsAsync(chiDuoiToiThieu);
 
     public Task<PHU_TUNG?> FindPartAsync(string phuTungId) => Task.FromResult(Parts.GetValueOrDefault(phuTungId));
+
+    public Task<Dictionary<string, PHU_TUNG>> FindPartsByIdsAsync(IEnumerable<string> phuTungIds)
+    {
+        var result = new Dictionary<string, PHU_TUNG>(StringComparer.OrdinalIgnoreCase);
+        foreach (var rawId in phuTungIds)
+        {
+            if (string.IsNullOrWhiteSpace(rawId)) continue;
+            var id = rawId.Trim();
+            if (Parts.TryGetValue(id, out var part))
+                result[id] = part;
+        }
+        return Task.FromResult(result);
+    }
     public Task<bool> PartExistsAsync(string phuTungId) => Task.FromResult(Parts.ContainsKey(phuTungId));
     public Task<bool> IsPartInUseAsync(string phuTungId) => Task.FromResult(false);
     public Task AddPartAsync(PHU_TUNG entity) { Parts[entity.PhuTungId] = entity; return Task.CompletedTask; }

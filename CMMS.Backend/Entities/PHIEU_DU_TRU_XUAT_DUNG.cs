@@ -21,12 +21,14 @@ public class PHIEU_DU_TRU_XUAT_DUNG : CmmsDocumentBase
     public string TrangThaiPhieu { get; private set; } = CmmsConstants.TrangThaiPhieuXuat.DangDuTru;
     public string? GhiChu { get; private set; }
 
+    private readonly List<CHI_TIET_PHIEU_XUAT> _chiTiets = [];
+
     public LENH_BAO_TRI LenhBaoTri { get; private set; } = null!;
     public NHAN_VIEN NguoiLapDuTru { get; private set; } = null!;
     public NHAN_VIEN? NguoiKhaiBao { get; private set; }
     public NHAN_VIEN? NguoiDuyetVuot { get; private set; }
     public NHAN_VIEN? NguoiXacNhanXuat { get; private set; }
-    public ICollection<CHI_TIET_PHIEU_XUAT> ChiTiets { get; private set; } = [];
+    public IReadOnlyCollection<CHI_TIET_PHIEU_XUAT> ChiTiets => _chiTiets.AsReadOnly();
 
     public override string DocumentCode
     {
@@ -61,9 +63,10 @@ public class PHIEU_DU_TRU_XUAT_DUNG : CmmsDocumentBase
             NguoiLapDuTruId = nguoiLapDuTruId?.Trim() ?? string.Empty,
             ThoiDiemLap = thoiDiemLap,
             TrangThaiPhieu = CmmsConstants.TrangThaiPhieuXuat.DangDuTru,
-            GhiChu = string.IsNullOrWhiteSpace(ghiChu) ? null : ghiChu.Trim(),
-            ChiTiets = chiTiets?.ToList() ?? []
+            GhiChu = string.IsNullOrWhiteSpace(ghiChu) ? null : ghiChu.Trim()
         };
+        if (chiTiets != null)
+            entity._chiTiets.AddRange(chiTiets);
         entity.ValidateBeforeSubmit();
         return entity;
     }

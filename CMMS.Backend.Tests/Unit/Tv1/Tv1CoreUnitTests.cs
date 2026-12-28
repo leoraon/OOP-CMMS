@@ -553,6 +553,7 @@ public sealed class Tv1CoreUnitTests
         var uow = new FakeTv1UnitOfWork();
         var mockWoPort = new MockWorkOrderPort();
         mockWoPort.SetStatus("LBT-MOCK-OK", CmmsConstants.TrangThaiLenh.DangThucHien);
+        mockWoPort.AssignTechnician("LBT-MOCK-OK", "NV003");
 
         var svc = new KhoService(
             repo, uow, new FakeTv1AuditWriter(),

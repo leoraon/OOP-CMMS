@@ -39,6 +39,7 @@ public interface ILenhBaoTriRepository
     Task<PHAN_CONG_KTV?> GetAssignmentWithWorkOrderAsync(long phanCongId);
     Task<bool> ExistsWorkOrderAsync(string lenhBaoTriId);
     Task<string?> GetWorkOrderStatusAsync(string lenhBaoTriId);
+    Task<bool> IsTechnicianAssignedAsync(string lenhBaoTriId, string nhanVienId);
 
     Task<(YEU_CAU_BAO_TRI? Request, string? EquipmentStatus, bool HasExistingActiveWo)> GetRequestForWorkOrderCreationAsync(string yeuCauId);
     void MarkRequestInProgress(YEU_CAU_BAO_TRI req);

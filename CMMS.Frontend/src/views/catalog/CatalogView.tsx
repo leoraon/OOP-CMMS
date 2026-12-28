@@ -98,12 +98,13 @@ function normalizeDonViTree(nodes: DonViDto[]): DonViDto[] {
 }
 
 function formatDurationMinutes(minutes: number): string {
-  if (minutes < 60) return `${minutes} phút`;
+  const formattedMins = minutes.toLocaleString('vi-VN');
+  if (minutes < 60) return `${formattedMins} phút`;
   const hours = minutes / 60;
   if (Number.isInteger(hours)) {
-    return `${minutes} phút (${hours} giờ)`;
+    return `${formattedMins} phút (${hours.toLocaleString('vi-VN')} giờ)`;
   }
-  return `${minutes} phút (${hours.toFixed(1)} giờ)`;
+  return `${formattedMins} phút (${hours.toFixed(1)} giờ)`;
 }
 
 export const CatalogView: React.FC = () => {
@@ -3084,7 +3085,7 @@ export const CatalogView: React.FC = () => {
               <Form.Item
                 name="donViId"
                 label="Mã đơn vị"
-                rules={[{ required: true, message: 'Vui lòng nhập mã đơn vị!' }]}
+                rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập mã đơn vị!' }]}
               >
                 <Input
                   placeholder="VD: PX-COKHI, DC-CNC-03"
@@ -3096,7 +3097,7 @@ export const CatalogView: React.FC = () => {
               <Form.Item
                 name="tenDonVi"
                 label="Tên đơn vị"
-                rules={[{ required: true, message: 'Vui lòng nhập tên đơn vị!' }]}
+                rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập tên đơn vị!' }]}
               >
                 <Input placeholder="Nhập tên phân xưởng / dây chuyền / bộ phận" />
               </Form.Item>
@@ -3190,7 +3191,7 @@ export const CatalogView: React.FC = () => {
               <Form.Item
                 name="nhanVienId"
                 label="Mã nhân viên"
-                rules={[{ required: true, message: 'Vui lòng nhập mã nhân viên!' }]}
+                rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập mã nhân viên!' }]}
               >
                 <Input placeholder="VD: NV021" disabled={Boolean(editingNv)} />
               </Form.Item>
@@ -3199,7 +3200,7 @@ export const CatalogView: React.FC = () => {
               <Form.Item
                 name="hoTen"
                 label="Họ và tên"
-                rules={[{ required: true, message: 'Vui lòng nhập họ và tên!' }]}
+                rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập họ và tên!' }]}
               >
                 <Input placeholder="Nhập họ và tên nhân viên" />
               </Form.Item>
@@ -3211,7 +3212,7 @@ export const CatalogView: React.FC = () => {
               <Form.Item
                 name="soDienThoai"
                 label="Số điện thoại"
-                rules={[{ required: true, message: 'Vui lòng nhập số điện thoại!' }]}
+                rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập số điện thoại!' }]}
               >
                 <Input placeholder="VD: 0912345678" />
               </Form.Item>
@@ -3251,7 +3252,7 @@ export const CatalogView: React.FC = () => {
               <Form.Item
                 name="chucVu"
                 label="Chức vụ"
-                rules={[{ required: true, message: 'Vui lòng nhập chức vụ!' }]}
+                rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập chức vụ!' }]}
               >
                 <Input placeholder="VD: KTV Cơ khí / Tổ trưởng Vận hành" />
               </Form.Item>
@@ -3434,7 +3435,7 @@ export const CatalogView: React.FC = () => {
           <Form.Item
             name="nhomThietBiId"
             label="Mã nhóm thiết bị"
-            rules={[{ required: true, message: 'Vui lòng nhập mã nhóm thiết bị!' }]}
+            rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập mã nhóm thiết bị!' }]}
           >
             <Input
               placeholder="VD: NHOM-TIEN-CNC hoặc CUM-SPINDLE"
@@ -3445,7 +3446,7 @@ export const CatalogView: React.FC = () => {
           <Form.Item
             name="tenNhom"
             label="Tên nhóm thiết bị"
-            rules={[{ required: true, message: 'Vui lòng nhập tên nhóm thiết bị!' }]}
+            rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập tên nhóm thiết bị!' }]}
           >
             <Input placeholder="Nhập tên nhóm thiết bị hoặc cụm chi tiết" />
           </Form.Item>
@@ -3518,7 +3519,7 @@ export const CatalogView: React.FC = () => {
               <Form.Item
                 name="tenMucUuTien"
                 label="Tên mức độ ưu tiên"
-                rules={[{ required: true, message: 'Vui lòng nhập tên mức ưu tiên!' }]}
+                rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập tên mức ưu tiên!' }]}
               >
                 <Input placeholder="VD: Khẩn cấp, Cao, Trung bình, Thấp" />
               </Form.Item>
@@ -3539,7 +3540,7 @@ export const CatalogView: React.FC = () => {
               <Form.Item
                 name="maMauHienThi"
                 label="Mã màu hiển thị (HEX)"
-                rules={[{ required: true, message: 'Vui lòng nhập mã màu HEX!' }]}
+                rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập mã màu HEX!' }]}
               >
                 <Input placeholder="VD: #FF0000" />
               </Form.Item>
@@ -3732,7 +3733,7 @@ export const CatalogView: React.FC = () => {
               <Form.Item
                 name="mauChecklistId"
                 label="Mã mẫu checklist"
-                rules={[{ required: true, message: 'Vui lòng nhập mã mẫu!' }]}
+                rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập mã mẫu!' }]}
               >
                 <Input
                   placeholder="VD: CK-CNC-DAILY"
@@ -3744,7 +3745,7 @@ export const CatalogView: React.FC = () => {
               <Form.Item
                 name="tenMau"
                 label="Tên mẫu checklist"
-                rules={[{ required: true, message: 'Vui lòng nhập tên mẫu!' }]}
+                rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập tên mẫu!' }]}
               >
                 <Input
                   placeholder="Nhập tên mẫu checklist bảo dưỡng"
@@ -4011,7 +4012,7 @@ export const CatalogView: React.FC = () => {
               <Form.Item
                 name="phuTungId"
                 label="Mã phụ tùng"
-                rules={[{ required: true, message: 'Vui lòng nhập mã phụ tùng!' }]}
+                rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập mã phụ tùng!' }]}
               >
                 <Input placeholder="VD: PT-VB-6205" disabled={Boolean(editingPt)} />
               </Form.Item>
@@ -4020,7 +4021,7 @@ export const CatalogView: React.FC = () => {
               <Form.Item
                 name="tenPhuTung"
                 label="Tên phụ tùng / vật tư"
-                rules={[{ required: true, message: 'Vui lòng nhập tên phụ tùng!' }]}
+                rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập tên phụ tùng!' }]}
               >
                 <Input placeholder="Nhập tên phụ tùng hoặc vật tư bảo trì" />
               </Form.Item>
@@ -4046,7 +4047,7 @@ export const CatalogView: React.FC = () => {
               <Form.Item
                 name="donViTinh"
                 label="Đơn vị tính"
-                rules={[{ required: true, message: 'Vui lòng nhập đơn vị tính!' }]}
+                rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập đơn vị tính!' }]}
               >
                 <Input placeholder="VD: Cái, Bộ, Lít, Sợi, Hộp" />
               </Form.Item>
@@ -4056,7 +4057,7 @@ export const CatalogView: React.FC = () => {
           <Form.Item
             name="quyCach"
             label="Quy cách kỹ thuật"
-            rules={[{ required: true, message: 'Vui lòng nhập quy cách kỹ thuật!' }]}
+            rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập quy cách kỹ thuật!' }]}
           >
             <Input placeholder="VD: 25x52x15 mm, cấp chính xác C3" />
           </Form.Item>

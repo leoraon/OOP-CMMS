@@ -603,6 +603,38 @@ Hai bảng dưới đây đặc tả chi tiết kịch bản tương tác giữa
 \end{tabularx}
 \end{table}
 
+\subsection{Bảng tổng hợp truy vết BFD -- Biểu mẫu -- Use Case -- Controller -- View}
+Bảng~\ref{tab:bfd-bm-uc-trace} tổng hợp ánh xạ hai chiều giữa 6 phân hệ chức năng BFD, 6 biểu mẫu nghiệp vụ gốc (\texttt{BM-01..BM-06}), 14 ca sử dụng (\texttt{UC-01..UC-14}), các bộ điều khiển API và các màn hình giao diện React/TS thực tế.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption[Truy vết BFD -- Biểu mẫu -- Use Case -- Controller -- View]{Bảng tổng hợp ánh xạ BFD, biểu mẫu nghiệp vụ, ca sử dụng sang Controller và View thực tế}
+\label{tab:bfd-bm-uc-trace}
+\begin{tabularx}{\textwidth}{|L{2.25cm}|C{1.65cm}|C{1.85cm}|L{3.95cm}|Y|}
+\hline
+\rowcolor{cklhead}
+\textbf{Phân hệ BFD} & \textbf{Biểu mẫu} & \textbf{Use Case} & \textbf{Controller (\texttt{Controllers/})} & \textbf{View (\texttt{src/views/})} \\
+\hline
+1.0 Quản trị hệ thống & \texttt{BM-01..06} (thư viện) & \texttt{UC-01..03} & \texttt{Auth}, \texttt{NhanSu}, \texttt{PhanQuyen}, \texttt{NhatKy}, \texttt{BieuMau}, \texttt{HeThongBackup} & \texttt{LoginView}, \texttt{ProfileView}, \texttt{SystemAdminView}, \texttt{TemplatesView} \\
+\hline
+\rowcolor{cklzebra}
+2.0 Quản lý danh mục & \texttt{BM-03} (mẫu chuẩn) & \texttt{UC-04, UC-05} & \texttt{DanhMuc}, \texttt{Checklist}, \texttt{KnowledgeBase} & \texttt{CatalogView}, \texttt{KnowledgeBaseView} \\
+\hline
+3.0 Quản lý tài sản thiết bị & \texttt{BM-01} & \texttt{UC-06, UC-07} & \texttt{ThietBi}, \texttt{Public} (mục 3.3 công khai) & \texttt{EquipmentView}, \texttt{PublicPortalView} \\
+\hline
+\rowcolor{cklzebra}
+4.0 Quản lý vận hành bảo trì & \texttt{BM-02, 03, 04, 06} & \texttt{UC-08..11} & \texttt{YeuCau}, \texttt{KeHoach}, \texttt{LenhBaoTri}, \texttt{KnowledgeBase} & \texttt{MaintenanceView}, \texttt{KnowledgeBaseView} \\
+\hline
+5.0 Quản lý kho phụ tùng & \texttt{BM-05} & \texttt{UC-12, UC-13} & \texttt{Kho} & \texttt{InventoryView} \\
+\hline
+\rowcolor{cklzebra}
+6.0 Báo cáo và thống kê & Tổng hợp dữ liệu & \texttt{UC-14} & \texttt{Dashboard}, \texttt{BaoCao} (\texttt{BC1}--\texttt{BC7}) & \texttt{DashboardView}, \texttt{ReportsView} \\
+\hline
+\end{tabularx}
+\end{table}
+
 \section{Phân tích dữ liệu}\label{sec:erd}
 
 Từ việc phân tích thông tin cần lưu trữ trên bộ 6 biểu mẫu nghiệp vụ (\texttt{BM-01} đến \texttt{BM-06}) ở Chương~\ref{chap:khaosat} và các luồng ca sử dụng ở trên, dữ liệu nghiệp vụ của nhà máy được mô hình hóa ở mức logic gồm \textbf{27 thực thể} bao phủ 6 phân hệ chức năng (Hình~\ref{fig:erd-khainiem}). Quá trình phân tích dữ liệu tuân thủ chặt chẽ hai nguyên tắc cốt lõi nhằm bảo đảm tính nhất quán và loại bỏ dư thừa ngay từ giai đoạn phân tích:

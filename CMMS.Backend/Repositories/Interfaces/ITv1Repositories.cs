@@ -61,6 +61,7 @@ public interface IKhoRepository
     Task<List<PHU_TUNG>> QueryPartsAsync(bool chiDuoiToiThieu);
     Task<List<PHU_TUNG>> QueryPartsFilteredAsync(string? keyword, string? loai, bool chiDuoiToiThieu);
     Task<PHU_TUNG?> FindPartAsync(string phuTungId);
+    Task<Dictionary<string, PHU_TUNG>> FindPartsByIdsAsync(IEnumerable<string> phuTungIds);
     Task<bool> PartExistsAsync(string phuTungId);
     Task<bool> IsPartInUseAsync(string phuTungId);
     Task AddPartAsync(PHU_TUNG entity);

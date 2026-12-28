@@ -97,7 +97,7 @@ CMMS.slnx
     \item \textbf{Tạo tệp cấu hình ngoài duy nhất:} Sao chép \texttt{CMMS.Backend/appsettings.Example.json} sang \texttt{CMMS.Backend/appsettings.json} (đã loại trừ trong \texttt{.gitignore}), cập nhật mật khẩu MySQL tại \texttt{ConnectionStrings:DefaultConnection} và chuỗi bí mật ($\ge 32$ ký tự) tại \texttt{JwtSettings:SecretKey}. Tệp mẫu khai báo tập trung 4 khối cấu hình: \texttt{ConnectionStrings}, \texttt{InventorySettings}, \texttt{JwtSettings} và \texttt{NetworkSettings}; riêng khối tùy chọn \texttt{PmSchedulerSettings} dùng giá trị mặc định trong \texttt{Program.cs} nếu không ghi đè.
     \item \textbf{Khởi tạo cơ sở dữ liệu MySQL:} Nạp lần lượt \texttt{Database/create-database.sql} (27 bảng 3NF) rồi \texttt{Database/seed\_data.sql} (1.658 bản ghi) với bảng mã \texttt{utf8mb4}.
     \item \textbf{Khởi chạy ứng dụng:} Thực thi \texttt{dotnet run --project CMMS.Backend --launch-profile lan}. Truy cập nội bộ tại \texttt{http://localhost:5189} (hoặc \texttt{http://<IP-LAN>:5189} trên cùng mạng nội bộ). Khi cần truy cập từ Internet, mở đường hầm HTTPS bằng \texttt{cloudflared tunnel --url http://localhost:5189}.
-    \item \textbf{Chạy bộ kiểm thử tự động:} Thực thi \texttt{dotnet test CMMS.Backend.Tests/\allowbreak CMMS.Backend.Tests.csproj}. Các máy chủ \texttt{WebApplicationFactory} trong 3 tệp kiểm thử đầu cuối (\texttt{ApiIntegrationTests.cs}, \texttt{SchedulingAndBusinessLogicTests.cs}, \texttt{StaticAssetsAndEndpointsTests.cs}) đã tiêm trực tiếp cấu hình \texttt{JwtSettings} qua \texttt{UseSetting}, giúp toàn bộ 139/139 ca kiểm thử chạy sạch kể cả khi chưa tạo \texttt{appsettings.json}.
+    \item \textbf{Chạy bộ kiểm thử tự động:} Thực thi \texttt{dotnet test CMMS.Backend.Tests/\allowbreak CMMS.Backend.Tests.csproj}. Các máy chủ \texttt{WebApplicationFactory} trong 3 tệp kiểm thử đầu cuối (\texttt{ApiIntegrationTests.cs}, \texttt{SchedulingAndBusinessLogicTests.cs}, \texttt{StaticAssetsAndEndpointsTests.cs}) đã tiêm trực tiếp cấu hình \texttt{JwtSettings} qua \texttt{UseSetting}, giúp toàn bộ 140/140 ca kiểm thử chạy sạch kể cả khi chưa tạo \texttt{appsettings.json}.
 \end{enumerate}
 
 \noindent\textbf{B. Khởi chạy sạch một lệnh (\textit{Clean-room Run}):}
@@ -137,11 +137,11 @@ Video minh họa 5 vai trò & Nộp ngoài kho Git & Nộp kèm gói sản phẩ
 \end{table}
 
 \begin{itemize}[leftmargin=0.9cm, itemsep=2pt]
-    \item \textbf{Tiến trình commit trải dài 3 tuần lịch (08/12 -- 28/12/2026, tổng 94 commits — TV1: 38, TV2: 56):}
+    \item \textbf{Tiến trình commit trải dài 3 tuần lịch (08/12 -- 28/12/2026, 69 non-merge commits — TV1: 33 [47,8\%], TV2: 36 [52,2\%]; tổng 102 commits gồm merge PR \#4--\#16):}
     \begin{itemize}[nosep, leftmargin=0.6cm]
-        \item \textit{Tuần 1 (08--09/12):} 14 commits (TV1: 14, TV2: 0) — thiết kế CSDL 27 bảng, dựng khung Backend/Frontend ban đầu.
-        \item \textit{Tuần 2 (20/12):} 31 commits (TV1: 0, TV2: 31) — tích hợp phân hệ TV2, kiến trúc Repository/Ports/State/EventBus và bộ test nền.
-        \item \textit{Tuần 3 (21--28/12):} 49 commits (TV1: 24, TV2: 25) — tái cấu trúc 7 Rich Entities + 5 Repository TV1, hợp nhất mã lỗi 2 bước (\texttt{QT-10}), hoàn thiện Gate 4.3 (0/18 tệp Service \& 0/18 tệp Controller dùng trực tiếp EF Core), tiêm cấu hình \texttt{JwtSettings} cho kiểm thử chạy sạch, vá bảo mật \texttt{S1}--\texttt{S4}, sửa lỗi biên \texttt{B1}--\texttt{B11} và hoàn thiện báo cáo.
+        \item \textit{Tuần 1 (08--09/12):} 14 non-merge / 14 tổng (TV1: 14, TV2: 0) — thiết kế CSDL 27 bảng, dựng khung Backend/Frontend ban đầu.
+        \item \textit{Tuần 2 (20/12):} 19 non-merge / 31 tổng (TV1: 0, TV2: 19 non-merge / 31 tổng) — tích hợp phân hệ TV2, kiến trúc Repository/Ports/State/EventBus và bộ test nền.
+        \item \textit{Tuần 3 (21--28/12):} 36 non-merge / 57 tổng (TV1: 19/30, TV2: 17/27) — tái cấu trúc 7 Rich Entities + 5 Repository TV1, đóng gói \texttt{IReadOnlyCollection<T>}, hợp nhất mã lỗi 2 bước (\texttt{QT-10}), hoàn thiện Gate 4.3, khử N+1 tại \texttt{KhoService}, mở rộng \texttt{IWorkOrderPort}, vá bảo mật \texttt{S1}--\texttt{S4}, sửa lỗi biên \texttt{B1}--\texttt{B11}, bổ sung \texttt{TC-I01b} và hoàn thiện báo cáo.
     \end{itemize}
 \end{itemize}
 
@@ -185,7 +185,7 @@ Frontend React / TypeScript & \texttt{*View.tsx}, \texttt{*Api.ts}, \texttt{use*
 
 \noindent\textbf{Các điểm cài đặt thích ứng:}
 \begin{enumerate}[leftmargin=0.9cm, itemsep=2pt]
-    \item \textbf{Tên Entity (\texttt{UPPER\_SNAKE\_CASE}) và pha trộn song ngữ Việt--Anh:} 27 lớp thực thể miền vẫn giữ tên trùng bảng MySQL (dù \texttt{CmmsDbContext.cs} đã khai báo đủ ánh xạ \texttt{.ToTable("...")}), đồng thời tầng Service còn song song cả tên tiếng Việt và tiếng Anh (vd. \texttt{DongLenhAsync()} và \texttt{wo.Close()}). Nhóm giữ nguyên ở bản nộp này để tránh sửa dây chuyền trên 208 tệp mã nguồn và 139 ca kiểm thử, đồng thời ghi nhận tại hạn chế \texttt{H3} (Chương~\ref{chap:ketluan}).
+    \item \textbf{Tên Entity (\texttt{UPPER\_SNAKE\_CASE}) và pha trộn song ngữ Việt--Anh:} 27 lớp thực thể miền vẫn giữ tên trùng bảng MySQL (dù \texttt{CmmsDbContext.cs} đã khai báo đủ ánh xạ \texttt{.ToTable("...")}), đồng thời tầng Service còn song song cả tên tiếng Việt và tiếng Anh (vd. \texttt{DongLenhAsync()} và \texttt{wo.Close()}). Nhóm giữ nguyên ở bản nộp này để tránh sửa dây chuyền trên 208 tệp mã nguồn và 140 ca kiểm thử, đồng thời ghi nhận tại hạn chế \texttt{H3} (Chương~\ref{chap:ketluan}).
     \item \textbf{Phân tách quy ước giữa \texttt{CmmsConstants} và \texttt{MaQuyen}:} Chỉ giữ \texttt{UPPER\_SNAKE\_CASE} riêng cho 22 hằng mã quyền nhằm đối soát trực tiếp không lệch ký tự giữa CSDL và thuộc tính \texttt{[RequirePermission(...)]}.
     \item \textbf{Cột MySQL dùng \texttt{PascalCase}:} Đặt tên cột trùng thuộc tính C\# giúp lược bớt khai báo \texttt{HasColumnName(...)} trong \texttt{CmmsDbContext} và giúp giảm khác biệt trong ánh xạ tên cột giữa truy vấn SQL và tầng ứng dụng.
 \end{enumerate}
@@ -270,64 +270,11 @@ Bên cạnh xác thực JWT và 22 quyền RBAC, các cơ chế bảo mật chí
 \subsection{Minh họa kịch bản chạy thử theo 5 vai trò và kết quả chạy thực tế}
 Hệ thống đi kèm 5 tài khoản mẫu đồng bộ với \texttt{seed\_data.sql} (mật khẩu chung \texttt{123456}) để minh họa chu trình chạy thử trên trình duyệt tại \texttt{http://localhost:5189} (kết nối MySQL 8.0 \texttt{cmms\_db}):
 \begin{enumerate}[leftmargin=0.9cm,itemsep=2pt]
-    \item \textbf{Vùng Công khai (\texttt{/public}, không đăng nhập):} Lọc 25 thiết bị theo phân xưởng/trạng thái, xem chi tiết cấu trúc máy cha -- cụm con và mở trực tiếp tài liệu PDF hướng dẫn vận hành; kiểm chứng truy cập \texttt{/bieu-mau/BM-01\_So\_Ly\_Lich\_Thiet\_Bi.docx} trả JSON 401.
+    \item \textbf{Vùng Công khai (\texttt{/public}, không đăng nhập):} Lọc 25 thiết bị theo phân xưởng/trạng thái, xem chi tiết cấu trúc máy cha -- cụm con và mở trực tiếp tài liệu PDF hướng dẫn vận hành (Hình~\ref{fig:ui-public}); kiểm chứng truy cập \texttt{/bieu-mau/BM-01\_So\_Ly\_Lich\_Thiet\_Bi.docx} trả JSON 401.
     \item \textbf{Người dùng thiết bị (\texttt{op.cuong}):} Tạo phiếu báo hỏng máy \texttt{TB-CNC-01} với cờ \texttt{MayDangDung = true} $\rightarrow$ kiểm chứng hạn SLA tự rút ngắn 50\%, trạng thái máy chuyển \texttt{DungDoSuCo}, và cuối chu trình ký biên bản nghiệm thu \texttt{BM-06}.
     \item \textbf{Trưởng bộ phận bảo trì (\texttt{lead.trong}):} Xem hàng đợi yêu cầu ưu tiên quá hạn SLA lên đầu, duyệt yêu cầu, khởi tạo lệnh sửa chữa, phân công \texttt{ktv.bale}, xác nhận xuất kho trừ tồn vật lý, phê duyệt đóng lệnh và rà soát bài học vào Kho tri thức.
     \item \textbf{Kỹ thuật viên (\texttt{ktv.bale}):} Tiếp nhận lệnh được giao (chỉ nhìn thấy lệnh của mình), bấm Bắt đầu, lập phiếu dự trù phụ tùng, nhập kết quả Checklist \texttt{[Min, Max]} hoặc Báo cáo sự cố (hỗ trợ đề xuất mã lỗi mới hoặc chọn tạm \texttt{LOI-CHUA-PHAN-LOAI}), khai báo thực dùng và bấm Hoàn thành.
-    \item \textbf{Quản lý nhà máy (\texttt{manager.an}) \& Quản trị hệ thống (\texttt{admin.hung}):} Phê duyệt phiếu bổ sung/kiểm kê kho, duyệt vượt dự trù, xem Dashboard realtime, kết xuất 7 báo cáo \texttt{BC1}--\texttt{BC7} ra Excel/PDF (tên tệp chuẩn một dấu chấm \texttt{.xlsx}/\texttt{.pdf}) và kiểm toán nhật ký \texttt{LAN/Internet} trên \texttt{SystemAdminView}.
+    \item \textbf{Quản lý nhà máy (\texttt{manager.an}) \& Quản trị hệ thống (\texttt{admin.hung}):} Phê duyệt phiếu bổ sung/kiểm kê kho, duyệt vượt dự trù, quản trị ma trận 5 vai trò $\times$ 22 mã quyền (Hình~\ref{fig:ui-rbac}), xem Dashboard realtime, kết xuất 7 báo cáo \texttt{BC1}--\texttt{BC7} ra Excel/PDF (tên tệp chuẩn một dấu chấm \texttt{.xlsx}/\texttt{.pdf}; minh họa tại Hình~\ref{fig:ui-bc1}, \ref{fig:ui-bc4}, \ref{fig:excel-bc4}, \ref{fig:excel-bc7} khớp Bảng đối chứng~\ref{tab:seed-parity}) và kiểm toán nhật ký \texttt{LAN/Internet} trên \texttt{SystemAdminView} (Hình~\ref{fig:ui-audit}).
 \end{enumerate}
 
-\noindent\textbf{Minh họa cổng công khai và quản trị hệ thống:}
-Các hình dưới đây chụp trực tiếp từ ứng dụng đang vận hành thực tế: Hình~\ref{fig:ui-public} thể hiện cổng tra cứu thiết bị không cần đăng nhập; Hình~\ref{fig:ui-rbac} minh họa ma trận phân quyền 22 mã quyền trên 5 vai trò; và Hình~\ref{fig:ui-audit} thể hiện nhật ký kiểm toán phân loại nguồn \texttt{Mạng LAN} / \texttt{Internet} kèm địa chỉ IP.
-
-\begin{figure}[H]
-\centering
-{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_public_portal.png}}}
-\caption[Giao diện cổng tra cứu thiết bị công khai]{Giao diện cổng tra cứu thiết bị công khai (\texttt{/public}, không đăng nhập) hiển thị 25 thiết bị kèm ảnh và tài liệu PDF}
-\label{fig:ui-public}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_system_rbac.png}}}
-\caption[Giao diện quản trị vai trò và phân quyền RBAC]{Giao diện quản trị hệ thống (\texttt{/system}, thẻ \textit{Vai trò \& Phân quyền}) hiển thị mô hình Master--Detail 5 vai trò và 22 mã quyền}
-\label{fig:ui-rbac}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_system_audit.png}}}
-\caption[Giao diện nhật ký kiểm toán mạng kép]{Giao diện nhật ký kiểm toán hệ thống (\texttt{/system}, thẻ \textit{Nhật ký hệ thống}) phân loại nguồn truy cập \texttt{Mạng LAN} / \texttt{Internet}, địa chỉ IP và cảnh báo đăng nhập thất bại}
-\label{fig:ui-audit}
-\end{figure}
-
-\noindent\textbf{Minh họa báo cáo thống kê quản trị và tệp kết xuất Excel thực tế:}
-Hình~\ref{fig:ui-bc1} và Hình~\ref{fig:ui-bc4} minh họa phân hệ Báo cáo Thống kê \texttt{BC1}--\texttt{BC7} trên giao diện Web (\texttt{/reports}) có nút \textit{Kết xuất Excel (\texttt{.xlsx})} và \textit{Kết xuất PDF (\texttt{.pdf})} đi qua \texttt{AuditLoggingExporterDecorator}; các chỉ tiêu hiển thị (\texttt{100.00\%} hoàn thành PM đúng hạn \texttt{130/130}, \texttt{291.94 giờ} công KTV, \texttt{71.63 giờ} dừng máy, \texttt{307.00 đơn vị} phụ tùng thực dùng, \texttt{88 vụ} sự cố dẫn đầu bởi \texttt{LOI-CAM-BIEN-PLC} 29 lần) khớp với Bảng đối chứng~\ref{tab:seed-parity} (Chương~\ref{chap:kiemthu}). Hình~\ref{fig:excel-bc4} và Hình~\ref{fig:excel-bc7} chụp trực tiếp hai tệp kết xuất mở trên Microsoft Excel với quốc hiệu hai cột, bảng số liệu căn phải định dạng \texttt{\#,\#\#0.00} và khối chữ ký ba cấp.
-
-\begin{figure}[H]
-\centering
-{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_reports_bc1.png}}}
-\caption[Giao diện báo cáo BC1 tổng hợp hoạt động bảo trì]{Giao diện Web báo cáo \texttt{BC1} tổng hợp hoạt động bảo trì (\texttt{/reports}) với số liệu khớp bảng đối chứng và nút xuất Excel/PDF}
-\label{fig:ui-bc1}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_reports_bc4.png}}}
-\caption[Giao diện báo cáo BC4 biểu đồ Pareto sự cố]{Giao diện Web báo cáo \texttt{BC4} biểu đồ Pareto tần suất sự cố (88 vụ) và đường tích lũy 80/20 theo mã lỗi chuẩn hóa}
-\label{fig:ui-bc4}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.95\textwidth]{figures/ch5_export_excel_bc4.png}}}
-\caption[Tệp báo cáo Excel BC4 mở trên Microsoft Excel]{Tệp báo cáo Excel \texttt{BC4} kết xuất từ hệ thống mở trực tiếp trên Microsoft Excel với quốc hiệu hai cột, bảng tần suất sự cố căn phải số liệu và khối chữ ký ba cấp}
-\label{fig:excel-bc4}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.95\textwidth]{figures/ch5_export_excel_bc7.png}}}
-\caption[Tệp báo cáo Excel BC7 đối chiếu dự trù -- thực dùng]{Tệp báo cáo Excel \texttt{BC7} kết xuất từ hệ thống mở trực tiếp trên Microsoft Excel hiển thị bảng 9 cột đối chiếu Dự trù -- Thực dùng -- Chênh lệch và giải trình vật tư}
-\label{fig:excel-bc7}
-\end{figure}
+Các ảnh chụp minh họa thực tế toàn bộ 5 vai trò, cổng công khai, phân quyền RBAC, nhật ký kiểm toán mạng kép và kết xuất báo cáo Excel (\texttt{BC1}, \texttt{BC4}, \texttt{BC7}) được tập trung trình bày đồng bộ tại Mục~\ref{sec:giaodien} (Chương~\ref{chap:thietke}) để thuận tiện đối chiếu thiết kế -- cài đặt.

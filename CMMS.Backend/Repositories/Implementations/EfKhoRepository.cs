@@ -31,6 +31,22 @@ public sealed class EfKhoRepository(CmmsDbContext db) : IKhoRepository
     public async Task<PHU_TUNG?> FindPartAsync(string phuTungId)
         => await db.PHU_TUNG.FindAsync(phuTungId);
 
+    public async Task<Dictionary<string, PHU_TUNG>> FindPartsByIdsAsync(IEnumerable<string> phuTungIds)
+    {
+        var ids = phuTungIds
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Select(id => id.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (ids.Count == 0)
+            return new Dictionary<string, PHU_TUNG>(StringComparer.OrdinalIgnoreCase);
+
+        var parts = await db.PHU_TUNG
+            .Where(p => ids.Contains(p.PhuTungId))
+            .ToListAsync();
+        return parts.ToDictionary(p => p.PhuTungId, StringComparer.OrdinalIgnoreCase);
+    }
+
     public Task<bool> PartExistsAsync(string phuTungId)
         => db.PHU_TUNG.AnyAsync(p => p.PhuTungId == phuTungId);
 

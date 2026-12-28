@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mxfile host="app.diagrams.net" modified="2026-12-28T09:30:00.000Z" agent="Antigravity" version="24.7.0">
   <diagram id="ch3_fig3_8_uml_observer_ports" name="ch3_fig3_8_uml_observer_ports">
-    <mxGraphModel dx="1267" dy="1362" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1267" pageHeight="1362" background="#FFFFFF">
+    <mxGraphModel dx="1267" dy="1393" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1267" pageHeight="1393" background="#FFFFFF">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
@@ -77,17 +77,18 @@ IKhoInventoryPort" style="swimlane;fontStyle=1;align=center;verticalAlign=top;ch
 + HasConfirmedMaterialSlipAsync(id, ct) : Task&lt;bool&gt;
 + ReleaseReservedPartsForCancelledWorkOrderAsync(id, ct) : Task" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="36"><mxGeometry y="39" width="421" height="58.599999999999994" as="geometry"/></mxCell>
         <mxCell id="38" value="«interface»
-IEquipmentPort" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=39;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f0fdfa;strokeColor=#0f766e;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="668" y="712" width="427" height="112.8" as="geometry"/></mxCell>
+IEquipmentPort" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=39;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f0fdfa;strokeColor=#0f766e;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="677" y="712" width="427" height="112.8" as="geometry"/></mxCell>
         <mxCell id="39" value="+ GetEquipmentBasicAsync(id, ct) : Task&lt;EquipmentBasicInfo?&gt;
 + GetEquipmentMapAsync(ids, ct) : Task&lt;IReadOnlyDictionary&lt;...&gt;&gt;
 + GetFleetSummaryAsync(ct) : Task&lt;EquipmentFleetSummary&gt;
 + UpdateOperatingStatusAsync(id, newStatus, ct) : Task" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="38"><mxGeometry y="39" width="427" height="73.8" as="geometry"/></mxCell>
         <mxCell id="40" value="«interface»
-IWorkOrderPort" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=39;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f0fdfa;strokeColor=#0f766e;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="117" y="1046" width="390" height="82.4" as="geometry"/></mxCell>
+IWorkOrderPort" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=39;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f0fdfa;strokeColor=#0f766e;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="92" y="1046" width="440" height="97.6" as="geometry"/></mxCell>
         <mxCell id="41" value="+ WorkOrderExistsAsync(id : string, ct) : Task&lt;bool&gt;
-+ GetWorkOrderStatusAsync(id : string, ct) : Task&lt;string?&gt;" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="40"><mxGeometry y="39" width="390" height="43.4" as="geometry"/></mxCell>
++ GetWorkOrderStatusAsync(id : string, ct) : Task&lt;string?&gt;
++ IsTechnicianAssignedToWorkOrderAsync(id, ktvId, ct) : Task&lt;bool&gt;" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="40"><mxGeometry y="39" width="440" height="58.599999999999994" as="geometry"/></mxCell>
         <mxCell id="42" value="«interface»
-IKnowledgeBaseQueryPort" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=39;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f0fdfa;strokeColor=#0f766e;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="599" y="1046" width="565" height="67.2" as="geometry"/></mxCell>
+IKnowledgeBaseQueryPort" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=39;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f0fdfa;strokeColor=#0f766e;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="608" y="1046" width="565" height="67.2" as="geometry"/></mxCell>
         <mxCell id="43" value="+ SuggestFaultCodesAsync(query, nhomId?, ct) : Task&lt;IReadOnlyList&lt;FaultCodeDetailDto&gt;&gt;" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="42"><mxGeometry y="39" width="565" height="28.2" as="geometry"/></mxCell>
         <mxCell id="44" value="EfKhoInventoryPort" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="102" y="852" width="421" height="113.8" as="geometry"/></mxCell>
         <mxCell id="45" value="- db : CmmsDbContext" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="44"><mxGeometry y="27" width="421" height="28.2" as="geometry"/></mxCell>
@@ -95,23 +96,24 @@ IKnowledgeBaseQueryPort" style="swimlane;fontStyle=1;align=center;verticalAlign=
         <mxCell id="47" value="+ HasPendingOrUnconfirmedMaterialSlipAsync(id, ct) : Task&lt;bool&gt;
 + HasConfirmedMaterialSlipAsync(id, ct) : Task&lt;bool&gt;
 + ReleaseReservedPartsForCancelledWorkOrderAsync(id, ct) : Task" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="44"><mxGeometry y="59.2" width="421" height="54.599999999999994" as="geometry"/></mxCell>
-        <mxCell id="48" value="EfEquipmentPort" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="668" y="867" width="427" height="129" as="geometry"/></mxCell>
+        <mxCell id="48" value="EfEquipmentPort" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="677" y="867" width="427" height="129" as="geometry"/></mxCell>
         <mxCell id="49" value="- db : CmmsDbContext" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="48"><mxGeometry y="27" width="427" height="28.2" as="geometry"/></mxCell>
         <mxCell id="50" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="48"><mxGeometry y="55.2" width="427" height="4" as="geometry"/></mxCell>
         <mxCell id="51" value="+ GetEquipmentBasicAsync(id, ct) : Task&lt;EquipmentBasicInfo?&gt;
 + GetEquipmentMapAsync(ids, ct) : Task&lt;IReadOnlyDictionary&lt;...&gt;&gt;
 + GetFleetSummaryAsync(ct) : Task&lt;EquipmentFleetSummary&gt;
 + UpdateOperatingStatusAsync(id, newStatus, ct) : Task" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="48"><mxGeometry y="59.2" width="427" height="69.8" as="geometry"/></mxCell>
-        <mxCell id="52" value="LenhBaoTriService" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="117" y="1170" width="390" height="159.4" as="geometry"/></mxCell>
+        <mxCell id="52" value="LenhBaoTriService" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="92" y="1186" width="440" height="174.6" as="geometry"/></mxCell>
         <mxCell id="53" value="- _repo : ILenhBaoTriRepository
 - _khoPort : IKhoInventoryPort
 - _equipmentPort : IEquipmentPort
 - _eventBus : IDomainEventBus
-- _stateRegistry : IWorkOrderStateRegistry" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="52"><mxGeometry y="27" width="390" height="89" as="geometry"/></mxCell>
-        <mxCell id="54" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="52"><mxGeometry y="116" width="390" height="4" as="geometry"/></mxCell>
+- _stateRegistry : IWorkOrderStateRegistry" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="52"><mxGeometry y="27" width="440" height="89" as="geometry"/></mxCell>
+        <mxCell id="54" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="52"><mxGeometry y="116" width="440" height="4" as="geometry"/></mxCell>
         <mxCell id="55" value="+ WorkOrderExistsAsync(id : string, ct) : Task&lt;bool&gt;
-+ GetWorkOrderStatusAsync(id : string, ct) : Task&lt;string?&gt;" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="52"><mxGeometry y="120" width="390" height="39.4" as="geometry"/></mxCell>
-        <mxCell id="56" value="KnowledgeBaseService" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="599" y="1155" width="565" height="113.8" as="geometry"/></mxCell>
++ GetWorkOrderStatusAsync(id : string, ct) : Task&lt;string?&gt;
++ IsTechnicianAssignedToWorkOrderAsync(id, ktvId, ct) : Task&lt;bool&gt;" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="52"><mxGeometry y="120" width="440" height="54.599999999999994" as="geometry"/></mxCell>
+        <mxCell id="56" value="KnowledgeBaseService" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="608" y="1155" width="565" height="113.8" as="geometry"/></mxCell>
         <mxCell id="57" value="- repo : IKnowledgeBaseRepository
 - searchStrategy : ISearchScoringStrategy
 - eventBus : IDomainEventBus" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="56"><mxGeometry y="27" width="565" height="58.599999999999994" as="geometry"/></mxCell>

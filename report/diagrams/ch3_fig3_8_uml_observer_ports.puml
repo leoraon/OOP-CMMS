@@ -97,6 +97,7 @@ interface "IEquipmentPort" as p2 {
 interface "IWorkOrderPort" as p3 {
   + WorkOrderExistsAsync(id : string, ct) : Task<bool>
   + GetWorkOrderStatusAsync(id : string, ct) : Task<string?>
+  + IsTechnicianAssignedToWorkOrderAsync(id, ktvId, ct) : Task<bool>
 }
 
 interface "IKnowledgeBaseQueryPort" as p4 {
@@ -129,6 +130,7 @@ class "LenhBaoTriService" as a3 {
   --
   + WorkOrderExistsAsync(id : string, ct) : Task<bool>
   + GetWorkOrderStatusAsync(id : string, ct) : Task<string?>
+  + IsTechnicianAssignedToWorkOrderAsync(id, ktvId, ct) : Task<bool>
 }
 
 class "KnowledgeBaseService" as a4 {

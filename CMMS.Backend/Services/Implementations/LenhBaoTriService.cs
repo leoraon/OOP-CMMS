@@ -72,6 +72,9 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
     public Task<string?> GetWorkOrderStatusAsync(string lenhBaoTriId, CancellationToken ct = default)
         => _repo.GetWorkOrderStatusAsync(lenhBaoTriId);
 
+    public Task<bool> IsTechnicianAssignedToWorkOrderAsync(string lenhBaoTriId, string nhanVienId, CancellationToken ct = default)
+        => _repo.IsTechnicianAssignedAsync(lenhBaoTriId, nhanVienId);
+
     public async Task<ApiResponse<List<LenhBaoTriDto>>> GetDanhSachAsync(
         string? loaiLenh, string? trangThai, string? thietBiId, string? ktvId, DateTime? tuNgay, DateTime? denNgay)
     {

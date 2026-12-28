@@ -47,6 +47,7 @@ public interface IWorkOrderPort
 {
     Task<bool> WorkOrderExistsAsync(string lenhBaoTriId, CancellationToken ct = default);
     Task<string?> GetWorkOrderStatusAsync(string lenhBaoTriId, CancellationToken ct = default);
+    Task<bool> IsTechnicianAssignedToWorkOrderAsync(string lenhBaoTriId, string nhanVienId, CancellationToken ct = default);
 }
 
 /// <summary>

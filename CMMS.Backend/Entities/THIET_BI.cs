@@ -24,16 +24,23 @@ public class THIET_BI
     public string? DuongDanAnh { get; private set; }
     public string? DuongDanTaiLieu { get; private set; }
 
+    private readonly List<THIET_BI> _cumCon = [];
+    private readonly List<THONG_SO_THIET_BI> _thongSos = [];
+    private readonly List<DINH_MUC_LINH_KIEN> _dinhMucLinhKiens = [];
+    private readonly List<KE_HOACH_BAO_TRI> _keHoachBaoTris = [];
+    private readonly List<YEU_CAU_BAO_TRI> _yeuCauBaoTris = [];
+    private readonly List<LENH_BAO_TRI> _lenhBaoTris = [];
+
     public THIET_BI? ThietBiCha { get; private set; }
-    public ICollection<THIET_BI> CumCon { get; private set; } = [];
+    public IReadOnlyCollection<THIET_BI> CumCon => _cumCon.AsReadOnly();
     public NHOM_THIET_BI NhomThietBi { get; private set; } = null!;
     public PHAN_XUONG_BO_PHAN ViTriLapDat { get; private set; } = null!;
     public PHAN_XUONG_BO_PHAN BoPhanQuanLy { get; private set; } = null!;
-    public ICollection<THONG_SO_THIET_BI> ThongSos { get; private set; } = [];
-    public ICollection<DINH_MUC_LINH_KIEN> DinhMucLinhKiens { get; private set; } = [];
-    public ICollection<KE_HOACH_BAO_TRI> KeHoachBaoTris { get; private set; } = [];
-    public ICollection<YEU_CAU_BAO_TRI> YeuCauBaoTris { get; private set; } = [];
-    public ICollection<LENH_BAO_TRI> LenhBaoTris { get; private set; } = [];
+    public IReadOnlyCollection<THONG_SO_THIET_BI> ThongSos => _thongSos.AsReadOnly();
+    public IReadOnlyCollection<DINH_MUC_LINH_KIEN> DinhMucLinhKiens => _dinhMucLinhKiens.AsReadOnly();
+    public IReadOnlyCollection<KE_HOACH_BAO_TRI> KeHoachBaoTris => _keHoachBaoTris.AsReadOnly();
+    public IReadOnlyCollection<YEU_CAU_BAO_TRI> YeuCauBaoTris => _yeuCauBaoTris.AsReadOnly();
+    public IReadOnlyCollection<LENH_BAO_TRI> LenhBaoTris => _lenhBaoTris.AsReadOnly();
 
     public static THIET_BI Create(
         string thietBiId,

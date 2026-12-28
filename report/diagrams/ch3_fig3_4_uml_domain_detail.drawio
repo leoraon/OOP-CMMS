@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mxfile host="app.diagrams.net" modified="2026-12-28T09:30:00.000Z" agent="Antigravity" version="24.7.0">
   <diagram id="ch3_fig3_4_uml_domain_detail" name="ch3_fig3_4_uml_domain_detail">
-    <mxGraphModel dx="1425" dy="1317" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1425" pageHeight="1317" background="#FFFFFF">
+    <mxGraphModel dx="1425" dy="1333" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1425" pageHeight="1333" background="#FFFFFF">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
@@ -62,27 +62,29 @@ CmmsDocumentBase" style="swimlane;fontStyle=3;align=center;verticalAlign=top;chi
 + Reject(...) : void
 + Cancel() : void
 + IsOverdue(now : DateTime) : bool" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="22"><mxGeometry y="89.6" width="239" height="85" as="geometry"/></mxCell>
-        <mxCell id="26" value="PHIEU_DU_TRU_XUAT_DUNG" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="391" y="572" width="308" height="189.79999999999998" as="geometry"/></mxCell>
-        <mxCell id="27" value="+ LenhBaoTriId : string
+        <mxCell id="26" value="PHIEU_DU_TRU_XUAT_DUNG" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="391" y="572" width="358" height="205" as="geometry"/></mxCell>
+        <mxCell id="27" value="- _chiTiets : List&lt;CHI_TIET_PHIEU_XUAT&gt;
++ LenhBaoTriId : string
 + TrangThaiPhieu : string
-+ ChiTiets : ICollection&lt;CHI_TIET_PHIEU_XUAT&gt;" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="26"><mxGeometry y="27" width="308" height="58.599999999999994" as="geometry"/></mxCell>
-        <mxCell id="28" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="26"><mxGeometry y="85.6" width="308" height="4" as="geometry"/></mxCell>
++ ChiTiets : IReadOnlyCollection&lt;CHI_TIET_PHIEU_XUAT&gt;" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="26"><mxGeometry y="27" width="358" height="73.8" as="geometry"/></mxCell>
+        <mxCell id="28" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="26"><mxGeometry y="100.8" width="358" height="4" as="geometry"/></mxCell>
         <mxCell id="29" value="+ Create(...) : PHIEU_DU_TRU_XUAT_DUNG
 + SubmitActualUsage(id, at, over) : void
 + ApproveOverReserve(id, at) : void
 + RejectOverReserve(id, at, reason) : void
 + ConfirmDeductStock(id, at) : void
-+ Cancel(reason : string?) : void" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="26"><mxGeometry y="89.6" width="308" height="100.19999999999999" as="geometry"/></mxCell>
-        <mxCell id="30" value="PHIEU_CAP_NHAT_TON_KHO" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="755" y="572" width="346" height="159.39999999999998" as="geometry"/></mxCell>
-        <mxCell id="31" value="+ LoaiCapNhat : string
++ Cancel(reason : string?) : void" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="26"><mxGeometry y="104.8" width="358" height="100.19999999999999" as="geometry"/></mxCell>
+        <mxCell id="30" value="PHIEU_CAP_NHAT_TON_KHO" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="805" y="572" width="396" height="174.6" as="geometry"/></mxCell>
+        <mxCell id="31" value="- _chiTiets : List&lt;CHI_TIET_CAP_NHAT_TON_KHO&gt;
++ LoaiCapNhat : string
 + TrangThaiPhieu : string
-+ ChiTiets : ICollection&lt;CHI_TIET_CAP_NHAT_TON_KHO&gt;" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="30"><mxGeometry y="27" width="346" height="58.599999999999994" as="geometry"/></mxCell>
-        <mxCell id="32" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="30"><mxGeometry y="85.6" width="346" height="4" as="geometry"/></mxCell>
++ ChiTiets : IReadOnlyCollection&lt;CHI_TIET_CAP_NHAT_TON_KHO&gt;" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="30"><mxGeometry y="27" width="396" height="73.8" as="geometry"/></mxCell>
+        <mxCell id="32" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="30"><mxGeometry y="100.8" width="396" height="4" as="geometry"/></mxCell>
         <mxCell id="33" value="+ Create(...) : PHIEU_CAP_NHAT_TON_KHO
 + Confirm(id : string, at : DateTime) : void
 + Reject(id : string, at : DateTime) : void
-+ ValidateBeforeSubmit() : void" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="30"><mxGeometry y="89.6" width="346" height="69.8" as="geometry"/></mxCell>
-        <mxCell id="34" value="TAI_KHOAN" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="1053" y="1090" width="302" height="189.8" as="geometry"/></mxCell>
++ ValidateBeforeSubmit() : void" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="30"><mxGeometry y="104.8" width="396" height="69.8" as="geometry"/></mxCell>
+        <mxCell id="34" value="TAI_KHOAN" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="1053" y="1106" width="302" height="189.8" as="geometry"/></mxCell>
         <mxCell id="35" value="+ MaxFailedAttempts : int = 5
 + TemporaryLockDuration : TimeSpan
 + SoLanDangNhapSai : int
@@ -93,7 +95,7 @@ CmmsDocumentBase" style="swimlane;fontStyle=3;align=center;verticalAlign=top;chi
 + IsTemporarilyLocked(now : DateTime) : bool
 + Lock() : void
 + Unlock() : void" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="34"><mxGeometry y="104.8" width="302" height="85" as="geometry"/></mxCell>
-        <mxCell id="38" value="NHAN_VIEN" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="726" y="1090" width="283" height="144.2" as="geometry"/></mxCell>
+        <mxCell id="38" value="NHAN_VIEN" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="726" y="1106" width="283" height="144.2" as="geometry"/></mxCell>
         <mxCell id="39" value="+ NhanVienId : string
 + CaLamViec : string?
 + TrangThaiSanSang : string?" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="38"><mxGeometry y="27" width="283" height="58.599999999999994" as="geometry"/></mxCell>
@@ -101,7 +103,7 @@ CmmsDocumentBase" style="swimlane;fontStyle=3;align=center;verticalAlign=top;chi
         <mxCell id="41" value="+ Create(...) : NHAN_VIEN
 + SetReadiness(readiness : string) : void
 + MarkResigned() : void" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="38"><mxGeometry y="89.6" width="283" height="54.599999999999994" as="geometry"/></mxCell>
-        <mxCell id="42" value="PHAN_CONG_KTV" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="386" y="1090" width="296" height="174.6" as="geometry"/></mxCell>
+        <mxCell id="42" value="PHAN_CONG_KTV" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="386" y="1106" width="296" height="174.6" as="geometry"/></mxCell>
         <mxCell id="43" value="+ KhungGioBatDau : DateTime
 + KhungGioKetThuc : DateTime
 + SoGioCongThucTe : decimal
@@ -111,7 +113,7 @@ CmmsDocumentBase" style="swimlane;fontStyle=3;align=center;verticalAlign=top;chi
 + AddWorkedHours(hours : decimal) : void
 + Complete(explicitHours : decimal?) : void
 + CancelTransfer() : void" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="42"><mxGeometry y="104.8" width="296" height="69.8" as="geometry"/></mxCell>
-        <mxCell id="46" value="BAO_CAO_SU_CO" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="96" y="1090" width="246" height="144.2" as="geometry"/></mxCell>
+        <mxCell id="46" value="BAO_CAO_SU_CO" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="96" y="1106" width="246" height="144.2" as="geometry"/></mxCell>
         <mxCell id="47" value="+ LenhBaoTriId : string
 + MaLoiChinhThucId : string
 + /DowntimeHours : double" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="46"><mxGeometry y="27" width="246" height="58.599999999999994" as="geometry"/></mxCell>
@@ -119,7 +121,7 @@ CmmsDocumentBase" style="swimlane;fontStyle=3;align=center;verticalAlign=top;chi
         <mxCell id="49" value="+ Create(...) : BAO_CAO_SU_CO
 + UpdateReport(...) : void
 + EnsureStoppageWindow(s, e) : void" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="46"><mxGeometry y="89.6" width="246" height="54.599999999999994" as="geometry"/></mxCell>
-        <mxCell id="50" value="THIET_BI" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="96" y="839" width="283" height="159.39999999999998" as="geometry"/></mxCell>
+        <mxCell id="50" value="THIET_BI" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="96" y="855" width="283" height="159.39999999999998" as="geometry"/></mxCell>
         <mxCell id="51" value="+ ThietBiId : string
 + ThietBiChaId : string?
 + TrangThaiVanHanh : string
@@ -128,13 +130,13 @@ CmmsDocumentBase" style="swimlane;fontStyle=3;align=center;verticalAlign=top;chi
         <mxCell id="53" value="+ Create(...) : THIET_BI
 + UpdateInfo(...) : void
 + UpdateStatus(newStatus : string) : void" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="50"><mxGeometry y="104.8" width="283" height="54.599999999999994" as="geometry"/></mxCell>
-        <mxCell id="54" value="CHI_TIET_PHIEU_XUAT" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="444" y="839" width="202" height="101.6" as="geometry"/></mxCell>
+        <mxCell id="54" value="CHI_TIET_PHIEU_XUAT" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="469" y="855" width="202" height="101.6" as="geometry"/></mxCell>
         <mxCell id="55" value="+ ChiTietId : long
 + SoLuongDuTru : decimal
 + SoLuongThucDung : decimal?" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="54"><mxGeometry y="27" width="202" height="58.599999999999994" as="geometry"/></mxCell>
         <mxCell id="56" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="54"><mxGeometry y="85.6" width="202" height="4" as="geometry"/></mxCell>
         <mxCell id="57" value="" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="54"><mxGeometry y="89.6" width="202" height="14" as="geometry"/></mxCell>
-        <mxCell id="58" value="PHU_TUNG" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="692" y="839" width="289" height="174.6" as="geometry"/></mxCell>
+        <mxCell id="58" value="PHU_TUNG" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="717" y="855" width="289" height="174.6" as="geometry"/></mxCell>
         <mxCell id="59" value="+ SoLuongTonHienCo : decimal
 + SoLuongDangDuTru : decimal
 + /TonKhoKhaDung : decimal
@@ -144,7 +146,7 @@ CmmsDocumentBase" style="swimlane;fontStyle=3;align=center;verticalAlign=top;chi
 + ReleaseReservation(qty, clamp) : void
 + Consume(actual, release, ...) : void
 + AdjustStock(delta, ...) : void" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="58"><mxGeometry y="104.8" width="289" height="69.8" as="geometry"/></mxCell>
-        <mxCell id="62" value="CHI_TIET_CAP_NHAT_TON_KHO" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="1027" y="839" width="236" height="86.4" as="geometry"/></mxCell>
+        <mxCell id="62" value="CHI_TIET_CAP_NHAT_TON_KHO" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="1052" y="855" width="236" height="86.4" as="geometry"/></mxCell>
         <mxCell id="63" value="+ ChiTietCapNhatId : long
 + SoLuongThayDoi : decimal" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="62"><mxGeometry y="27" width="236" height="43.4" as="geometry"/></mxCell>
         <mxCell id="64" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="62"><mxGeometry y="70.4" width="236" height="4" as="geometry"/></mxCell>

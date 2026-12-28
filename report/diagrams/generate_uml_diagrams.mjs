@@ -1403,7 +1403,7 @@ function buildFig34() {
     px: {
       kind: "class",
       name: "PHIEU_DU_TRU_XUAT_DUNG",
-      attrs: ["+ LenhBaoTriId : string", "+ TrangThaiPhieu : string", "+ ChiTiets : ICollection<CHI_TIET_PHIEU_XUAT>"],
+      attrs: ["- _chiTiets : List<CHI_TIET_PHIEU_XUAT>", "+ LenhBaoTriId : string", "+ TrangThaiPhieu : string", "+ ChiTiets : IReadOnlyCollection<CHI_TIET_PHIEU_XUAT>"],
       methods: [
         { text: "+ Create(...) : PHIEU_DU_TRU_XUAT_DUNG", isStatic: true },
         "+ SubmitActualUsage(id, at, over) : void",
@@ -1416,7 +1416,7 @@ function buildFig34() {
     cnk: {
       kind: "class",
       name: "PHIEU_CAP_NHAT_TON_KHO",
-      attrs: ["+ LoaiCapNhat : string", "+ TrangThaiPhieu : string", "+ ChiTiets : ICollection<CHI_TIET_CAP_NHAT_TON_KHO>"],
+      attrs: ["- _chiTiets : List<CHI_TIET_CAP_NHAT_TON_KHO>", "+ LoaiCapNhat : string", "+ TrangThaiPhieu : string", "+ ChiTiets : IReadOnlyCollection<CHI_TIET_CAP_NHAT_TON_KHO>"],
       methods: [
         { text: "+ Create(...) : PHIEU_CAP_NHAT_TON_KHO", isStatic: true },
         "+ Confirm(id : string, at : DateTime) : void",
@@ -2099,7 +2099,11 @@ function buildFig38() {
     },
     p3: {
       kind: "interface", name: "IWorkOrderPort",
-      methods: ["+ WorkOrderExistsAsync(id : string, ct) : Task<bool>", "+ GetWorkOrderStatusAsync(id : string, ct) : Task<string?>"],
+      methods: [
+        "+ WorkOrderExistsAsync(id : string, ct) : Task<bool>",
+        "+ GetWorkOrderStatusAsync(id : string, ct) : Task<string?>",
+        "+ IsTechnicianAssignedToWorkOrderAsync(id, ktvId, ct) : Task<bool>",
+      ],
     },
     p4: {
       kind: "interface", name: "IKnowledgeBaseQueryPort",
@@ -2127,7 +2131,11 @@ function buildFig38() {
     a3: {
       kind: "class", name: "LenhBaoTriService",
       attrs: ["- _repo : ILenhBaoTriRepository", "- _khoPort : IKhoInventoryPort", "- _equipmentPort : IEquipmentPort", "- _eventBus : IDomainEventBus", "- _stateRegistry : IWorkOrderStateRegistry"],
-      methods: ["+ WorkOrderExistsAsync(id : string, ct) : Task<bool>", "+ GetWorkOrderStatusAsync(id : string, ct) : Task<string?>"],
+      methods: [
+        "+ WorkOrderExistsAsync(id : string, ct) : Task<bool>",
+        "+ GetWorkOrderStatusAsync(id : string, ct) : Task<string?>",
+        "+ IsTechnicianAssignedToWorkOrderAsync(id, ktvId, ct) : Task<bool>",
+      ],
     },
     a4: {
       kind: "class", name: "KnowledgeBaseService",

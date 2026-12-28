@@ -23,9 +23,13 @@ public class PHU_TUNG
     [NotMapped]
     public bool IsDuoiMucToiThieu => SoLuongTonHienCo <= MucTonToiThieu;
 
-    public ICollection<DINH_MUC_LINH_KIEN> DinhMucLinhKiens { get; private set; } = [];
-    public ICollection<CHI_TIET_CAP_NHAT_TON_KHO> ChiTietCapNhatTonKhos { get; private set; } = [];
-    public ICollection<CHI_TIET_PHIEU_XUAT> ChiTietPhieuXuats { get; private set; } = [];
+    private readonly List<DINH_MUC_LINH_KIEN> _dinhMucLinhKiens = [];
+    private readonly List<CHI_TIET_CAP_NHAT_TON_KHO> _chiTietCapNhatTonKhos = [];
+    private readonly List<CHI_TIET_PHIEU_XUAT> _chiTietPhieuXuats = [];
+
+    public IReadOnlyCollection<DINH_MUC_LINH_KIEN> DinhMucLinhKiens => _dinhMucLinhKiens.AsReadOnly();
+    public IReadOnlyCollection<CHI_TIET_CAP_NHAT_TON_KHO> ChiTietCapNhatTonKhos => _chiTietCapNhatTonKhos.AsReadOnly();
+    public IReadOnlyCollection<CHI_TIET_PHIEU_XUAT> ChiTietPhieuXuats => _chiTietPhieuXuats.AsReadOnly();
 
     public static PHU_TUNG Create(
         string phuTungId,

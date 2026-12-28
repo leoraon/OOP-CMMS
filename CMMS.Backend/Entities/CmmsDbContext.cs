@@ -573,6 +573,25 @@ public class CmmsDbContext(DbContextOptions<CmmsDbContext> options) : DbContext(
             e.Navigation(x => x.KetQuaChecklists).UsePropertyAccessMode(PropertyAccessMode.Field);
             e.Navigation(x => x.PhieuDuTruXuatDungs).UsePropertyAccessMode(PropertyAccessMode.Field);
         });
+
+        // Backing-field binding cho các Rich Domain Collections của TV1
+        modelBuilder.Entity<THIET_BI>(e =>
+        {
+            e.Navigation(x => x.CumCon).HasField("_cumCon").UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.Navigation(x => x.ThongSos).HasField("_thongSos").UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.Navigation(x => x.DinhMucLinhKiens).HasField("_dinhMucLinhKiens").UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.Navigation(x => x.KeHoachBaoTris).HasField("_keHoachBaoTris").UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.Navigation(x => x.YeuCauBaoTris).HasField("_yeuCauBaoTris").UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.Navigation(x => x.LenhBaoTris).HasField("_lenhBaoTris").UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+        modelBuilder.Entity<PHU_TUNG>(e =>
+        {
+            e.Navigation(x => x.DinhMucLinhKiens).HasField("_dinhMucLinhKiens").UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.Navigation(x => x.ChiTietCapNhatTonKhos).HasField("_chiTietCapNhatTonKhos").UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.Navigation(x => x.ChiTietPhieuXuats).HasField("_chiTietPhieuXuats").UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+        modelBuilder.Entity<PHIEU_CAP_NHAT_TON_KHO>().Navigation(x => x.ChiTiets).HasField("_chiTiets").UsePropertyAccessMode(PropertyAccessMode.Field);
+        modelBuilder.Entity<PHIEU_DU_TRU_XUAT_DUNG>().Navigation(x => x.ChiTiets).HasField("_chiTiets").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

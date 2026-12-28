@@ -60,6 +60,12 @@ public sealed class EfLenhBaoTriRepository(CmmsDbContext db) : ILenhBaoTriReposi
             .Select(l => l.TrangThaiLenh)
             .FirstOrDefaultAsync();
 
+    public Task<bool> IsTechnicianAssignedAsync(string lenhBaoTriId, string nhanVienId)
+        => db.PHAN_CONG_KTV.AsNoTracking().AnyAsync(p =>
+            p.LenhBaoTriId == lenhBaoTriId
+            && p.KyThuatVienId == nhanVienId
+            && p.TrangThaiPhanCong != CmmsConstants.TrangThaiPhanCong.HuyDieuChuyen);
+
     public Task<LENH_BAO_TRI?> GetDetailReadOnlyAsync(string lenhBaoTriId)
         => db.LENH_BAO_TRI.AsNoTracking()
             .Include(x => x.ThietBi)

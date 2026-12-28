@@ -12,13 +12,13 @@
 \renewcommand{\thetable}{A.\arabic{table}}
 \setcounter{table}{0}
 
-Bảng~\ref{tab:test-trace} lưu trữ ma trận truy vết chi tiết gồm \textbf{25 nhóm mã kiểm thử (\texttt{TC-ID})} bao phủ toàn bộ 139 ca thực thi tự động trong \texttt{CMMS.Backend.Tests}: TV1 (\texttt{TC-U01}--\texttt{TC-U06}: 6 nhóm), TV2 (\texttt{TC-U07}--\texttt{TC-U14}: 8 nhóm), tích hợp liên phân hệ (\texttt{TC-I01}--\texttt{TC-I05}: 5 nhóm), đầu cuối HTTP (\texttt{TC-E01}--\texttt{TC-E03}: 3 nhóm) và hồi quy logic/bảo mật (\texttt{TC-R01}--\texttt{TC-R03}: 3 nhóm).
+Bảng~\ref{tab:test-trace} lưu trữ ma trận truy vết chi tiết gồm \textbf{25 nhóm mã kiểm thử (\texttt{TC-ID})} bao phủ toàn bộ 140 ca thực thi tự động trong \texttt{CMMS.Backend.Tests}: TV1 (\texttt{TC-U01}--\texttt{TC-U06}: 6 nhóm), TV2 (\texttt{TC-U07}--\texttt{TC-U14}: 8 nhóm), tích hợp liên phân hệ (\texttt{TC-I01}--\texttt{TC-I05}: 5 nhóm), đầu cuối HTTP (\texttt{TC-E01}--\texttt{TC-E03}: 3 nhóm) và hồi quy logic/bảo mật (\texttt{TC-R01}--\texttt{TC-R03}: 3 nhóm).
 
 \begin{singlespace}
 {\footnotesize
 \setlength{\tabcolsep}{3.2pt}
 \begin{longtable}{|C{1.25cm}|C{1.1cm}|C{1.55cm}|L{2.05cm}|L{7.25cm}|C{0.9cm}|}
-\caption[Ma trận truy vết chi tiết 25 nhóm ca kiểm thử TV1 + TV2]{Ma trận truy vết đầy đủ 25 nhóm mã kiểm thử (\texttt{TC-ID}) hợp nhất TV1, TV2, Integration, E2E và Hồi quy (139/139 PASS)} \label{tab:test-trace} \\
+\caption[Ma trận truy vết chi tiết 25 nhóm ca kiểm thử TV1 + TV2]{Ma trận truy vết đầy đủ 25 nhóm mã kiểm thử (\texttt{TC-ID}) hợp nhất TV1, TV2, Integration, E2E và Hồi quy (140/140 PASS)} \label{tab:test-trace} \\
 \hline
 \rowcolor{cklhead}
 \textbf{TC-ID} & \textbf{TV} & \textbf{Tầng} & \textbf{Kỹ thuật} & \textbf{Kịch bản kiểm thử \& Khẳng định thực tế} & \textbf{KQ} \\
@@ -78,14 +78,14 @@ TC-U12 & TV2 & Unit & Auth / PM BVA & \texttt{AuthService}: sai mật khẩu 5 l
 TC-U13 & TV2 & Unit & Mock / LSP & \texttt{DashboardService} giả lập \texttt{IEquipmentPort} không cần DB; \texttt{DocumentSubmissionValidator.ValidateBatch} kiểm định đa hình xuyên phân hệ TV1 + TV2 + lớp mở rộng ngoài (\textit{Cross-Module LSP}). & PASS \\
 \hline
 \rowcolor{cklzebra}
-TC-U14 & TV2 & Unit & Reflection & \textbf{Gate 4.3}: khẳng định \textbf{0/18} tệp Service và \textbf{0/18} tệp Controller import EF Core hoặc tham chiếu trực tiếp \texttt{CmmsDbContext}, \textbf{0/17} lớp Service nhận \texttt{CmmsDbContext} ở constructor công khai; xác nhận \texttt{CAU\_HINH\_MUC\_UU\_TIEN} dùng constructor \texttt{private} và \texttt{private set}. & PASS \\
+TC-U14 & TV2 & Unit & Reflection & \textbf{Gate 4.3}: khẳng định \textbf{0/18} tệp Service và \textbf{0/18} tệp Controller khai báo \texttt{using Microsoft.EntityFrameworkCore;}, \textbf{0/18} tệp Controller tham chiếu \texttt{CmmsDbContext}, và \textbf{0/17} lớp Service nhận \texttt{CmmsDbContext} ở constructor công khai hoặc giữ field \texttt{CmmsDbContext} (14 tệp còn \texttt{internal} ctor cho test cũ); xác nhận \texttt{CAU\_HINH\_MUC\_UU\_TIEN} dùng constructor \texttt{private} và \texttt{private set}. & PASS \\
 \hline
 
 % --- Integration ---
 \rowcolor{cklgroup}
-\multicolumn{6}{|l|}{\textbf{C. Nhóm Kiểm thử Tích hợp Liên phân hệ, ACID \& Đối chứng Dữ liệu mẫu (15 khai báo / 15 ca)}} \\*
+\multicolumn{6}{|l|}{\textbf{C. Nhóm Kiểm thử Tích hợp Liên phân hệ, ACID \& Đối chứng Dữ liệu mẫu (16 khai báo / 16 ca)}} \\*
 \hline
-TC-I01 & TV1\&2 & Integration & Rollback ACID & Tiêm lỗi trước Commit khi Đóng lệnh và Hủy lệnh $\rightarrow$ SQLite hoàn nguyên sạch đồng thời \texttt{LENH\_BAO\_TRI}, \texttt{THIET\_BI}, \texttt{YEU\_CAU\_BAO\_TRI}, \texttt{PHU\_TUNG} và phiếu xuất. & PASS \\
+TC-I01 & TV1\&2 & Integration & Rollback ACID & Tiêm lỗi trước Commit khi Đóng lệnh (gồm \texttt{TC-I01b}: \texttt{DongLenhAsync\_AuditFailureBeforeCommit\_RollsBackAllFourTables} gọi trực tiếp \texttt{LenhBaoTriService}) và Hủy lệnh $\rightarrow$ SQLite hoàn nguyên sạch đồng thời \texttt{LENH\_BAO\_TRI}, \texttt{THIET\_BI}, \texttt{YEU\_CAU\_BAO\_TRI}, \texttt{PHU\_TUNG} và phiếu xuất. & PASS \\
 \hline
 \rowcolor{cklzebra}
 TC-I02 & TV1\&2 & Integration & Observer 2 chiều & \texttt{ThietBiService} chuyển \texttt{NgungSuDung} phát \texttt{EquipmentDecommissionedEvent} $\rightarrow$ tự động tắt toàn bộ \texttt{KE\_HOACH\_BAO\_TRI} đang áp dụng/tạm dừng của máy. & PASS \\

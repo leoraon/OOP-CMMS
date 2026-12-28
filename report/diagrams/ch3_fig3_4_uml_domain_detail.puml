@@ -75,9 +75,10 @@ class "YEU_CAU_BAO_TRI" as yc {
 }
 
 class "PHIEU_DU_TRU_XUAT_DUNG" as px {
+  - _chiTiets : List<CHI_TIET_PHIEU_XUAT>
   + LenhBaoTriId : string
   + TrangThaiPhieu : string
-  + ChiTiets : ICollection<CHI_TIET_PHIEU_XUAT>
+  + ChiTiets : IReadOnlyCollection<CHI_TIET_PHIEU_XUAT>
   --
   {static} + Create(...) : PHIEU_DU_TRU_XUAT_DUNG
   + SubmitActualUsage(id, at, over) : void
@@ -88,9 +89,10 @@ class "PHIEU_DU_TRU_XUAT_DUNG" as px {
 }
 
 class "PHIEU_CAP_NHAT_TON_KHO" as cnk {
+  - _chiTiets : List<CHI_TIET_CAP_NHAT_TON_KHO>
   + LoaiCapNhat : string
   + TrangThaiPhieu : string
-  + ChiTiets : ICollection<CHI_TIET_CAP_NHAT_TON_KHO>
+  + ChiTiets : IReadOnlyCollection<CHI_TIET_CAP_NHAT_TON_KHO>
   --
   {static} + Create(...) : PHIEU_CAP_NHAT_TON_KHO
   + Confirm(id : string, at : DateTime) : void

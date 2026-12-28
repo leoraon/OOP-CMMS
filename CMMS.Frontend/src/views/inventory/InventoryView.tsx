@@ -166,6 +166,7 @@ export const InventoryView: React.FC = () => {
   );
   const [overdraftApprove, setOverdraftApprove] = useState<boolean>(true);
   const [overdraftNote, setOverdraftNote] = useState<string>('');
+  const [overdraftValidationError, setOverdraftValidationError] = useState<string>('');
   const [overdraftSubmitting, setOverdraftSubmitting] = useState<boolean>(false);
 
   // ============================================================================
@@ -593,17 +594,20 @@ export const InventoryView: React.FC = () => {
     setOverdraftTarget(phieu);
     setOverdraftApprove(approve);
     setOverdraftNote('');
+    setOverdraftValidationError('');
     setOverdraftModalOpen(true);
   };
 
   const handleSubmitOverdraftDecision = async () => {
     if (!overdraftTarget) return;
     if (!overdraftApprove && !overdraftNote.trim()) {
-      message.error(
-        'Vui lòng nhập lý do từ chối duyệt vượt dự trù để Kỹ thuật viên kiểm tra và khai báo lại.'
-      );
+      const msg =
+        'Vui lòng nhập lý do từ chối duyệt vượt dự trù để Kỹ thuật viên kiểm tra và khai báo lại.';
+      setOverdraftValidationError(msg);
+      message.error(msg);
       return;
     }
+    setOverdraftValidationError('');
 
     setOverdraftSubmitting(true);
     try {
@@ -1779,7 +1783,7 @@ export const InventoryView: React.FC = () => {
               <Form.Item
                 name="loaiCapNhat"
                 label="Loại phiếu cập nhật"
-                rules={[{ required: true }]}
+                rules={[{ required: true, message: 'Vui lòng chọn loại phiếu cập nhật.' }]}
               >
                 <Select
                   onChange={(val: 'BoSungTuKhoNgoai' | 'DieuChinhKiemKe') =>
@@ -1807,12 +1811,17 @@ export const InventoryView: React.FC = () => {
                   rules={[
                     {
                       required: true,
+                      whitespace: true,
                       message:
                         'Bắt buộc nhập mã phiếu xuất từ kho ngoài công ty (VD: NK-202611-001).',
                     },
+                    {
+                      max: 50,
+                      message: 'Mã chứng từ kho ngoài tối đa 50 ký tự.',
+                    },
                   ]}
                 >
-                  <Input placeholder="VD: NK-202611-001" />
+                  <Input placeholder="VD: NK-202611-001" maxLength={50} />
                 </Form.Item>
               </Col>
             )}
@@ -1830,15 +1839,27 @@ export const InventoryView: React.FC = () => {
                     ? [
                         {
                           required: true,
+                          whitespace: true,
                           message:
                             'Điều chỉnh kiểm kê bắt buộc nhập ghi chú giải trình.',
                         },
+                        {
+                          max: 255,
+                          message: 'Ghi chú giải trình tối đa 255 ký tự.',
+                        },
                       ]
-                    : undefined
+                    : [
+                        {
+                          max: 255,
+                          message: 'Ghi chú phiếu bổ sung tối đa 255 ký tự.',
+                        },
+                      ]
                 }
               >
                 <Input.TextArea
                   rows={2}
+                  maxLength={255}
+                  showCount
                   placeholder={
                     createUpdateType === 'DieuChinhKiemKe'
                       ? 'Nhập biên bản kiểm kê đối chiếu thực tế tại kho bảo trì...'
@@ -1856,60 +1877,86 @@ export const InventoryView: React.FC = () => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {updateRows.map((row, idx) => {
               const pt = partMap.get(row.phuTungId);
+              const isDuplicatePart =
+                Boolean(row.phuTungId) &&
+                updateRows.filter((r) => r.phuTungId === row.phuTungId).length > 1;
+              const partError = !row.phuTungId
+                ? 'Vui lòng chọn mã phụ tùng.'
+                : isDuplicatePart
+                  ? 'Mã phụ tùng bị trùng trong phiếu.'
+                  : '';
+              const qtyError =
+                createUpdateType === 'BoSungTuKhoNgoai' && row.soLuongThayDoi <= 0
+                  ? 'Số lượng bổ sung phải > 0.'
+                  : createUpdateType === 'DieuChinhKiemKe' && row.soLuongThayDoi === 0
+                    ? 'Số lượng kiểm kê phải khác 0.'
+                    : pt && pt.soLuongTonHienCo + row.soLuongThayDoi < 0
+                      ? `Tồn kho sau điều chỉnh bị âm (${(pt.soLuongTonHienCo + row.soLuongThayDoi).toLocaleString('vi-VN')}).`
+                      : '';
               return (
-                <Row gutter={10} key={idx} align="middle">
-                  <Col xs={24} sm={11}>
-                    <Select
-                      showSearch
-                      optionFilterProp="label"
-                      style={{ width: '100%' }}
-                      value={row.phuTungId}
-                      onChange={(val) =>
-                        handleUpdateRowField(idx, 'phuTungId', val)
-                      }
-                      options={spareParts.map((p) => ({
-                        value: p.phuTungId,
-                        label: `${p.phuTungId} - ${p.tenPhuTung} (Tồn: ${p.soLuongTonHienCo} ${p.donViTinh})`,
-                      }))}
-                    />
-                  </Col>
-                  <Col xs={12} sm={5}>
-                    <InputNumber
-                      style={{ width: '100%' }}
-                      min={
-                        createUpdateType === 'BoSungTuKhoNgoai' ? 0.01 : -99999
-                      }
-                      step={1}
-                      value={row.soLuongThayDoi}
-                      addonAfter={pt?.donViTinh || 'ĐVT'}
-                      onChange={(val) =>
-                        handleUpdateRowField(
-                          idx,
-                          'soLuongThayDoi',
-                          Number(val ?? 0)
-                        )
-                      }
-                    />
-                  </Col>
-                  <Col xs={10} sm={6}>
-                    <Input
-                      placeholder="Ghi chú dòng..."
-                      value={row.ghiChu || ''}
-                      onChange={(e) =>
-                        handleUpdateRowField(idx, 'ghiChu', e.target.value)
-                      }
-                    />
-                  </Col>
-                  <Col xs={2} sm={2} style={{ textAlign: 'center' }}>
-                    <Button
-                      danger
-                      type="text"
-                      icon={<DeleteOutlined />}
-                      disabled={updateRows.length <= 1}
-                      onClick={() => handleRemoveUpdateRow(idx)}
-                    />
-                  </Col>
-                </Row>
+                <div key={idx}>
+                  <Row gutter={10} align="middle">
+                    <Col xs={24} sm={11}>
+                      <Select
+                        showSearch
+                        optionFilterProp="label"
+                        status={partError ? 'error' : undefined}
+                        style={{ width: '100%' }}
+                        value={row.phuTungId}
+                        onChange={(val) =>
+                          handleUpdateRowField(idx, 'phuTungId', val)
+                        }
+                        options={spareParts.map((p) => ({
+                          value: p.phuTungId,
+                          label: `${p.phuTungId} - ${p.tenPhuTung} (Tồn: ${p.soLuongTonHienCo.toLocaleString('vi-VN')} ${p.donViTinh})`,
+                        }))}
+                      />
+                    </Col>
+                    <Col xs={12} sm={5}>
+                      <InputNumber
+                        style={{ width: '100%' }}
+                        status={qtyError ? 'error' : undefined}
+                        min={
+                          createUpdateType === 'BoSungTuKhoNgoai' ? 0.01 : -99999
+                        }
+                        step={1}
+                        value={row.soLuongThayDoi}
+                        addonAfter={pt?.donViTinh || 'ĐVT'}
+                        onChange={(val) =>
+                          handleUpdateRowField(
+                            idx,
+                            'soLuongThayDoi',
+                            Number(val ?? 0)
+                          )
+                        }
+                      />
+                    </Col>
+                    <Col xs={10} sm={6}>
+                      <Input
+                        placeholder="Ghi chú dòng..."
+                        maxLength={255}
+                        value={row.ghiChu || ''}
+                        onChange={(e) =>
+                          handleUpdateRowField(idx, 'ghiChu', e.target.value)
+                        }
+                      />
+                    </Col>
+                    <Col xs={2} sm={2} style={{ textAlign: 'center' }}>
+                      <Button
+                        danger
+                        type="text"
+                        icon={<DeleteOutlined />}
+                        disabled={updateRows.length <= 1}
+                        onClick={() => handleRemoveUpdateRow(idx)}
+                      />
+                    </Col>
+                  </Row>
+                  {(partError || qtyError) && (
+                    <div style={{ fontSize: 12, color: '#ff4d4f', marginTop: 2 }}>
+                      {[partError, qtyError].filter(Boolean).join(' ')}
+                    </div>
+                  )}
+                </div>
               );
             })}
 
@@ -2572,6 +2619,9 @@ export const InventoryView: React.FC = () => {
               </Text>
               <Input.TextArea
                 rows={3}
+                maxLength={255}
+                showCount
+                status={overdraftValidationError ? 'error' : undefined}
                 style={{ marginTop: 6 }}
                 placeholder={
                   overdraftApprove
@@ -2579,8 +2629,18 @@ export const InventoryView: React.FC = () => {
                     : 'Nhập lý do yêu cầu KTV kiểm tra lại số lượng thực tế...'
                 }
                 value={overdraftNote}
-                onChange={(e) => setOverdraftNote(e.target.value)}
+                onChange={(e) => {
+                  setOverdraftNote(e.target.value);
+                  if (overdraftValidationError && e.target.value.trim()) {
+                    setOverdraftValidationError('');
+                  }
+                }}
               />
+              {overdraftValidationError && (
+                <div style={{ fontSize: 12, color: '#ff4d4f', marginTop: 4 }}>
+                  {overdraftValidationError}
+                </div>
+              )}
             </div>
           </div>
         )}

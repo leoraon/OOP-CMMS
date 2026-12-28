@@ -10,7 +10,7 @@ Nhóm đã xây dựng \textit{Hệ thống thông tin quản lý bảo trì thi
 \begin{itemize}[leftmargin=0.9cm]
     \item \textbf{Nghiệp vụ:} Hiện thực 6 phân hệ, 14 ca sử dụng, 6 biểu mẫu \texttt{BM-01}--\texttt{BM-06} và 7 báo cáo \texttt{BC1}--\texttt{BC7}; khép kín quy trình từ báo hỏng, phê duyệt, giao việc, xuất phụ tùng đến nghiệm thu và đóng lệnh. Hệ thống có vùng tra cứu thiết bị công khai và vùng tác nghiệp phân quyền theo 5 vai trò.
     \item \textbf{Thiết kế:} Tổ chức kiến trúc phân tầng, trong đó tầng Service không phụ thuộc trực tiếp EF Core; 22/27 thực thể được đóng gói theo hướng Rich Domain Model; áp dụng 4 mẫu thiết kế GoF tại 6 điểm \cite{gamma1994design,martin2017clean,fowler2002patterns,evans2003domain}. Cơ sở dữ liệu gồm 27 bảng, thiết kế theo chuẩn 3NF (chứng minh trên 3 bảng liên kết).
-    \item \textbf{Kiểm thử và bảo mật:} 139/139 ca kiểm thử tự động đạt trong phạm vi kịch bản đã thiết kế; sử dụng JWT, phân quyền RBAC, kiểm soát tương tranh và giao dịch ACID; đã khắc phục 4 lỗ hổng bảo mật \texttt{S1}--\texttt{S4} (Mục~\ref{subsec:baomat}).
+    \item \textbf{Kiểm thử và bảo mật:} 140/140 ca kiểm thử tự động đạt trong phạm vi kịch bản đã thiết kế; sử dụng JWT, phân quyền RBAC, kiểm soát tương tranh và giao dịch ACID; đã khắc phục 4 lỗ hổng bảo mật \texttt{S1}--\texttt{S4} (Mục~\ref{subsec:baomat}).
 \end{itemize}
 
 \section{Hạn chế}\label{sec:hanche}

@@ -18,9 +18,11 @@ public class PHIEU_CAP_NHAT_TON_KHO : CmmsDocumentBase
     public string TrangThaiPhieu { get; private set; } = CmmsConstants.TrangThaiCapNhatKho.ChoXacNhan;
     public string? GhiChu { get; private set; }
 
+    private readonly List<CHI_TIET_CAP_NHAT_TON_KHO> _chiTiets = [];
+
     public NHAN_VIEN NguoiLap { get; private set; } = null!;
     public NHAN_VIEN? NguoiXacNhan { get; private set; }
-    public ICollection<CHI_TIET_CAP_NHAT_TON_KHO> ChiTiets { get; private set; } = [];
+    public IReadOnlyCollection<CHI_TIET_CAP_NHAT_TON_KHO> ChiTiets => _chiTiets.AsReadOnly();
 
     public override string DocumentCode
     {
@@ -57,9 +59,10 @@ public class PHIEU_CAP_NHAT_TON_KHO : CmmsDocumentBase
             ThoiDiemLap = thoiDiemLap,
             NguoiLapId = nguoiLapId?.Trim() ?? string.Empty,
             TrangThaiPhieu = CmmsConstants.TrangThaiCapNhatKho.ChoXacNhan,
-            GhiChu = string.IsNullOrWhiteSpace(ghiChu) ? null : ghiChu.Trim(),
-            ChiTiets = chiTiets?.ToList() ?? []
+            GhiChu = string.IsNullOrWhiteSpace(ghiChu) ? null : ghiChu.Trim()
         };
+        if (chiTiets != null)
+            entity._chiTiets.AddRange(chiTiets);
         entity.ValidateBeforeSubmit();
         return entity;
     }

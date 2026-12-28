@@ -6,6 +6,7 @@ using CMMS.Backend.Repositories.Interfaces;
 using CMMS.Backend.Services.Contracts;
 using CMMS.Backend.Services.Events;
 using CMMS.Shared.DTOs;
+using CMMS.Shared.Enums;
 
 namespace CMMS.Backend.Tests.Unit.Tv2;
 
@@ -191,6 +192,12 @@ internal sealed class FakeLenhBaoTriRepository : ILenhBaoTriRepository
     public Task<PHAN_CONG_KTV?> GetAssignmentWithWorkOrderAsync(long phanCongId) => Task.FromResult<PHAN_CONG_KTV?>(null);
     public Task<bool> ExistsWorkOrderAsync(string lenhBaoTriId) => Task.FromResult(WorkOrders.ContainsKey(lenhBaoTriId));
     public Task<string?> GetWorkOrderStatusAsync(string lenhBaoTriId) => Task.FromResult(WorkOrders.GetValueOrDefault(lenhBaoTriId)?.TrangThaiLenh);
+    public Task<bool> IsTechnicianAssignedAsync(string lenhBaoTriId, string nhanVienId)
+        => Task.FromResult(
+            WorkOrders.TryGetValue(lenhBaoTriId, out var wo)
+            && wo.PhanCongKtvs.Any(p =>
+                string.Equals(p.KyThuatVienId, nhanVienId, StringComparison.OrdinalIgnoreCase)
+                && p.TrangThaiPhanCong != CmmsConstants.TrangThaiPhanCong.HuyDieuChuyen));
 
     public Task<(YEU_CAU_BAO_TRI? Request, string? EquipmentStatus, bool HasExistingActiveWo)> GetRequestForWorkOrderCreationAsync(string yeuCauId)
         => Task.FromResult<(YEU_CAU_BAO_TRI?, string?, bool)>((null, null, false));

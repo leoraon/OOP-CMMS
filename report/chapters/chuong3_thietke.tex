@@ -244,9 +244,9 @@ Toàn hệ thống gồm \textbf{27 thực thể ánh xạ 27 bảng CSDL}, tron
 \hhline{|-|-|-|-|}
 \texttt{YEU\_CAU\_BAO\_TRI} & Entity (Root) TV1 & \texttt{+TrangThaiYeuCau : string}, \texttt{+MayDangDung : bool}, \texttt{+HanPhanHoi : DateTime} & \underline{\texttt{+Create(...) : YEU\_CAU\_BAO\_TRI}}, \texttt{+Approve(approverId: string, at: DateTime, ...) : void}, \texttt{+Reject(approverId: string, at: DateTime, reason: string) : void}, \texttt{+Cancel() : void}, \texttt{+IsOverdue(now: DateTime) : bool} \\
 \hhline{|-|-|-|-|}
-\texttt{PHIEU\_DU\_TRU\_\allowbreak XUAT\_DUNG} & Entity (Root) TV1 & \texttt{+TrangThaiPhieu : string}, \texttt{+NguoiKhaiBaoId : string?}, \texttt{+ChiTiets : ICollection<\allowbreak CHI\_TIET\_PHIEU\_XUAT>} & \texttt{+SubmitActualUsage(ktvId: string, at: DateTime, over: bool) : void}, \texttt{+ApproveOverReserve(id: string, at: DateTime) : void}, \texttt{+RejectOverReserve(id: string, at: DateTime, reason: string) : void}, \texttt{+ConfirmDeductStock(id: string, at: DateTime) : void}, \texttt{+Cancel(reason: string?) : void} \\
+\texttt{PHIEU\_DU\_TRU\_\allowbreak XUAT\_DUNG} & Entity (Root) TV1 & \texttt{+TrangThaiPhieu : string}, \texttt{+NguoiKhaiBaoId : string?}, \texttt{-\_chiTiets : List<...>}, \texttt{+ChiTiets : IReadOnlyCollection<\allowbreak CHI\_TIET\_PHIEU\_XUAT>} & \texttt{+SubmitActualUsage(ktvId: string, at: DateTime, over: bool) : void}, \texttt{+ApproveOverReserve(id: string, at: DateTime) : void}, \texttt{+RejectOverReserve(id: string, at: DateTime, reason: string) : void}, \texttt{+ConfirmDeductStock(id: string, at: DateTime) : void}, \texttt{+Cancel(reason: string?) : void} \\
 \hhline{|-|-|-|-|}
-\texttt{PHIEU\_CAP\_NHAT\_\allowbreak TON\_KHO} & Entity (Root) TV1 & \texttt{+LoaiCapNhat : string}, \texttt{+TrangThaiPhieu : string}, \texttt{+ChiTiets : ICollection<CHI\_TIET\_\allowbreak CAP\_NHAT\_TON\_KHO>} & \texttt{+Confirm(approverId: string, at: DateTime) : void}, \texttt{+Reject(approverId: string, at: DateTime) : void}, \texttt{+ValidateBeforeSubmit() : void} \\
+\texttt{PHIEU\_CAP\_NHAT\_\allowbreak TON\_KHO} & Entity (Root) TV1 & \texttt{+LoaiCapNhat : string}, \texttt{+TrangThaiPhieu : string}, \texttt{-\_chiTiets : List<...>}, \texttt{+ChiTiets : IReadOnlyCollection<CHI\_TIET\_\allowbreak CAP\_NHAT\_TON\_KHO>} & \texttt{+Confirm(approverId: string, at: DateTime) : void}, \texttt{+Reject(approverId: string, at: DateTime) : void}, \texttt{+ValidateBeforeSubmit() : void} \\
 \hhline{|-|-|-|-|}
 \texttt{THIET\_BI} & Entity (Root) TV1 & \texttt{+ThietBiId : string}, \texttt{+ThietBiChaId : string?}, \texttt{+TrangThaiVanHanh : string}, \texttt{+NgayDuaVaoSuDung : DateOnly} & \underline{\texttt{+Create(...) : THIET\_BI}}, \texttt{+UpdateStatus(newStatus: string) : void} \\
 \hhline{|-|-|-|-|}
@@ -425,7 +425,7 @@ private sealed class SafetyHazardSlaPolicy : IIncidentSlaPolicy
     \item \textbf{DIP -- Tầng Service phụ thuộc giao diện Repository thay vì EF Core:}
     \begin{itemize}[nosep, leftmargin=0.6cm]
         \item \textit{Vấn đề ban đầu:} Trước khi tái cấu trúc, Service nhận trực tiếp \texttt{CmmsDbContext} và viết truy vấn LINQ-to-EF (\texttt{.Include}, \texttt{.ToListAsync}, \texttt{.AsNoTracking}) ngay trong nghiệp vụ; hệ quả là muốn kiểm thử luồng duyệt hay đóng lệnh đều buộc phải dựng CSDL SQLite/MySQL thật.
-        \item \textit{Sau khi áp dụng:} Toàn bộ 17 lớp Service chỉ nhận các giao diện trừu tượng (\texttt{ILenhBaoTri\allowbreak Repository}, \texttt{IKhoRepository}, \texttt{IYeuCauRepository}, \texttt{IUnitOfWork}, \texttt{IAuditWriter}) qua hàm khởi tạo công khai. Các lớp EF Core (\texttt{Ef*Repository}, \texttt{EfUnitOfWork}) nằm ở tầng Truy cập dữ liệu và được lắp ghép tại Composition Root (\texttt{Program.cs}). Kết quả được kiểm chứng tự động bởi \textbf{Gate 4.3 Reflection Test}: \textbf{0/18 tệp} trong \texttt{Services/\allowbreak Implementations/} và \textbf{0/18 tệp} trong \texttt{Controllers/} khai báo \texttt{using Microsoft.\allowbreak EntityFrameworkCore;} hoặc tham chiếu trực tiếp \texttt{CmmsDbContext}.
+        \item \textit{Sau khi áp dụng:} Toàn bộ 17 lớp Service chỉ nhận các giao diện trừu tượng (\texttt{ILenhBaoTri\allowbreak Repository}, \texttt{IKhoRepository}, \texttt{IYeuCauRepository}, \texttt{IUnitOfWork}, \texttt{IAuditWriter}) qua hàm khởi tạo công khai. Các lớp EF Core (\texttt{Ef*Repository}, \texttt{EfUnitOfWork}) nằm ở tầng Truy cập dữ liệu và được lắp ghép tại Composition Root (\texttt{Program.cs}). Kết quả được kiểm chứng tự động bởi \textbf{Gate 4.3 Reflection Test}: \textbf{0/18 tệp} trong \texttt{Services/\allowbreak Implementations/} và \textbf{0/18 tệp} trong \texttt{Controllers/} khai báo \texttt{using Microsoft.\allowbreak EntityFrameworkCore;}; \textbf{0/18 tệp Controller} tham chiếu \texttt{CmmsDbContext}; đồng thời \textbf{0/17 lớp Service} nhận \texttt{CmmsDbContext} ở hàm khởi tạo công khai (\textit{public DI constructor}) hoặc giữ trường (\textit{field}) \texttt{CmmsDbContext} (14/18 tệp giữ \texttt{internal} constructor nhận \texttt{CmmsDbContext} phục vụ tương thích các bộ kiểm thử tích hợp cũ).
         \item \textit{Khi thêm nghiệp vụ mới:} Khi thay đổi cơ chế lưu trữ (ví dụ chạy MySQL 8.0 ở môi trường triển khai, SQLite In-Memory ở kiểm thử tích hợp, và \texttt{Fake*Repository} ở kiểm thử đơn vị thuần bộ nhớ), tầng Service giữ nguyên không đổi.
     \end{itemize}
 \end{enumerate}
@@ -970,7 +970,7 @@ return policy.CalculateResponseDeadline(context);
     \item \textbf{Call Stack khi chạy (báo hỏng dừng máy):}\\ {\raggedright\texttt{YeuCauController.TaoYeuCau} $\rightarrow$ \texttt{YeuCauService.TaoYeuCauAsync} $\rightarrow$ \texttt{YeuCauService.CalculateSlaDeadline} $\rightarrow$ \texttt{CriticalMachineStopSlaPolicy.CanHandle(ctx)} $\rightarrow$ \texttt{CriticalMachineStopSlaPolicy.CalculateResponseDeadline(ctx)}.\par}
     \item \textbf{Test tương ứng:}\\ {\raggedright\texttt{Tv1DomainAndSlaUnitTests} (6 ca BVA cho \texttt{CriticalMachineStopSlaPolicy}), \texttt{Tv1CoreUnitTests} (\texttt{SafetyHazardSlaPolicy} Live OCP), \texttt{Tv2CoreUnitTests.\allowbreak SearchStrategies\_\allowbreak CompareNaturalRankedOrMatching\_\allowbreak VsStrictAndMatching} (\texttt{TC-U01}, \texttt{TC-U10}).\par}
     \item \textbf{Vì sao không chọn phương án khác (if/else hoặc kế thừa Service)?} Kế thừa \texttt{YeuCauService} hay \texttt{BaoCaoService} theo từng chính sách/định dạng sẽ gây bùng nổ lớp con. \textit{Strategy} tách đúng trục thay đổi ra đối tượng độc lập.
-    \item \textbf{Nhược điểm, chi phí và kiểm toán thứ tự DI:} Phân tích mã nguồn cho thấy hai trường hợp rõ ràng: (a) giữa một chiến lược chuyên biệt và \texttt{StandardSlaPolicy}, biểu thức \texttt{p is not StandardSlaPolicy} đảm bảo \textbf{thứ tự đăng ký DI không ảnh hưởng} (kiểm chứng bởi \texttt{TC-U01}); (b) \textbf{tuy nhiên}, nếu đồng thời đăng ký $\ge 2$ chiến lược chuyên biệt đều trả về \texttt{CanHandle == true} (chẳng hạn thêm \texttt{SafetyHazard\allowbreak SlaPolicy} bên cạnh \texttt{CriticalMachineStop\allowbreak SlaPolicy}), lệnh \texttt{FirstOrDefault} sẽ chọn chiến lược đăng ký \textit{trước} trong \texttt{Program.cs}. Đây là hạn chế cần nâng cấp bằng thuộc tính \texttt{int Priority} tường minh khi số lượng chính sách tăng lên (ghi nhận ở \texttt{H3} Chương~\ref{chap:ketluan}).
+    \item \textbf{Nhược điểm, chi phí và kiểm toán thứ tự DI:} Phân tích mã nguồn cho thấy hai trường hợp rõ ràng: (a) giữa một chiến lược chuyên biệt và \texttt{StandardSlaPolicy}, biểu thức \texttt{p is not StandardSlaPolicy} đảm bảo \textbf{thứ tự đăng ký DI không ảnh hưởng} (kiểm chứng bởi \texttt{TC-U01}); (b) \textbf{tuy nhiên}, nếu đồng thời đăng ký $\ge 2$ chiến lược chuyên biệt đều trả về \texttt{CanHandle == true} (chẳng hạn thêm \texttt{SafetyHazard\allowbreak SlaPolicy} bên cạnh \texttt{CriticalMachineStop\allowbreak SlaPolicy}), lệnh \texttt{FirstOrDefault} sẽ chọn chiến lược đăng ký \textit{trước} trong \texttt{Program.cs}. Đây là hạn chế cần nâng cấp bằng thuộc tính \texttt{int Priority} tường minh khi số lượng chính sách tăng lên (ghi nhận ở \texttt{H3} Chương~\ref{chap:ketluan}). Ngoài ra, đối với \texttt{ISearchScoringStrategy}, lớp \texttt{WeightedNaturalSearchStrategy} là chiến lược được đăng ký chạy thực tế qua DI tại \texttt{Program.cs}, còn \texttt{ExactPrefixSearchStrategy} là biến thể đối chứng phục vụ kiểm chứng khả năng hoán đổi Strategy/OCP trong Unit Test (\texttt{TC-U10}).
 \end{enumerate}
 
 \subsubsection*{Mẫu 3: Decorator Pattern (Structural)}
@@ -1077,7 +1077,7 @@ Bảng~\ref{tab:enterprise-patterns} cho thấy vai trò bổ trợ chặt chẽ
 
 \section{Thiết kế giao diện}\label{sec:giaodien}
 
-Giao diện người dùng được xây dựng dưới dạng ứng dụng web trang đơn (\textit{SPA}) bằng React, TypeScript và thư viện thành phần Ant Design~\cite{react_ts_docs}. Phần này trình bày bố cục chung, danh sách màn hình theo vai trò, mô hình Master--Detail, các biểu mẫu theo luồng nghiệp vụ và quy ước hiển thị.
+Giao diện người dùng được xây dựng dưới dạng ứng dụng web trang đơn (\textit{SPA}) bằng React, TypeScript và thư viện thành phần Ant Design~\cite{react_ts_docs}. Phần này trình bày bố cục chung, danh sách màn hình theo vai trò, mô hình Master--Detail, các biểu mẫu theo luồng nghiệp vụ, giao diện báo cáo thống kê -- kết xuất tệp và quy ước hiển thị.
 
 \subsection{Nguyên tắc và bố cục chung}
 
@@ -1120,6 +1120,15 @@ Hệ thống tách biệt ba không gian truy cập: cổng tra cứu công khai
 }
 \caption{Bố cục chung và luồng điều hướng giao diện web CMMS}
 \label{fig:ui-master-detail}
+\end{figure}
+
+Minh họa không gian truy cập công khai (\texttt{/public}, không yêu cầu đăng nhập, cho phép lọc 25 thiết bị theo phân xưởng/trạng thái kèm ảnh và tài liệu PDF) được trình bày ở Hình~\ref{fig:ui-public}.
+
+\begin{figure}[H]
+\centering
+{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_public_portal.png}}}
+\caption[Giao diện cổng tra cứu thiết bị công khai]{Giao diện cổng tra cứu thiết bị công khai (\texttt{/public}, không đăng nhập) hiển thị 25 thiết bị kèm ảnh và tài liệu PDF}
+\label{fig:ui-public}
 \end{figure}
 
 Minh họa khung nội bộ thực tế (trang chủ tổng quan với thanh điều hướng bên trái, thanh tiêu đề và các khu vực chỉ số, cảnh báo) được trình bày ở Hình~\ref{fig:ui-dashboard}.
@@ -1186,6 +1195,7 @@ Hồ sơ cá nhân & \texttt{/profile} & Xem thông tin tài khoản và đổi 
     \item \textbf{Hồ sơ thiết bị (Hình~\ref{fig:ui-md-eq}):} Hộp thoại gồm các thẻ \textit{Lý lịch chung \& Tài liệu}, \textit{Thông số kỹ thuật}, \textit{Định mức linh kiện} và \textit{Lịch sử bảo trì \& Thay phụ tùng}, kèm vùng đính kèm ảnh đại diện và tài liệu hướng dẫn PDF.
     \item \textbf{Lệnh bảo trì (Hình~\ref{fig:ui-md-wo}):} Hộp thoại hiển thị phần đầu tóm tắt (loại lệnh, mức ưu tiên, thời gian dự kiến/thực tế, trạng thái) và các thẻ nghiệp vụ tương ứng theo loại lệnh như phân công kỹ thuật viên, báo cáo sự cố, checklist, vật tư và nghiệm thu.
     \item \textbf{Kho phụ tùng \& Phiếu xuất dùng 4 bước (Hình~\ref{fig:ui-md-inv}):} Giao diện danh sách -- chi tiết quản lý vòng đời phiếu xuất dùng vật tư (\texttt{BM-05}) từ \textit{Đang dự trù}, \textit{Chờ duyệt vượt} đến \textit{Đã xác nhận xuất kho}, đối chiếu trực tiếp số lượng dự trù và thực dùng từng dòng vật tư.
+    \item \textbf{Quản trị Vai trò \& Phân quyền RBAC (Hình~\ref{fig:ui-rbac}):} Giao diện hai cột Master--Detail đặt cạnh nhau tại \texttt{/system}, cho phép chọn một trong 5 vai trò hệ thống ở danh sách bên trái để bật/tắt chi tiết ma trận 22 mã quyền ở khung bên phải. Bên cạnh đó, màn hình Danh mục (\texttt{/catalog}) cũng tổ chức chức năng \textit{Mẫu Checklist \texttt{[Min, Max]}} theo mô hình danh sách -- hộp thoại chi tiết cho phép biên tập đồng thời nhiều hạng mục đo lường và ngưỡng \texttt{[Min, Max]} của từng mẫu.
 \end{itemize}
 
 \begin{figure}[H]
@@ -1209,6 +1219,13 @@ Hồ sơ cá nhân & \texttt{/profile} & Xem thông tin tài khoản và đổi 
 \label{fig:ui-md-inv}
 \end{figure}
 
+\begin{figure}[H]
+\centering
+{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_system_rbac.png}}}
+\caption[Giao diện quản trị vai trò và phân quyền RBAC]{Giao diện quản trị hệ thống (\texttt{/system}, thẻ \textit{Vai trò \& Phân quyền}) hiển thị mô hình Master--Detail 5 vai trò và 22 mã quyền}
+\label{fig:ui-rbac}
+\end{figure}
+
 \subsection{Form nghiệp vụ theo luồng xử lý}
 
 Các biểu mẫu trong phân hệ vận hành bảo trì và quản trị tri thức được tổ chức bám sát chuỗi nghiệp vụ từ lập kế hoạch, tiếp nhận đến đóng lệnh:
@@ -1220,6 +1237,7 @@ Các biểu mẫu trong phân hệ vận hành bảo trì và quản trị tri t
     \item \textbf{Nghiệm thu (Hình~\ref{fig:ui-wo-bm06}):} Người dùng thiết bị xác nhận tình trạng vận hành sau bảo trì, ghi nhận xét và ký xác nhận điện tử để đóng lệnh.
     \item \textbf{Lập kế hoạch bảo trì phòng ngừa định kỳ (Hình~\ref{fig:ui-pm-plans}):} Quản lý 13 kế hoạch theo chu kỳ (ngày/tuần/tháng/quý/năm), theo dõi ngày đến hạn tiếp theo, mã lệnh đang mở và kích hoạt đồng bộ sinh lệnh định kỳ.
     \item \textbf{Kho tri thức sự cố \& Phê duyệt mã lỗi (Hình~\ref{fig:ui-kb}):} Tách riêng thẻ \textit{Cơ sở tri thức chính thức}, hàng đợi \textit{Rà soát báo cáo đóng lệnh} và thẻ \textit{Danh mục \& Phê duyệt mã lỗi}, hỗ trợ tìm kiếm tiếng Việt tự nhiên và kết xuất Excel/PDF.
+    \item \textbf{Nhật ký kiểm toán hệ thống (Hình~\ref{fig:ui-audit}):} Giao diện quản trị tại \texttt{/system} (thẻ \textit{Nhật ký hệ thống}) cho phép lọc lịch sử thao tác theo khoảng ngày, nguồn truy cập \texttt{Mạng LAN} / \texttt{Internet}, địa chỉ IP và theo dõi cảnh báo đăng nhập thất bại.
 \end{enumerate}
 
 \begin{figure}[H]
@@ -1269,6 +1287,45 @@ Các biểu mẫu trong phân hệ vận hành bảo trì và quản trị tri t
 {\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_knowledge.png}}}
 \caption[Giao diện kho tri thức sự cố và phê duyệt mã lỗi]{Giao diện kho tri thức sự cố (\texttt{QT-11}) và quản trị phê duyệt mã lỗi (\texttt{QT-10}) tại \texttt{/knowledge}}
 \label{fig:ui-kb}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_system_audit.png}}}
+\caption[Giao diện nhật ký kiểm toán mạng kép]{Giao diện nhật ký kiểm toán hệ thống (\texttt{/system}, thẻ \textit{Nhật ký hệ thống}) phân loại nguồn truy cập \texttt{Mạng LAN} / \texttt{Internet}, địa chỉ IP và cảnh báo đăng nhập thất bại}
+\label{fig:ui-audit}
+\end{figure}
+
+\subsection{Giao diện báo cáo thống kê và kết xuất tệp}\label{subsec:ui-reports}
+
+Hình~\ref{fig:ui-bc1} và Hình~\ref{fig:ui-bc4} minh họa phân hệ Báo cáo Thống kê \texttt{BC1}--\texttt{BC7} trên giao diện Web (\texttt{/reports}) có nút \textit{Kết xuất Excel (\texttt{.xlsx})} và \textit{Kết xuất PDF (\texttt{.pdf})} đi qua \texttt{AuditLoggingExporterDecorator}; các chỉ tiêu hiển thị (\texttt{100.00\%} hoàn thành PM đúng hạn \texttt{130/130}, \texttt{291.94 giờ} công KTV, \texttt{71.63 giờ} dừng máy, \texttt{307.00 đơn vị} phụ tùng thực dùng, \texttt{88 vụ} sự cố dẫn đầu bởi \texttt{LOI-CAM-BIEN-PLC} 29 lần) khớp với Bảng đối chứng~\ref{tab:seed-parity} (Chương~\ref{chap:kiemthu}). Hình~\ref{fig:excel-bc4} và Hình~\ref{fig:excel-bc7} chụp trực tiếp hai tệp kết xuất mở trên Microsoft Excel với quốc hiệu hai cột, bảng số liệu căn phải định dạng \texttt{\#,\#\#0.00} và khối chữ ký ba cấp.
+
+\begin{figure}[H]
+\centering
+{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_reports_bc1.png}}}
+\caption[Giao diện báo cáo BC1 tổng hợp hoạt động bảo trì]{Giao diện Web báo cáo \texttt{BC1} tổng hợp hoạt động bảo trì (\texttt{/reports}) với số liệu khớp bảng đối chứng và nút xuất Excel/PDF}
+\label{fig:ui-bc1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_reports_bc4.png}}}
+\caption[Giao diện báo cáo BC4 biểu đồ Pareto sự cố]{Giao diện Web báo cáo \texttt{BC4} biểu đồ Pareto tần suất sự cố (88 vụ) và đường tích lũy 80/20 theo mã lỗi chuẩn hóa}
+\label{fig:ui-bc4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.95\textwidth]{figures/ch5_export_excel_bc4.png}}}
+\caption[Tệp báo cáo Excel BC4 mở trên Microsoft Excel]{Tệp báo cáo Excel \texttt{BC4} kết xuất từ hệ thống mở trực tiếp trên Microsoft Excel với quốc hiệu hai cột, bảng tần suất sự cố căn phải số liệu và khối chữ ký ba cấp}
+\label{fig:excel-bc4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.95\textwidth]{figures/ch5_export_excel_bc7.png}}}
+\caption[Tệp báo cáo Excel BC7 đối chiếu dự trù -- thực dùng]{Tệp báo cáo Excel \texttt{BC7} kết xuất từ hệ thống mở trực tiếp trên Microsoft Excel hiển thị bảng 9 cột đối chiếu Dự trù -- Thực dùng -- Chênh lệch và giải trình vật tư}
+\label{fig:excel-bc7}
 \end{figure}
 
 \subsection{Quy ước giao diện}

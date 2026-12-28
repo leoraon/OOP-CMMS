@@ -279,11 +279,11 @@ public class KhoService : IKhoService
             }
 
             var warnings = new List<string>();
+            var partsById = await _repo.FindPartsByIdsAsync(phieu.ChiTiets.Select(c => c.PhuTungId));
             var pendingAdjustments = new List<(CHI_TIET_CAP_NHAT_TON_KHO Detail, PHU_TUNG Part)>();
             foreach (var ct in phieu.ChiTiets)
             {
-                var pt = await _repo.FindPartAsync(ct.PhuTungId);
-                if (pt == null)
+                if (!partsById.TryGetValue(ct.PhuTungId, out var pt))
                 {
                     await _uow.RollbackAsync();
                     return ApiResponse<bool>.Fail($"Không tìm thấy phụ tùng '{ct.PhuTungId}'.");
@@ -350,22 +350,29 @@ public class KhoService : IKhoService
                 or CmmsConstants.TrangThaiLenh.DaNghiemThu
                 or CmmsConstants.TrangThaiLenh.DaHoanThanh)
                 return ApiResponse<PhieuDuTruXuatDto>.Fail("Không thể lập phiếu dự trù cho lệnh đã hoàn thành, đã nghiệm thu, đã đóng hoặc đã hủy.");
+
+            bool isAssignedKtv = !string.IsNullOrWhiteSpace(nguoiLapId)
+                && await _workOrderPort.IsTechnicianAssignedToWorkOrderAsync(req.LenhBaoTriId, nguoiLapId);
+            if (!isAssignedKtv)
+                return ApiResponse<PhieuDuTruXuatDto>.Fail("Chỉ kỹ thuật viên được phân công thực hiện lệnh bảo trì này mới được tự lập phiếu dự trù phụ tùng sau khi nhận thông tin công việc.");
         }
+        else
+        {
+            var lenh = await _repo.GetWorkOrderWithAssignmentsAsync(req.LenhBaoTriId);
+            if (lenh == null) return ApiResponse<PhieuDuTruXuatDto>.Fail("Không tìm thấy lệnh bảo trì.");
+            if (lenh.TrangThaiLenh is CmmsConstants.TrangThaiLenh.DaDong
+                or CmmsConstants.TrangThaiLenh.DaHuy
+                or CmmsConstants.TrangThaiLenh.DaNghiemThu
+                or CmmsConstants.TrangThaiLenh.DaHoanThanh)
+                return ApiResponse<PhieuDuTruXuatDto>.Fail("Không thể lập phiếu dự trù cho lệnh đã hoàn thành, đã nghiệm thu, đã đóng hoặc đã hủy.");
 
-        var lenh = await _repo.GetWorkOrderWithAssignmentsAsync(req.LenhBaoTriId);
-        if (lenh == null) return ApiResponse<PhieuDuTruXuatDto>.Fail("Không tìm thấy lệnh bảo trì.");
-        if (lenh.TrangThaiLenh is CmmsConstants.TrangThaiLenh.DaDong
-            or CmmsConstants.TrangThaiLenh.DaHuy
-            or CmmsConstants.TrangThaiLenh.DaNghiemThu
-            or CmmsConstants.TrangThaiLenh.DaHoanThanh)
-            return ApiResponse<PhieuDuTruXuatDto>.Fail("Không thể lập phiếu dự trù cho lệnh đã hoàn thành, đã nghiệm thu, đã đóng hoặc đã hủy.");
-
-        bool isAssignedKtv = !string.IsNullOrWhiteSpace(nguoiLapId)
-            && lenh.PhanCongKtvs.Any(p =>
-                p.KyThuatVienId == nguoiLapId
-                && p.TrangThaiPhanCong != CmmsConstants.TrangThaiPhanCong.HuyDieuChuyen);
-        if (!isAssignedKtv)
-            return ApiResponse<PhieuDuTruXuatDto>.Fail("Chỉ kỹ thuật viên được phân công thực hiện lệnh bảo trì này mới được tự lập phiếu dự trù phụ tùng sau khi nhận thông tin công việc.");
+            bool isAssignedKtv = !string.IsNullOrWhiteSpace(nguoiLapId)
+                && lenh.PhanCongKtvs.Any(p =>
+                    p.KyThuatVienId == nguoiLapId
+                    && p.TrangThaiPhanCong != CmmsConstants.TrangThaiPhanCong.HuyDieuChuyen);
+            if (!isAssignedKtv)
+                return ApiResponse<PhieuDuTruXuatDto>.Fail("Chỉ kỹ thuật viên được phân công thực hiện lệnh bảo trì này mới được tự lập phiếu dự trù phụ tùng sau khi nhận thông tin công việc.");
+        }
 
         if (req.ChiTiet.Count == 0)
             return ApiResponse<PhieuDuTruXuatDto>.Fail("Phiếu dự trù phải có ít nhất 1 phụ tùng.");
@@ -379,6 +386,7 @@ public class KhoService : IKhoService
             var warnings = new List<string>();
             var maPhieu = await _repo.NextIssueSlipCodeAsync(now);
             var chiTiets = new List<CHI_TIET_PHIEU_XUAT>();
+            var partsById = await _repo.FindPartsByIdsAsync(req.ChiTiet.Select(x => x.PhuTungId));
             var pendingReservations = new List<(ChiTietDuTruItemReq Item, PHU_TUNG Part)>();
 
             foreach (var item in req.ChiTiet)
@@ -389,8 +397,7 @@ public class KhoService : IKhoService
                     return ApiResponse<PhieuDuTruXuatDto>.Fail("Số lượng dự trù phải > 0.");
                 }
 
-                var pt = await _repo.FindPartAsync(item.PhuTungId);
-                if (pt == null)
+                if (!partsById.TryGetValue(item.PhuTungId, out var pt))
                 {
                     await _uow.RollbackAsync();
                     return ApiResponse<PhieuDuTruXuatDto>.Fail($"Không tìm thấy phụ tùng '{item.PhuTungId}'.");
@@ -460,10 +467,10 @@ public class KhoService : IKhoService
         await _uow.BeginTransactionAsync();
         try
         {
+            var partsById = await _repo.FindPartsByIdsAsync(phieu.ChiTiets.Select(c => c.PhuTungId));
             foreach (var ct in phieu.ChiTiets)
             {
-                var pt = await _repo.FindPartAsync(ct.PhuTungId);
-                if (pt != null)
+                if (partsById.TryGetValue(ct.PhuTungId, out var pt))
                     pt.ReleaseReservation(ct.SoLuongDuTru, clampToZero: true);
             }
 
@@ -560,9 +567,10 @@ public class KhoService : IKhoService
             return ApiResponse<PhieuDuTruXuatDto>.Ok(rejectedDto!, "Đã từ chối duyệt vượt dự trù, trả phiếu về DangDuTru để KTV khai báo lại.");
         }
 
+        var partsById = await _repo.FindPartsByIdsAsync(phieu.ChiTiets.Select(c => c.PhuTungId));
         foreach (var ct in phieu.ChiTiets)
         {
-            var pt = await _repo.FindPartAsync(ct.PhuTungId);
+            partsById.TryGetValue(ct.PhuTungId, out var pt);
             decimal thucDung = ct.SoLuongThucDung ?? 0;
             if (pt == null || pt.SoLuongTonHienCo < thucDung)
                 return ApiResponse<PhieuDuTruXuatDto>.Fail($"Không thể duyệt vượt dự trù: '{pt?.TenPhuTung ?? ct.PhuTungId}' không đủ tồn kho thực tế (Hiện có: {pt?.SoLuongTonHienCo ?? 0}, Thực dùng: {thucDung}).");
@@ -592,11 +600,11 @@ public class KhoService : IKhoService
         try
         {
             var warnings = new List<string>();
+            var partsById = await _repo.FindPartsByIdsAsync(phieu.ChiTiets.Select(c => c.PhuTungId));
             var pendingConsumptions = new List<(CHI_TIET_PHIEU_XUAT Detail, PHU_TUNG Part, decimal ActualUsed)>();
             foreach (var ct in phieu.ChiTiets)
             {
-                var pt = await _repo.FindPartAsync(ct.PhuTungId);
-                if (pt == null)
+                if (!partsById.TryGetValue(ct.PhuTungId, out var pt))
                 {
                     await _uow.RollbackAsync();
                     return ApiResponse<PhieuDuTruXuatDto>.Fail($"Không tìm thấy phụ tùng '{ct.PhuTungId}'.");

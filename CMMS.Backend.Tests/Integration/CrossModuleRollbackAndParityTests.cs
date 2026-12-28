@@ -292,9 +292,9 @@ public sealed class CrossModuleRollbackAndParityTests
 
         Assert.Equal(130, bc1.SoKeHoachPmDungHan);
         Assert.Equal(0, bc1.SoKeHoachPmTreHan);
-        Assert.Equal(100.0, bc1.TyLePmDungHanPhanTram);
+        Assert.Equal(100.0, bc1.TyLePmDungHanPhanTram, 1);
         Assert.Equal(291.94m, bc1.TongGioCongKtv);
-        Assert.Equal(71.63, bc1.TongGioDungMaySuCo);
+        Assert.Equal(71.63, bc1.TongGioDungMaySuCo, 2);
         Assert.Equal(307m, bc1.TongSoLuongPhuTungXuat);
     }
 

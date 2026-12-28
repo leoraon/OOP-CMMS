@@ -13,18 +13,18 @@ Hệ thống kiểm thử tự động được tổ chức trong dự án \text
     \item \textbf{Kiểm thử đơn vị cô lập (\textit{Unit Test}, \texttt{Category=Unit}):} Sử dụng \texttt{xUnit} theo mô hình \textbf{AAA (\textit{Arrange -- Act -- Assert})} hoàn toàn trong bộ nhớ (\textbf{0 kết nối CSDL}). Mỗi thành viên dùng bộ giả lập riêng (\texttt{Tv1TestFakes}, \texttt{Tv2TestFakes}) để thay thế các cổng giao tiếp (\texttt{Ports}) của phân hệ còn lại (\texttt{IWorkOrderPort}, \texttt{IKnowledgeBaseQueryPort}, \texttt{IKhoInventoryPort}, \texttt{IEquipmentPort}), giúp kiểm chứng độc lập từng lớp dịch vụ và thực thể miền.
     \item \textbf{Kiểm thử tích hợp (\textit{Integration Test}):} Sử dụng \textbf{SQLite In-Memory Relational Engine} có khóa ngoại và giao dịch \texttt{IUnitOfWork} để kiểm tra tiêm lỗi hoàn nguyên giao dịch (\textit{Rollback ACID}) xuyên bảng TV1--TV2, ánh xạ \texttt{private set}, xung đột đồng thời \texttt{RowVersion} (HTTP 409) và đối chứng dữ liệu mẫu (\texttt{seed\_data.sql}).
     \item \textbf{Kiểm thử đầu cuối API (\textit{E2E/API Test}) và kiểm tra tĩnh giao diện:} Sử dụng \texttt{WebApplicationFactory<Program>} khởi chạy máy chủ ASP.NET Core trong bộ nhớ để kiểm tra JWT 401, RBAC 403 trên 5 vai trò, các ca bảo mật \texttt{S1}--\texttt{S4}, luồng nghiệp vụ khép kín \texttt{B1}--\texttt{B11} và xác minh vật lý 131 tệp media. Các host \texttt{WebApplicationFactory} trong 3 tệp E2E (\texttt{ApiIntegrationTests.cs}, \texttt{SchedulingAndBusinessLogicTests.cs}, \texttt{StaticAssetsAndEndpointsTests.cs}) đã tiêm trực tiếp cấu hình \texttt{JwtSettings} qua \texttt{UseSetting} để chạy sạch không phụ thuộc tệp \texttt{appsettings.json} cục bộ. Phía Frontend kiểm tra kiểu tĩnh bằng \texttt{tsc --noEmit} (0 lỗi).
-    \item \textbf{Các kỹ thuật thiết kế ca kiểm thử bổ trợ:} Áp dụng phân tích giá trị biên (\texttt{[Theory]}/\texttt{[InlineData]}) cho sàn SLA dừng máy ($D_{\text{base}} < 15, =15, =30, =60$ phút), mốc neo cuối tháng/năm nhuận của 5 đơn vị chu kỳ PM và dải IP \texttt{LAN/Internet}; kiểm thử chuyển trạng thái trên 8 trạng thái \texttt{LENH\_BAO\_TRI}; và kiểm thử phản chiếu (\textbf{Gate 4.3}) xác nhận \textbf{0/18 tệp Service} cùng \textbf{0/18 tệp Controller} dùng trực tiếp EF Core hoặc \texttt{CmmsDbContext} (\textbf{0/17 lớp Service} nhận \texttt{CmmsDbContext} ở constructor công khai).
+    \item \textbf{Các kỹ thuật thiết kế ca kiểm thử bổ trợ:} Áp dụng phân tích giá trị biên (\texttt{[Theory]}/\texttt{[InlineData]}) cho sàn SLA dừng máy ($D_{\text{base}} < 15, =15, =30, =60$ phút), mốc neo cuối tháng/năm nhuận của 5 đơn vị chu kỳ PM và dải IP \texttt{LAN/Internet}; kiểm thử chuyển trạng thái trên 8 trạng thái \texttt{LENH\_BAO\_TRI}; và kiểm thử phản chiếu (\textbf{Gate 4.3}) xác nhận \textbf{0/18 tệp Service} cùng \textbf{0/18 tệp Controller} khai báo \texttt{using Microsoft.EntityFrameworkCore;}, \textbf{0/18 tệp Controller} tham chiếu \texttt{CmmsDbContext}, và \textbf{0/17 lớp Service} nhận \texttt{CmmsDbContext} ở constructor công khai hoặc giữ trường \texttt{CmmsDbContext} (14/18 tệp còn \texttt{internal} constructor phục vụ kiểm thử tích hợp cũ).
 \end{enumerate}
 
 Bộ kiểm thử được xây dựng tăng trưởng theo 4 giai đoạn: bắt đầu từ các bộ E2E/API phủ khung chức năng và phân quyền cơ bản; bổ sung Unit Test phía TV2, tiêm lỗi hoàn nguyên SQLite và đối chứng dữ liệu mẫu; tiếp theo tách Repository phía TV1, thêm Unit Test TV1 cùng kiểm thử phản chiếu Gate 4.3; và khép lại bằng rà soát chéo biên nghiệp vụ (\texttt{B1}--\texttt{B11}), bảo mật (\texttt{S1}--\texttt{S4}), tách \texttt{CmmsDbContext} khỏi hai controller chỉ đọc/sao lưu và tiêm \texttt{JwtSettings} cho môi trường chạy sạch.
 
 \subsection{Kết quả tổng hợp thực thi bộ kiểm thử tự động}
-Kết quả thực thi toàn bộ dự án \texttt{CMMS.Backend.Tests} qua \texttt{dotnet test} đạt \textbf{139/139 ca PASS (0 FAIL, 0 SKIP)} trên \textbf{13 tệp kiểm thử} với \textbf{110 khai báo \texttt{[Fact]/[Theory]}} (thời gian chạy đo trực tiếp khoảng 25 giây; ảnh chụp tổng hợp trước đó ghi nhận 55 giây tùy tải máy). Lệnh lọc \texttt{dotnet test --filter "Category=Unit"} chạy độc lập \textbf{67/67 ca PASS} (34 TV1 + 33 TV2, khoảng 4 giây) không chạm CSDL thật. Hình~\ref{fig:test-summary} và Bảng~\ref{tab:test-summary} trình bày kết quả theo từng tệp kiểm thử.
+Kết quả thực thi toàn bộ dự án \texttt{CMMS.Backend.Tests} qua \texttt{dotnet test} đạt \textbf{140/140 ca PASS (0 FAIL, 0 SKIP)} trên \textbf{13 tệp kiểm thử} với \textbf{111 khai báo \texttt{[Fact]/[Theory]}} (thời gian chạy đo trực tiếp khoảng 16--25 giây; ảnh chụp tổng hợp trước đó ghi nhận 55 giây tùy tải máy ở mốc 139 ca). Lệnh lọc \texttt{dotnet test --filter "Category=Unit"} chạy độc lập \textbf{67/67 ca PASS} (34 TV1 + 33 TV2, khoảng 4 giây) không chạm CSDL thật. Hình~\ref{fig:test-summary} và Bảng~\ref{tab:test-summary} trình bày kết quả theo từng tệp kiểm thử.
 
 \begin{figure}[!htbp]
 \centering
 {\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_test_summary.png}}}
-\caption[Ảnh tổng hợp kết quả thực thi 139/139 ca kiểm thử tự động]{Tổng hợp kết quả thực thi thực tế 139/139 ca kiểm thử tự động (và 67/67 ca Unit thuần bộ nhớ) trên 13 bộ kiểm thử của \texttt{CMMS.Backend.Tests}}
+\caption[Ảnh tổng hợp kết quả thực thi bộ kiểm thử tự động]{Tổng hợp kết quả thực thi thực tế bộ kiểm thử tự động trên 13 bộ kiểm thử của \texttt{CMMS.Backend.Tests} (ảnh chụp ghi nhận ở mốc 139/139 ca PASS trước khi bổ sung ca hồi quy \texttt{TC-I01b} nâng tổng lên 140/140 ca PASS)}
 \label{fig:test-summary}
 \end{figure}
 
@@ -47,7 +47,7 @@ Kết quả thực thi toàn bộ dự án \texttt{CMMS.Backend.Tests} qua \text
 \texttt{Unit/Tv2/\allowbreak Tv2CoreUnitTests} & 31 / 33 & PASS & 33/33 ca thuần bộ nhớ (\texttt{Category=Unit}): State Pattern 8 trạng thái, Mock \texttt{IKhoInventoryPort} \& \texttt{IEquipmentPort}, Observer, Cross-Module LSP, Strategy Search, Decorator, Lockout 15p, PM Anchor, Gate 4.3 Reflection (\textbf{0/18 tệp Service \& 0/18 tệp Controller} dùng \texttt{using Microsoft.EntityFrameworkCore}; \textbf{0/17 public DI ctor/field} giữ \texttt{CmmsDbContext}; 14 tệp còn \texttt{internal} ctor cho test cũ), hồi quy \texttt{B3}, \texttt{B9}--\texttt{B11}, \texttt{S4} \& tên tệp xuất. \\
 \hline
 \rowcolor{cklzebra}
-\texttt{Integration/\allowbreak CrossModuleRollback\allowbreak AndParityTests} & 9 / 9 & PASS & 2 kịch bản tiêm lỗi Rollback ACID TV1 $\leftrightarrow$ TV2, \texttt{EquipmentDecommissionedEvent}, 2 kịch bản đối chứng 1.794 dòng SQL (1.658 bản ghi) \texttt{seed\_data.sql}, kiểm định EF mapping 7 Rich Entities TV1, DI Container Gate 4.3, \texttt{CAU\_HINH\_MUC\_UU\_TIEN}. \\
+\texttt{Integration/\allowbreak CrossModuleRollback\allowbreak AndParityTests} & 10 / 10 & PASS & 3 ca tiêm lỗi Rollback ACID TV1 $\leftrightarrow$ TV2 (gồm \texttt{TC-I01b} gọi trực tiếp \texttt{LenhBaoTriService.DongLenhAsync}), \texttt{EquipmentDecommissionedEvent}, 2 kịch bản đối chứng 1.794 dòng SQL (1.658 bản ghi) \texttt{seed\_data.sql}, kiểm định EF mapping 7 Rich Entities TV1, DI Container Gate 4.3, \texttt{CAU\_HINH\_MUC\_UU\_TIEN}. \\
 \hline
 \texttt{Integration/\allowbreak KnowledgeBaseConcurrency\allowbreak AndSecurityTests} & 6 / 6 & PASS & \texttt{/health}, \texttt{QT-10}/\texttt{QT-11} E2E, \texttt{RowVersion} HTTP 409, vòng đời mã dự phòng \texttt{LOI-CHUA-PHAN-LOAI}, hồi quy giờ công \texttt{B1}--\texttt{B2}, Concurrency bubble \texttt{B4}, Dashboard \texttt{B6}, bảo mật leo thang/Admin cuối \texttt{S2} \& IDOR ảnh sự cố \texttt{S3}. \\
 \hline
@@ -55,14 +55,14 @@ Kết quả thực thi toàn bộ dự án \texttt{CMMS.Backend.Tests} qua \text
 8 tệp E2E / API cấp gốc (\texttt{Api}, \texttt{Auth}, \texttt{Equipment}, \texttt{Inventory}, \texttt{Preventive}, \texttt{Scheduling}, \texttt{StaticAssets}, \texttt{WebPortal}) & 30 / 48 & PASS & Toàn luồng HTTP JWT 401 / RBAC 403 trên 5 vai trò, kiểm soát chéo kho, lịch PM 5 đơn vị chu kỳ (Theory 11 ca), tách giờ công đa ngày và điều chuyển KTV, Audit \texttt{LAN/Internet} \& che mật khẩu, kiểm tra vật lý 131 tệp media \texttt{wwwroot}, \texttt{DateOnly} Converter. \\
 \hline
 \rowcolor{cklhead}
-\textbf{Tổng cộng (13 tệp)} & \textbf{110 / 139} & \textbf{139/139} & \textbf{67 Unit thuần bộ nhớ (\texttt{Category=Unit}: 34 TV1 + 33 TV2) + 72 SQLite/Integration/E2E} \\
+\textbf{Tổng cộng (13 tệp)} & \textbf{111 / 140} & \textbf{140/140} & \textbf{67 Unit thuần bộ nhớ (\texttt{Category=Unit}: 34 TV1 + 33 TV2) + 73 SQLite/Integration/E2E} \\
 \hline
 \end{tabularx}
-\par\vspace{2pt}{\raggedright\tiny Nguồn: Kết quả chạy \texttt{dotnet test} (VSTest) trên \texttt{CMMS.Backend.Tests} (đo trực tiếp 25 giây; ảnh chụp Hình~\ref{fig:test-summary}: 55 giây).\par}
+\par\vspace{2pt}{\raggedright\tiny Nguồn: Kết quả chạy \texttt{dotnet test} (VSTest) trên \texttt{CMMS.Backend.Tests} (đo trực tiếp sau khi thêm \texttt{TC-I01b}; ảnh chụp Hình~\ref{fig:test-summary} ở mốc 139 ca).\par}
 \end{table}
 
 \subsection{Đánh giá chất lượng bộ kiểm thử và hai ví dụ AAA tiêu biểu}
-Kiểm tra tĩnh trên toàn bộ 18 tệp C\# trong \texttt{CMMS.Backend.Tests/} ghi nhận \textbf{0 thuộc tính \texttt{[Skip]}/\texttt{[Ignore]}} và \textbf{0 khối \texttt{catch \{\}} nuốt lỗi}. Bộ kiểm thử duy trì 67 ca Unit thuần bộ nhớ (TV1: 34 / TV2: 33) có giả lập cổng hai chiều TV1 $\leftrightarrow$ TV2, 2 kịch bản Rollback ACID trên SQLite quan hệ, 10 nhóm chỉ tiêu đối chứng dữ liệu mẫu (Mục~\ref{sec:doichung}) và các ca kiểm thử RBAC/bảo mật trên 5 vai trò; hai hạng mục chưa tự động hóa là đo độ phủ mã (Coverlet) và kiểm thử đột biến (Stryker.NET), được ghi nhận ở hạn chế \texttt{H4} (Chương~\ref{chap:ketluan}).
+Kiểm tra tĩnh trên toàn bộ 18 tệp C\# trong \texttt{CMMS.Backend.Tests/} ghi nhận \textbf{0 thuộc tính \texttt{[Skip]}/\texttt{[Ignore]}} và \textbf{0 khối \texttt{catch \{\}} nuốt lỗi}. Bộ kiểm thử duy trì 67 ca Unit thuần bộ nhớ (TV1: 34 / TV2: 33) có giả lập cổng hai chiều TV1 $\leftrightarrow$ TV2, 3 ca Rollback ACID trên SQLite quan hệ (gồm \texttt{TC-I01b} qua \texttt{LenhBaoTriService.DongLenhAsync}), 10 nhóm chỉ tiêu đối chứng dữ liệu mẫu (Mục~\ref{sec:doichung}) và các ca kiểm thử RBAC/bảo mật trên 5 vai trò; hai hạng mục chưa tự động hóa là đo độ phủ mã (Coverlet) và kiểm thử đột biến (Stryker.NET), được ghi nhận ở hạn chế \texttt{H4} (Chương~\ref{chap:ketluan}).
 
 Hai đoạn mã dưới đây minh họa cấu trúc \textbf{AAA} tiêu biểu ở cả tầng Unit (bất biến miền) và tầng Integration (hoàn nguyên giao dịch liên phân hệ):
 
@@ -110,13 +110,13 @@ Assert.Null(reloadedPlan.NgayHoanThanhGanNhat);
 \section{Kịch bản và kết quả kiểm thử}\label{sec:truyvet}
 
 \subsection{Tổng hợp các nhóm kiểm thử, Rollback ACID và phân quyền RBAC}
-Bảng~\ref{tab:test-trace-summary} tổng hợp toàn bộ 139 ca kiểm thử thành 4 nhóm chính. Ma trận chi tiết 25 nhóm mã \texttt{TC-ID} (\texttt{TC-U01}--\texttt{TC-R03}) được tách riêng tại \textbf{Phụ lục~\ref{app:test-trace}} (Bảng~\ref{tab:test-trace}) để tiện tra cứu khi cần.
+Bảng~\ref{tab:test-trace-summary} tổng hợp toàn bộ 140 ca kiểm thử thành 4 nhóm chính. Ma trận chi tiết 25 nhóm mã \texttt{TC-ID} (\texttt{TC-U01}--\texttt{TC-R03}) được tách riêng tại \textbf{Phụ lục~\ref{app:test-trace}} (Bảng~\ref{tab:test-trace}) để tiện tra cứu khi cần.
 
 \begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption[Tổng hợp 4 nhóm kiểm thử tự động trong CMMS.Backend.Tests]{Tổng hợp 4 nhóm kiểm thử tự động (13 tệp / 110 khai báo / 139 ca PASS)}
+\caption[Tổng hợp 4 nhóm kiểm thử tự động trong CMMS.Backend.Tests]{Tổng hợp 4 nhóm kiểm thử tự động (13 tệp / 111 khai báo / 140 ca PASS)}
 \label{tab:test-trace-summary}
 \begin{tabularx}{\textwidth}{|L{2.3cm}|C{2.4cm}|Y|C{1.3cm}|}
 \hline
@@ -126,15 +126,15 @@ Bảng~\ref{tab:test-trace-summary} tổng hợp toàn bộ 139 ca kiểm thử 
 \textbf{Unit TV1} & 34 / 43 \newline {\scriptsize(34 Unit + 9 SQLite)} & BVA sàn SLA dừng máy, bất biến \texttt{PHU\_TUNG}/\texttt{THIET\_BI}/\texttt{YEU\_CAU}, Mock \texttt{IWorkOrderPort} \& \texttt{IKnowledgeBaseQueryPort}, Live OCP và 3 luồng Rollback kho trên SQLite. & PASS \\
 \hline
 \rowcolor{cklzebra}
-\textbf{Unit TV2} & 31 / 33 \newline {\scriptsize(33 Unit, 0 DB)} & State Pattern 8 trạng thái, Mock \texttt{IKhoInventoryPort}/\texttt{IEquipmentPort}, Observer, LSP, Strategy Search, Decorator, Lockout 15p, PM Anchor và Gate 4.3 (\textbf{0/18 Service, 0/18 Controller} dùng EF Core). & PASS \\
+\textbf{Unit TV2} & 31 / 33 \newline {\scriptsize(33 Unit, 0 DB)} & State Pattern 8 trạng thái, Mock \texttt{IKhoInventoryPort}/\texttt{IEquipmentPort}, Observer, LSP, Strategy Search, Decorator, Lockout 15p, PM Anchor và Gate 4.3 (\textbf{0/18 Service, 0/18 Controller} dùng EF Core; \textbf{0/17 public DI ctor/field} giữ \texttt{CmmsDbContext}). & PASS \\
 \hline
-\textbf{Integration} & 15 / 15 & 2 kịch bản Rollback ACID TV1$\leftrightarrow$TV2, sự kiện ngừng máy, đối chứng dữ liệu mẫu 1.658 bản ghi, EF mapping \texttt{private set}, DI Gate 4.3, \texttt{RowVersion} HTTP 409, \texttt{QT-10}/\texttt{QT-11} và hồi quy bảo mật \texttt{S2}--\texttt{S3}. & PASS \\
+\textbf{Integration} & 16 / 16 & 3 ca Rollback ACID TV1$\leftrightarrow$TV2 (gồm \texttt{TC-I01b} gọi \texttt{DongLenhAsync}), sự kiện ngừng máy, đối chứng dữ liệu mẫu 1.658 bản ghi, EF mapping \texttt{private set}, DI Gate 4.3, \texttt{RowVersion} HTTP 409, \texttt{QT-10}/\texttt{QT-11} và hồi quy bảo mật \texttt{S2}--\texttt{S3}. & PASS \\
 \hline
 \rowcolor{cklzebra}
 \textbf{E2E / API} & 30 / 48 & 8 tệp E2E cấp gốc dùng \texttt{WebApplicationFactory} (tiêm \texttt{JwtSettings} chạy sạch): JWT 401/RBAC 403 trên 5 vai trò, Cổng công khai 3.3, kiểm toán \texttt{LAN/Internet}, chu trình bảo trì khép kín, PM 5 đơn vị chu kỳ và 131 tệp media. & PASS \\
 \hline
 \rowcolor{cklhead}
-\textbf{Tổng cộng} & \textbf{110 / 139} & \textbf{13 tệp kiểm thử (67 Unit thuần bộ nhớ + 72 SQLite/Integration/E2E)} & \textbf{139/139} \\
+\textbf{Tổng cộng} & \textbf{111 / 140} & \textbf{13 tệp kiểm thử (67 Unit thuần bộ nhớ + 73 SQLite/Integration/E2E)} & \textbf{140/140} \\
 \hline
 \end{tabularx}
 \end{table}
@@ -333,7 +333,7 @@ Nhóm rà soát các truy vấn chính phục vụ báo cáo \texttt{BC1}--\text
 
 \clearpage
 \section{Kịch bản chuẩn bị trình diễn và bảo vệ}\label{sec:dientap}
-Cần phân biệt rõ trạng thái thực hiện của từng nhóm nội dung dưới đây: toàn bộ \textbf{139/139 ca kiểm thử tự động} ở Mục~\ref{sec:testarch} đã được chạy và PASS, trong khi \textbf{ba kịch bản đột biến}, \textbf{mở rộng Live OCP} và \textbf{truy vết Call Stack} là các nội dung dự kiến trình diễn trực tiếp trong buổi bảo vệ:
+Cần phân biệt rõ trạng thái thực hiện của từng nhóm nội dung dưới đây: toàn bộ \textbf{140/140 ca kiểm thử tự động} ở Mục~\ref{sec:testarch} đã được chạy và PASS, trong khi \textbf{ba kịch bản đột biến}, \textbf{mở rộng Live OCP} và \textbf{truy vết Call Stack} là các nội dung dự kiến trình diễn trực tiếp trong buổi bảo vệ:
 \begin{enumerate}[leftmargin=0.9cm, itemsep=2pt]
     \item \textbf{Kịch bản thay đổi có kiểm soát (\textit{Manual Mutation Check}):} Nhóm chuẩn bị kịch bản thay đổi có kiểm soát để trình diễn khả năng phát hiện lỗi của bộ kiểm thử trong buổi bảo vệ (Bảng~\ref{tab:mutation-scenarios}). Với mỗi kịch bản, quy trình gồm 3 bước: sửa tạm đúng 1 dòng logic, chạy lệnh \texttt{dotnet test --filter} tương ứng để quan sát ca test báo FAIL đúng assertion, sau đó hoàn tác về mã gốc và chạy lại xác nhận PASS.
     \item \textbf{Mở rộng Live OCP (dự kiến trình bày khi bảo vệ):} Phía TV1 thêm một lớp cài đặt \texttt{IIncidentSlaPolicy} (vd. \texttt{SafetyHazardSlaPolicy}) và đăng ký vào \texttt{Program.cs} mà không sửa \texttt{YeuCauService}; phía TV2 thêm \texttt{CsvReportExporter : IReportExporter} mà không sửa \texttt{BaoCaoService}.

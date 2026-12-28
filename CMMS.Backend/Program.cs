@@ -60,8 +60,19 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 });
 
 // 1. Cấu hình MySQL 8.0 qua MySql.EntityFrameworkCore (.NET 10)
-var connStr = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Server=localhost;Port=3306;Database=cmms_db;User=root;Password=;";
+var connStr = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connStr))
+{
+    if (builder.Environment.IsDevelopment())
+    {
+        connStr = "Server=localhost;Port=3306;Database=cmms_db;User=root;Password=;";
+    }
+    else
+    {
+        throw new InvalidOperationException(
+            "Thiếu cấu hình ConnectionStrings:DefaultConnection trong môi trường không phải Development.");
+    }
+}
 builder.Services.AddDbContext<CmmsDbContext>(options => options.UseMySQL(connStr));
 
 // 2. Cấu hình JWT Authentication, Cấu hình Kho & Bộ lập lịch PM tự động
@@ -70,10 +81,20 @@ builder.Services.Configure<InventorySettings>(builder.Configuration.GetSection("
 builder.Services.Configure<PmSchedulerSettings>(builder.Configuration.GetSection("PmSchedulerSettings"));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PmSyncLock>();
-var jwtSettings = builder.Configuration.GetSection("JwtSettings").Get<JwtSettings>() ?? new JwtSettings
+var jwtSettings = builder.Configuration.GetSection("JwtSettings").Get<JwtSettings>();
+if (jwtSettings is null || string.IsNullOrWhiteSpace(jwtSettings.SecretKey))
 {
-    SecretKey = "CMMS_Default_Dev_Secret_Key_Change_In_Prod_2026!"
-};
+    if (builder.Environment.IsDevelopment())
+    {
+        jwtSettings ??= new JwtSettings();
+        jwtSettings.SecretKey = "CMMS_Default_Dev_Secret_Key_Change_In_Prod_2026!";
+    }
+    else
+    {
+        throw new InvalidOperationException(
+            "Thiếu cấu hình JwtSettings:SecretKey trong môi trường không phải Development.");
+    }
+}
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -154,7 +175,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
-// 3. Đăng ký Helpers, Exporters (Strategy Pattern OOP), Background Service và 14 Services
+// 3. Đăng ký Helpers, Exporters (Strategy + Decorator Pattern OOP), Background Service và 17 Services
 builder.Services.AddScoped<JwtTokenHelper>();
 builder.Services.AddScoped<AuditLogHelper>();
 builder.Services.AddScoped<FileStorageHelper>();
@@ -191,24 +212,26 @@ builder.Services.AddScoped<ITv1ReportQueryRepository, EfTv1ReportQueryRepository
 builder.Services.AddScoped<IPublicQueryRepository, EfPublicQueryRepository>();
 builder.Services.AddScoped<IBackupRepository, EfBackupRepository>();
 
-// --- SERVICES TV A ---
+// --- SERVICES TV1 (Tài sản thiết bị, Báo hỏng/SLA, Kho phụ tùng) ---
+builder.Services.AddSingleton<CMMS.Shared.Policies.IIncidentSlaPolicy, CMMS.Shared.Policies.CriticalMachineStopSlaPolicy>();
+builder.Services.AddSingleton<CMMS.Shared.Policies.IIncidentSlaPolicy, CMMS.Shared.Policies.StandardSlaPolicy>();
+builder.Services.AddScoped<IThietBiService, ThietBiService>();
+builder.Services.AddScoped<IYeuCauService, YeuCauService>();
+builder.Services.AddScoped<IKhoService, KhoService>();
+
+// --- SERVICES TV2 (Hệ thống, Bảo mật, PM, Lệnh bảo trì, Tri thức & Dashboard) ---
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<INhanSuService, NhanSuService>();
 builder.Services.AddScoped<IPhanQuyenService, PhanQuyenService>();
 builder.Services.AddScoped<INhatKyService, NhatKyService>();
-builder.Services.AddSingleton<CMMS.Shared.Policies.IIncidentSlaPolicy, CMMS.Shared.Policies.CriticalMachineStopSlaPolicy>();
-builder.Services.AddSingleton<CMMS.Shared.Policies.IIncidentSlaPolicy, CMMS.Shared.Policies.StandardSlaPolicy>();
-builder.Services.AddScoped<IYeuCauService, YeuCauService>();
+builder.Services.AddScoped<IBieuMauService, BieuMauService>();
+builder.Services.AddScoped<IChecklistService, ChecklistService>();
+builder.Services.AddScoped<IKeHoachService, KeHoachService>();
 builder.Services.AddScoped<ILenhBaoTriService, LenhBaoTriService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 
-// --- SERVICES TV B ---
-builder.Services.AddScoped<IBieuMauService, BieuMauService>();
+// --- SERVICES TÍCH HỢP CHUNG TV1 & TV2 (Danh mục, Báo cáo BC1-BC7, Cổng công khai, Sao lưu) ---
 builder.Services.AddScoped<IDanhMucService, DanhMucService>();
-builder.Services.AddScoped<IThietBiService, ThietBiService>();
-builder.Services.AddScoped<IChecklistService, ChecklistService>();
-builder.Services.AddScoped<IKeHoachService, KeHoachService>();
-builder.Services.AddScoped<IKhoService, KhoService>();
 builder.Services.AddScoped<IBaoCaoService, BaoCaoService>();
 builder.Services.AddScoped<IPublicQueryService, PublicQueryService>();
 builder.Services.AddScoped<IBackupService, BackupService>();
