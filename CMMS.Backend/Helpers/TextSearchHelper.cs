@@ -1,10 +1,13 @@
 using System.Globalization;
 using System.Text;
+using CMMS.Backend.Helpers.Search;
 
 namespace CMMS.Backend.Helpers;
 
 public static class TextSearchHelper
 {
+    public static ISearchScoringStrategy DefaultNaturalStrategy { get; } = new WeightedNaturalSearchStrategy();
+
     public static string Normalize(string? input)
     {
         if (string.IsNullOrWhiteSpace(input))
@@ -69,4 +72,16 @@ public static class TextSearchHelper
 
         return true;
     }
+
+    public static IReadOnlyList<string> TokenizeNatural(string? query, ISearchScoringStrategy? strategy = null)
+        => (strategy ?? DefaultNaturalStrategy).ExtractTokens(query);
+
+    public static SearchMatchResult ScoreNatural(
+        string? query,
+        ISearchScoringStrategy? strategy = null,
+        params string?[] weightedFields)
+        => (strategy ?? DefaultNaturalStrategy).Evaluate(query, weightedFields);
+
+    public static bool MatchesNatural(string? query, params string?[] weightedFields)
+        => ScoreNatural(query, null, weightedFields).IsMatch;
 }

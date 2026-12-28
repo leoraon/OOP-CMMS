@@ -4,10 +4,18 @@ using System.Text.Json;
 using CMMS.Backend.Entities;
 using CMMS.Backend.Helpers;
 using CMMS.Backend.Helpers.Exporters;
+using CMMS.Backend.Helpers.Search;
+using CMMS.Backend.Repositories.Adapters;
+using CMMS.Backend.Repositories.Implementations;
+using CMMS.Backend.Repositories.Interfaces;
 using CMMS.Backend.Security;
+using CMMS.Backend.Services;
 using CMMS.Backend.Services.Background;
+using CMMS.Backend.Services.Contracts;
+using CMMS.Backend.Services.Events;
 using CMMS.Backend.Services.Implementations;
 using CMMS.Backend.Services.Interfaces;
+using CMMS.Shared.Domain.Abstractions;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -38,8 +46,17 @@ builder.Services.AddCors(options =>
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownIPNetworks.Clear();
-    options.KnownProxies.Clear();
+    // Mặc định chỉ tin cậy Reverse Proxy / Cloudflare Tunnel chạy tại loopback (127.0.0.1 / ::1);
+    // có thể bổ sung proxy tin cậy qua NetworkSettings:TrustedProxies trong appsettings.json.
+    var trustedProxies = builder.Configuration.GetSection("NetworkSettings:TrustedProxies").Get<string[]>();
+    if (trustedProxies is { Length: > 0 })
+    {
+        foreach (var proxy in trustedProxies)
+        {
+            if (System.Net.IPAddress.TryParse(proxy?.Trim(), out var ip))
+                options.KnownProxies.Add(ip);
+        }
+    }
 });
 
 // 1. Cấu hình MySQL 8.0 qua MySql.EntityFrameworkCore (.NET 10)
@@ -86,10 +103,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 var timeProvider = ctx.HttpContext.RequestServices.GetRequiredService<TimeProvider>();
                 var now = timeProvider.GetLocalNow().DateTime;
 
-                var tk = await db.TAI_KHOAN.AsNoTracking()
-                    .Include(t => t.NhanVien)
-                    .Include(t => t.VaiTro).ThenInclude(v => v.VAI_TRO_QUYEN)
-                    .FirstOrDefaultAsync(t => t.TaiKhoanId == tkId, ctx.HttpContext.RequestAborted);
+                TAI_KHOAN? tk;
+                try
+                {
+                    tk = await db.TAI_KHOAN.AsNoTracking()
+                        .Include(t => t.NhanVien)
+                        .Include(t => t.VaiTro).ThenInclude(v => v.VAI_TRO_QUYEN)
+                        .FirstOrDefaultAsync(t => t.TaiKhoanId == tkId, ctx.HttpContext.RequestAborted);
+                }
+                catch (OperationCanceledException) when (ctx.HttpContext.RequestAborted.IsCancellationRequested)
+                {
+                    ctx.Fail("Yêu cầu đã bị hủy từ phía máy khách.");
+                    return;
+                }
 
                 if (tk == null
                     || tk.TrangThaiTaiKhoan != CmmsConstants.TrangThaiTaiKhoan.DangHoatDong
@@ -134,14 +160,44 @@ builder.Services.AddScoped<AuditLogHelper>();
 builder.Services.AddScoped<FileStorageHelper>();
 builder.Services.AddHostedService<PmAutoSyncBackgroundService>();
 
-builder.Services.AddSingleton<IReportExporter, ExcelReportExporter>();
-builder.Services.AddSingleton<IReportExporter, PdfReportExporter>();
+builder.Services.AddSingleton<ExcelReportExporter>();
+builder.Services.AddSingleton<PdfReportExporter>();
+builder.Services.AddSingleton<IReportExporter>(sp =>
+    new AuditLoggingExporterDecorator(
+        sp.GetRequiredService<ExcelReportExporter>(),
+        sp.GetRequiredService<ILogger<AuditLoggingExporterDecorator>>()));
+builder.Services.AddSingleton<IReportExporter>(sp =>
+    new AuditLoggingExporterDecorator(
+        sp.GetRequiredService<PdfReportExporter>(),
+        sp.GetRequiredService<ILogger<AuditLoggingExporterDecorator>>()));
+
+// 4. Đăng ký OOP Shared Foundation: Strategy tìm kiếm, LSP Validator, UnitOfWork, Domain Event Bus & Ports
+builder.Services.AddSingleton<ISearchScoringStrategy, WeightedNaturalSearchStrategy>();
+builder.Services.AddSingleton<DocumentSubmissionValidator>();
+builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+builder.Services.AddScoped<IDomainEventBus, InProcessDomainEventBus>();
+builder.Services.AddScoped<IKhoInventoryPort, EfKhoInventoryPort>();
+builder.Services.AddScoped<IEquipmentPort, EfEquipmentPort>();
+builder.Services.AddScoped<IDomainEventHandler<WorkOrderStartedEvent>, WorkOrderLifecycleCrossModuleHandler>();
+builder.Services.AddScoped<IDomainEventHandler<WorkOrderClosedEvent>, WorkOrderLifecycleCrossModuleHandler>();
+builder.Services.AddScoped<IDomainEventHandler<WorkOrderCancelledEvent>, WorkOrderLifecycleCrossModuleHandler>();
+builder.Services.AddScoped<IDomainEventHandler<EquipmentDecommissionedEvent>, WorkOrderLifecycleCrossModuleHandler>();
+builder.Services.AddTv2Architecture();
+builder.Services.AddScoped<IThietBiRepository, EfThietBiRepository>();
+builder.Services.AddScoped<IYeuCauRepository, EfYeuCauRepository>();
+builder.Services.AddScoped<IKhoRepository, EfKhoRepository>();
+builder.Services.AddScoped<IDanhMucRepository, EfDanhMucRepository>();
+builder.Services.AddScoped<ITv1ReportQueryRepository, EfTv1ReportQueryRepository>();
+builder.Services.AddScoped<IPublicQueryRepository, EfPublicQueryRepository>();
+builder.Services.AddScoped<IBackupRepository, EfBackupRepository>();
 
 // --- SERVICES TV A ---
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<INhanSuService, NhanSuService>();
 builder.Services.AddScoped<IPhanQuyenService, PhanQuyenService>();
 builder.Services.AddScoped<INhatKyService, NhatKyService>();
+builder.Services.AddSingleton<CMMS.Shared.Policies.IIncidentSlaPolicy, CMMS.Shared.Policies.CriticalMachineStopSlaPolicy>();
+builder.Services.AddSingleton<CMMS.Shared.Policies.IIncidentSlaPolicy, CMMS.Shared.Policies.StandardSlaPolicy>();
 builder.Services.AddScoped<IYeuCauService, YeuCauService>();
 builder.Services.AddScoped<ILenhBaoTriService, LenhBaoTriService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
@@ -154,28 +210,16 @@ builder.Services.AddScoped<IChecklistService, ChecklistService>();
 builder.Services.AddScoped<IKeHoachService, KeHoachService>();
 builder.Services.AddScoped<IKhoService, KhoService>();
 builder.Services.AddScoped<IBaoCaoService, BaoCaoService>();
+builder.Services.AddScoped<IPublicQueryService, PublicQueryService>();
+builder.Services.AddScoped<IBackupService, BackupService>();
 
 var app = builder.Build();
 
 // Giải mã IP thật từ Reverse Proxy / Cloudflare Tunnel trước khi kiểm toán LAN/Internet
 app.UseForwardedHeaders();
 
-// Middleware bắt lỗi tổng để luôn trả JSON chuẩn ApiResponse
-app.Use(async (context, next) =>
-{
-    try
-    {
-        await next();
-    }
-    catch (Exception ex)
-    {
-        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-        context.Response.ContentType = "application/json";
-        await context.Response.WriteAsync(JsonSerializer.Serialize(
-            ApiResponse<object>.Fail($"Lỗi hệ thống: {ex.Message}"),
-            JsonSerializerOptions.Web));
-    }
-});
+// Middleware xử lý ngoại lệ thống nhất (CmmsDomainException -> HTTP 400/403/404/409/422)
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -194,7 +238,8 @@ if (builder.Configuration.GetValue<bool>("NetworkSettings:EnforceHttpsRedirectio
 // Chặn truy cập tĩnh trực tiếp vào biểu mẫu nội bộ & ảnh sự cố (chỉ cho phép tải qua API có JWT)
 app.Use(async (context, next) =>
 {
-    var p = context.Request.Path.Value ?? string.Empty;
+    var rawPath = context.Request.Path.Value ?? string.Empty;
+    var p = "/" + rawPath.TrimStart('/');
     if (p.StartsWith("/bieu-mau", StringComparison.OrdinalIgnoreCase)
         || p.StartsWith("/anh-su-co", StringComparison.OrdinalIgnoreCase)
         || p.StartsWith("/uploads/suco_anh", StringComparison.OrdinalIgnoreCase)
@@ -218,6 +263,10 @@ app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<AutoAuditMiddleware>();
+app.MapGet("/health", () => Results.Ok(ApiResponse<object>.Ok(
+    new { status = "Healthy", service = "CMMS.Backend", utcNow = DateTime.UtcNow },
+    "Hệ thống CMMS đang hoạt động bình thường.")))
+    .AllowAnonymous();
 app.MapControllers();
 app.Map("/api/{**slug}", () => Results.NotFound(ApiResponse<object>.Fail("Không tìm thấy API endpoint.")));
 app.MapFallbackToFile("index.html");

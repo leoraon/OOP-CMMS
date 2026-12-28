@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Modal, Spin } from 'antd';
-import { DownloadOutlined, FilePdfOutlined } from '@ant-design/icons';
+import { DownloadOutlined, ExportOutlined, FilePdfOutlined } from '@ant-design/icons';
 import { mediaHelper } from '../api/client';
 
 interface PdfViewerModalProps {
@@ -10,6 +10,12 @@ interface PdfViewerModalProps {
   fileName?: string;
   requireAuth?: boolean;
   onClose: () => void;
+}
+
+function appendInlineQuery(url: string): string {
+  if (!url || /[?&]inline=/.test(url)) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}inline=true`;
 }
 
 export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
@@ -24,6 +30,9 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<boolean>(false);
 
+  const shouldFetchWithAuth =
+    requireAuth || (pdfUrl.startsWith('/api/') && !pdfUrl.startsWith('/api/public/'));
+
   useEffect(() => {
     let active = true;
     let createdUrl: string | null = null;
@@ -34,8 +43,11 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
       return;
     }
 
-    if (!requireAuth) {
-      setBlobUrl(pdfUrl);
+    const previewUrl = appendInlineQuery(pdfUrl);
+
+    if (!shouldFetchWithAuth) {
+      setError(false);
+      setBlobUrl(previewUrl);
       setLoading(false);
       return;
     }
@@ -44,7 +56,7 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
     setError(false);
 
     mediaHelper
-      .fetchBlobUrl(pdfUrl)
+      .fetchBlobUrl(previewUrl, undefined, 'application/pdf')
       .then((url) => {
         if (!active) {
           if (url) mediaHelper.revokeBlobUrl(url);
@@ -71,11 +83,16 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
         mediaHelper.revokeBlobUrl(createdUrl);
       }
     };
-  }, [open, pdfUrl, requireAuth]);
+  }, [open, pdfUrl, shouldFetchWithAuth]);
 
   const handleDownload = () => {
     if (!pdfUrl) return;
     mediaHelper.downloadFile(pdfUrl, fileName);
+  };
+
+  const handleOpenNewTab = () => {
+    if (!blobUrl) return;
+    window.open(blobUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -91,6 +108,11 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
       style={{ top: 20, maxWidth: 1100 }}
       onCancel={onClose}
       footer={[
+        blobUrl && !loading && !error ? (
+          <Button key="newtab" icon={<ExportOutlined />} onClick={handleOpenNewTab}>
+            Mở tab mới
+          </Button>
+        ) : null,
         <Button key="download" icon={<DownloadOutlined />} type="primary" onClick={handleDownload}>
           Tải về máy
         </Button>,

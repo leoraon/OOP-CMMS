@@ -1,0 +1,96 @@
+@startuml
+' Hình 3.7: Sơ đồ lớp chuyên biệt 4 — Strategy và Decorator Pattern
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Times New Roman"
+skinparam ClassFontStyle bold
+hide circle
+
+interface "IIncidentSlaPolicy" as isla {
+  + PolicyCode : string
+  + CanHandle(context : IncidentSlaContext) : bool
+  + CalculateResponseDeadline(context : IncidentSlaContext) : DateTime
+}
+
+class "CriticalMachineStopSlaPolicy" as sla1 {
+  {static} + MinimumResponseMinutes : int = 15
+  + PolicyCode : string
+  --
+  + CanHandle(ctx : IncidentSlaContext) : bool
+  + CalculateResponseDeadline(ctx) : DateTime
+}
+
+class "StandardSlaPolicy" as sla2 {
+  + PolicyCode : string
+  --
+  + CanHandle(ctx : IncidentSlaContext) : bool
+  + CalculateResponseDeadline(ctx) : DateTime
+}
+
+interface "ISearchScoringStrategy" as isearch {
+  + StrategyName : string
+  + ExtractTokens(rawQuery : string?) : IReadOnlyList<string>
+  + Evaluate(rawQuery : string?, weightedFields : string?[]) : SearchMatchResult
+}
+
+class "WeightedNaturalSearchStrategy" as sr1 {
+  {static} - StopWords : HashSet<string>
+  {static} - SeparatorRegex : Regex
+  + StrategyName : string
+  --
+  + ExtractTokens(q : string?) : IReadOnlyList<string>
+  + Evaluate(q, fields) : SearchMatchResult
+}
+
+class "ExactPrefixSearchStrategy" as sr2 {
+  + StrategyName : string
+  --
+  + ExtractTokens(q : string?) : IReadOnlyList<string>
+  + Evaluate(q, fields) : SearchMatchResult
+}
+
+interface "IReportExporter" as iexp {
+  + FormatName : string
+  + ContentType : string
+  + FileExtension : string
+  + Export(title : string, subtitle : string, headers : List<string>, rows : List<List<string>>) : byte[]
+}
+
+class "ExcelReportExporter" as ex1 {
+  + FormatName : string = "excel"
+  + ContentType : string
+  + FileExtension : string = ".xlsx"
+  --
+  + Export(title, subtitle, headers, rows) : byte[]
+}
+
+class "PdfReportExporter" as ex2 {
+  + FormatName : string = "pdf"
+  + ContentType : string
+  + FileExtension : string = ".pdf"
+  --
+  + Export(title, subtitle, headers, rows) : byte[]
+}
+
+class "AuditLoggingExporterDecorator" as dec {
+  - inner : IReportExporter
+  - logger : ILogger<AuditLoggingExporterDecorator>
+  + FormatName : string
+  + ContentType : string
+  + FileExtension : string
+  --
+  + Export(title, subtitle, headers, rows) : byte[]
+}
+
+sla1 ..|> isla
+sla2 ..|> isla
+sr1 ..|> isearch
+sr2 ..|> isearch
+ex1 ..|> iexp
+ex2 ..|> iexp
+dec ..|> iexp
+dec o-- "1" iexp
+
+@enduml

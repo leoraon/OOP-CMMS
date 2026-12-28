@@ -1,0 +1,56 @@
+% !TEX program = xelatex
+\documentclass[12pt,a4paper,oneside]{report}
+
+\input{preamble}
+
+\begin{document}
+
+% ==================== TRANG BÌA & PHẦN ĐẦU (LA MÃ) ====================
+\input{chapters/00_bia_mo_dau}
+
+% ==================== MỤC LỤC & DANH MỤC ====================
+\markboth{Mục lục}{Mục lục}
+\tableofcontents
+\clearpage
+
+\phantomsection
+\addcontentsline{toc}{chapter}{Danh mục hình vẽ}
+\markboth{Danh mục hình vẽ}{Danh mục hình vẽ}
+\listoffigures
+\clearpage
+
+\phantomsection
+\addcontentsline{toc}{chapter}{Danh mục bảng biểu}
+\markboth{Danh mục bảng biểu}{Danh mục bảng biểu}
+\listoftables
+\clearpage
+
+% ==================== KÝ HIỆU, PHÂN CÔNG & CHECKLIST ====================
+\renewcommand{\thetable}{\arabic{table}}
+\input{chapters/00b_ky_hieu_phan_cong}
+\input{chapters/Checklistbaocao}
+
+% ==================== CÁC CHƯƠNG CHÍNH (Ả RẬP) ====================
+\clearpage
+\pagenumbering{arabic}
+\renewcommand{\thetable}{\thechapter.\arabic{table}}
+\input{chapters/chuong1_khaosat}
+\input{chapters/chuong2_phantich}
+\input{chapters/chuong3_thietke}
+\input{chapters/chuong4_caidattrienkhai}
+\input{chapters/chuong5_kiemthu}
+\input{chapters/chuong6_ketluan}
+
+% ==================== TÀI LIỆU THAM KHẢO ====================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+\markboth{Tài liệu tham khảo}{Tài liệu tham khảo}
+\bibliographystyle{ieeetr}
+{\small\bibliography{refs}}
+
+% ==================== PHỤ LỤC ====================
+\clearpage
+\input{chapters/phuluc_kiemthu}
+
+\end{document}

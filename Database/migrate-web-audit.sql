@@ -83,3 +83,48 @@ EXECUTE stmt_idx;
 DEALLOCATE PREPARE stmt_idx;
 
 SELECT 'Migration Web Audit Trail hoàn tất (27 bảng 3NF).' AS Result;
+
+
+-- ============================================================
+-- PHẦN 2 (12/2026): ĐỒNG BỘ MÃ LỖI CHUẨN HÓA, HỌC LIỆU & CONCURRENCY (IDEMPOTENT)
+-- ============================================================
+DROP PROCEDURE IF EXISTS `sp_cmms_upgrade_2026_12`;
+DELIMITER $$
+CREATE PROCEDURE `sp_cmms_upgrade_2026_12`()
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'DANH_MUC_MA_LOI' AND COLUMN_NAME = 'NhomThietBiId') THEN
+        ALTER TABLE `DANH_MUC_MA_LOI`
+            ADD COLUMN `NhomThietBiId` VARCHAR(30) NULL,
+            ADD COLUMN `PhanHeKyThuat` VARCHAR(30) NOT NULL DEFAULT 'CoKhi',
+            ADD COLUMN `NguonGocMaLoi` VARCHAR(30) NOT NULL DEFAULT 'ManualNSX',
+            ADD COLUMN `MucUuTienMacDinhId` INT NULL,
+            ADD COLUMN `HuongDanXuLyNhanh` TEXT NULL,
+            ADD COLUMN `BienPhapPhongNguaChuan` TEXT NULL,
+            ADD COLUMN `TrangThaiDuyet` VARCHAR(20) NOT NULL DEFAULT 'DaDuyet',
+            ADD COLUMN `NguoiDeXuatId` VARCHAR(20) NULL,
+            ADD COLUMN `NguoiDuyetId` VARCHAR(20) NULL,
+            ADD COLUMN `NgayCapNhat` DATETIME NULL,
+            ADD KEY `IDX_MaLoi_TrangThai_Nhom` (`TrangThaiDuyet`, `NhomThietBiId`, `PhanHeKyThuat`),
+            ADD CONSTRAINT `FK_MaLoi_NhomThietBi` FOREIGN KEY (`NhomThietBiId`) REFERENCES `NHOM_THIET_BI` (`NhomThietBiId`) ON DELETE SET NULL ON UPDATE CASCADE,
+            ADD CONSTRAINT `FK_MaLoi_MucUuTien` FOREIGN KEY (`MucUuTienMacDinhId`) REFERENCES `CAU_HINH_MUC_UU_TIEN` (`MucUuTienId`) ON DELETE SET NULL ON UPDATE CASCADE,
+            ADD CONSTRAINT `FK_MaLoi_NguoiDeXuat` FOREIGN KEY (`NguoiDeXuatId`) REFERENCES `NHAN_VIEN` (`NhanVienId`) ON DELETE SET NULL ON UPDATE CASCADE,
+            ADD CONSTRAINT `FK_MaLoi_NguoiDuyet` FOREIGN KEY (`NguoiDuyetId`) REFERENCES `NHAN_VIEN` (`NhanVienId`) ON DELETE SET NULL ON UPDATE CASCADE;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'BAO_CAO_SU_CO' AND COLUMN_NAME = 'LaBaiHocTieuBieu') THEN
+        ALTER TABLE `BAO_CAO_SU_CO`
+            ADD COLUMN `LaBaiHocTieuBieu` TINYINT(1) NOT NULL DEFAULT 0,
+            ADD KEY `IDX_BaoCaoSuCo_TieuBieu` (`LaBaiHocTieuBieu`, `MaLoiChinhThucId`);
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'LENH_BAO_TRI' AND COLUMN_NAME = 'RowVersion') THEN
+        ALTER TABLE `LENH_BAO_TRI` ADD COLUMN `RowVersion` INT NOT NULL DEFAULT 1;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'PHU_TUNG' AND COLUMN_NAME = 'RowVersion') THEN
+        ALTER TABLE `PHU_TUNG` ADD COLUMN `RowVersion` INT NOT NULL DEFAULT 1;
+    END IF;
+END$$
+DELIMITER ;
+CALL `sp_cmms_upgrade_2026_12`();
+DROP PROCEDURE IF EXISTS `sp_cmms_upgrade_2026_12`;

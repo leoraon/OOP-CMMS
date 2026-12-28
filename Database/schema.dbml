@@ -98,6 +98,16 @@ Table DANH_MUC_MA_LOI {
   MaLoiId varchar(20) [pk, note: 'Mã lỗi chuẩn hóa']
   TenLoaiSuCo varchar(100) [not null, note: 'Tên sự cố']
   MoTaDauHieu varchar(255) [not null, note: 'Dấu hiệu nhận biết']
+  NhomThietBiId varchar(30) [null, note: 'Nhóm thiết bị áp dụng (NULL = chung)']
+  PhanHeKyThuat varchar(30) [not null, default: 'CoKhi', note: 'CoKhi, Dien, ThuyLuc, KhiNen, DieuKhienCNC, Nhiet, Chung']
+  NguonGocMaLoi varchar(30) [not null, default: 'ManualNSX', note: 'ManualNSX, TieuChuanISO, PhanTichFMEA, ThucTeXuong']
+  MucUuTienMacDinhId int [null, note: 'Mức ưu tiên SLA mặc định']
+  HuongDanXuLyNhanh text [null, note: 'Hướng dẫn xử lý nhanh tại hiện trường']
+  BienPhapPhongNguaChuan text [null, note: 'Biện pháp phòng ngừa tiêu chuẩn']
+  TrangThaiDuyet varchar(20) [not null, default: 'DaDuyet', note: 'ChoDuyet, DaDuyet, NgungApDung']
+  NguoiDeXuatId varchar(20) [null, note: 'Người đề xuất mã lỗi']
+  NguoiDuyetId varchar(20) [null, note: 'Trưởng BP bảo trì phê duyệt']
+  NgayCapNhat datetime [null, note: 'Thời điểm cập nhật gần nhất']
 }
 
 Table THIET_BI {
@@ -226,6 +236,7 @@ Table LENH_BAO_TRI {
   NhanXetNghiemThu text [null, note: 'Nhận xét']
   NguoiTaoId varchar(20) [null, note: 'Người tạo lệnh']
   NguoiDuyetDongId varchar(20) [null, note: 'Trưởng BP duyệt đóng lệnh']
+  RowVersion int [not null, default: 1, note: 'Token kiểm soát đồng thời (Optimistic Concurrency)']
 }
 
 Table CHUYEN_MON_KTV {
@@ -273,6 +284,7 @@ Table BAO_CAO_SU_CO {
   MucDoAnhHuongPhanTram int [not null, default: 100, note: 'Mức độ ảnh hưởng (%)']
   BienPhapKhacPhuc text [not null, note: 'Biện pháp khắc phục']
   NguoiLapBaoCaoId varchar(20) [not null, note: 'KTV lập báo cáo']
+  LaBaiHocTieuBieu tinyint [not null, default: 0, note: '1: Đánh dấu ca sự cố tiêu biểu vào Cơ sở học liệu']
 }
 
 // ------------------------------------------------------------
@@ -289,6 +301,7 @@ Table PHU_TUNG {
   SoLuongDangDuTru decimal(10,2) [not null, default: 0.00, note: 'Đang giữ chỗ']
   MucTonToiThieu decimal(10,2) [not null, default: 0.00, note: 'Ngưỡng cảnh báo']
   MoTa varchar(255) [null, note: 'Mô tả']
+  RowVersion int [not null, default: 1, note: 'Token kiểm soát đồng thời kho (Optimistic Concurrency)']
 }
 
 Table DINH_MUC_LINH_KIEN {
@@ -368,7 +381,11 @@ Ref: THIET_BI.BoPhanQuanLyId > PHAN_XUONG_BO_PHAN.DonViId
 Ref: THIET_BI.ThietBiChaId > THIET_BI.ThietBiId
 Ref: THONG_SO_THIET_BI.ThietBiId > THIET_BI.ThietBiId
 
-// Phân hệ 3
+// Phân hệ 2 & 3
+Ref: DANH_MUC_MA_LOI.NhomThietBiId > NHOM_THIET_BI.NhomThietBiId
+Ref: DANH_MUC_MA_LOI.MucUuTienMacDinhId > CAU_HINH_MUC_UU_TIEN.MucUuTienId
+Ref: DANH_MUC_MA_LOI.NguoiDeXuatId > NHAN_VIEN.NhanVienId
+Ref: DANH_MUC_MA_LOI.NguoiDuyetId > NHAN_VIEN.NhanVienId
 Ref: YEU_CAU_BAO_TRI.ThietBiId > THIET_BI.ThietBiId
 Ref: YEU_CAU_BAO_TRI.NguoiBaoId > NHAN_VIEN.NhanVienId
 Ref: YEU_CAU_BAO_TRI.MucUuTienDeXuatId > CAU_HINH_MUC_UU_TIEN.MucUuTienId

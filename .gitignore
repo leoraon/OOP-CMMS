@@ -362,6 +362,8 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 # CMMS Custom Rules
+**/appsettings.json
 **/appsettings.Development.json
+!**/appsettings.Example.json
 CMMS.Backend/wwwroot/uploads/*/*
 !CMMS.Backend/wwwroot/uploads/**/.gitkeep

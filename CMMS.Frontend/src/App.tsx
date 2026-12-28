@@ -11,6 +11,7 @@ import { TemplatesView } from './views/system/TemplatesView';
 import { CatalogView } from './views/catalog/CatalogView';
 import { EquipmentView } from './views/equipment/EquipmentView';
 import { MaintenanceView } from './views/maintenance/MaintenanceView';
+import { KnowledgeBaseView } from './views/knowledge/KnowledgeBaseView';
 import { InventoryView } from './views/inventory/InventoryView';
 import { ReportsView } from './views/reports/ReportsView';
 
@@ -34,6 +35,7 @@ export const App: React.FC = () => {
         <Route path="/catalog" element={<CatalogView />} />
         <Route path="/equipment" element={<EquipmentView />} />
         <Route path="/maintenance" element={<MaintenanceView />} />
+        <Route path="/knowledge" element={<KnowledgeBaseView />} />
         <Route path="/inventory" element={<InventoryView />} />
         <Route path="/reports" element={<ReportsView />} />
       </Route>

@@ -1,0 +1,140 @@
+% ==============================================================================
+% 00_bia_mo_dau.tex - Trang bìa chuẩn HUST - FaMI, Lời cảm ơn & Lời mở đầu
+% ==============================================================================
+
+\begin{titlepage}
+  \thispagestyle{empty}
+  % --- Khung viền kép 3 nét (đen mảnh - xanh dương đậm dày - đen mảnh) + 4 ô vuông góc ---
+  \begin{tikzpicture}[remember picture, overlay]
+    % Viền ngoài mảnh (căn đối xứng theo tâm vùng chữ: left=3cm, right=2cm -> tâm 11cm)
+    \draw[color=black, line width=0.5pt]
+      ([xshift=2.05cm, yshift=-1.35cm]current page.north west)
+      rectangle
+      ([xshift=-1.05cm, yshift=1.35cm]current page.south east);
+
+    % Viền giữa dày màu xanh dương đậm
+    \draw[color=hustcoverblue, line width=3pt]
+      ([xshift=2.45cm, yshift=-1.75cm]current page.north west)
+      rectangle
+      ([xshift=-1.45cm, yshift=1.75cm]current page.south east);
+
+    % Viền trong mảnh
+    \draw[color=black, line width=0.5pt]
+      ([xshift=2.72cm, yshift=-2.02cm]current page.north west)
+      rectangle
+      ([xshift=-1.72cm, yshift=2.02cm]current page.south east);
+
+    % 4 ô vuông nhỏ trang trí tại 4 góc
+    \draw[color=black, line width=0.5pt]
+      ([xshift=2.05cm, yshift=-1.35cm]current page.north west) rectangle ++(0.67cm, -0.67cm);
+    \draw[color=black, line width=0.5pt]
+      ([xshift=-1.05cm, yshift=-1.35cm]current page.north east) rectangle ++(-0.67cm, -0.67cm);
+    \draw[color=black, line width=0.5pt]
+      ([xshift=2.05cm, yshift=1.35cm]current page.south west) rectangle ++(0.67cm, 0.67cm);
+    \draw[color=black, line width=0.5pt]
+      ([xshift=-1.05cm, yshift=1.35cm]current page.south east) rectangle ++(-0.67cm, 0.67cm);
+  \end{tikzpicture}
+
+  \vspace*{0.55cm}
+
+  % --- Phần đầu trang: Tên trường và Khoa căn giữa ---
+  \begin{center}
+    {\fontsize{17}{22}\selectfont\bfseries ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\[6pt]
+    {\fontsize{15}{19}\selectfont KHOA TOÁN -- TIN}
+
+    \vspace{1.05cm}
+
+    % --- Hai logo đặt cạnh nhau, căn giữa ngang và thẳng tâm dọc ---
+    \begin{minipage}{0.82\textwidth}
+      \centering
+      \raisebox{-0.5\height}{%
+        \IfFileExists{figures/logo_hust.png}{%
+          \includegraphics[height=4.5cm, keepaspectratio]{figures/logo_hust.png}%
+        }{%
+          \begin{tikzpicture}
+            \draw[dashed, black!45, line width=0.5pt] (0,0) rectangle (3.0cm, 4.5cm);
+            \node[align=center, font=\scriptsize\color{black!55}] at (1.5cm, 2.25cm) {Logo HUST};
+          \end{tikzpicture}%
+        }%
+      }%
+      \hspace{1.6cm}%
+      \raisebox{-0.5\height}{%
+        \IfFileExists{figures/logo_fami.png}{%
+          \includegraphics[height=4.75cm, keepaspectratio]{figures/logo_fami.png}%
+        }{%
+          \begin{tikzpicture}
+            \draw[dashed, black!45, line width=0.5pt] (0,0) rectangle (3.0cm, 4.75cm);
+            \node[align=center, font=\scriptsize\color{black!55}] at (1.5cm, 2.375cm) {Logo FaMI 1956};
+          \end{tikzpicture}%
+        }%
+      }%
+    \end{minipage}
+
+    \vspace{1.15cm}
+
+    % --- Tiêu đề báo cáo ---
+    {\fontsize{18}{24}\selectfont\bfseries BÁO CÁO BÀI TẬP LỚN}\\[10pt]
+    {\fontsize{17}{22}\selectfont\bfseries MÔN: LẬP TRÌNH HƯỚNG ĐỐI TƯỢNG}\\[14pt]
+    {\fontsize{15}{21}\selectfont\bfseries CHỦ ĐỀ: HỆ THỐNG THÔNG TIN QUẢN LÝ BẢO TRÌ THIẾT BỊ}\\[4pt]
+    {\fontsize{15}{21}\selectfont\bfseries CHO NHÀ MÁY GIA CÔNG CƠ KHÍ}
+
+    \vspace{1.45cm}
+
+    % --- Thông tin giảng viên hướng dẫn & nhóm thực hiện (bảng không viền) ---
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{@{}l@{\hspace{0.9cm}}l@{\hspace{1.1cm}}l@{}}
+      \textbf{Giảng viên hướng dẫn:}    & \multicolumn{2}{l}{\GiangVienHD} \\
+      \textbf{Mã học phần:}             & \multicolumn{2}{l}{MI4090} \\
+      \textbf{Nhóm sinh viên thực hiện:} & Trịnh Thị Thanh Loan & 202418936 \\
+                                        & Lê Thị Thùy Dung     & 202418876 \\
+    \end{tabular}
+
+    \vfill
+
+    % --- Thời gian và địa điểm cuối trang bìa ---
+    {\fontsize{12}{15}\selectfont\bfseries Hà Nội, Tháng 12 năm 2026}
+    \vspace*{0.4cm}
+  \end{center}
+\end{titlepage}
+
+% Bắt đầu đánh số trang La Mã cho toàn bộ khối Mở đầu & Mục lục
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+% ==============================================================================
+% LỜI CẢM ƠN
+% ==============================================================================
+\phantomsection
+\chapter*{Lời cảm ơn}
+\addcontentsline{toc}{chapter}{Lời cảm ơn}
+\markboth{Lời cảm ơn}{Lời cảm ơn}
+
+Nhóm xin gửi lời cảm ơn chân thành tới giảng viên hướng dẫn \GiangVienHD{} đã tận tình giảng dạy, định hướng và góp ý trong suốt học phần \textit{Lập trình hướng đối tượng} (MI4090) 
+
+Trong quá trình thực hiện bài tập lớn, việc kết nối đồng bộ toàn bộ vòng đời bảo trì thiết bị từ hồ sơ tài sản, tiếp nhận sự cố, điều phối lệnh, kiểm soát phụ tùng đến kho tri thức sự cố đòi hỏi sự rà soát kỹ lưỡng cả về mô hình hướng đối tượng lẫn kỷ luật làm việc nhóm. Do thời gian và kinh nghiệm thực tiễn còn hạn chế, báo cáo khó tránh khỏi những điểm có thể tiếp tục cải thiện; nhóm rất mong nhận được ý kiến đóng góp của thầy cô để hoàn thiện hệ thống tốt hơn.
+
+\clearpage
+
+% ==============================================================================
+% LỜI MỞ ĐẦU
+% ==============================================================================
+\phantomsection
+\chapter*{Lời mở đầu}
+\addcontentsline{toc}{chapter}{Lời mở đầu}
+\markboth{Lời mở đầu}{Lời mở đầu}
+
+Tại các nhà máy gia công cơ khí, việc duy trì trạng thái vận hành ổn định cho các thiết bị chủ lực như máy CNC, máy ép thủy lực,...đòi hỏi sự phối hợp đồng bộ giữa bảo dưỡng phòng ngừa định kỳ và xử lý sự cố đột xuất. Khi công tác theo dõi lý lịch thiết bị, báo hỏng, điều phối kỹ thuật viên, cấp phát vật tư và tổng hợp lịch sử vẫn thực hiện rời rạc trên sổ giấy hoặc bảng tính phân tán, nhà máy gặp nhiều khó khăn trong việc kiểm soát tiến độ, thời gian dừng máy và sai lệch tồn kho.
+
+Nhằm giải quyết bài toán trên, nhóm nghiên cứu và xây dựng Hệ thống thông tin quản lý bảo trì thiết bị cho nhà máy gia công cơ khí (Web CMMS) theo hướng tiếp cận lập trình hướng đối tượng và kiến trúc phân tầng rõ ràng. Giải pháp chú trọng mô hình hóa nghiệp vụ qua thiết kế lớp chặt chẽ, vận dụng các nguyên lý SOLID và mẫu thiết kế (Design Pattern) phù hợp nhằm đảm bảo tính mô-đun, dễ bảo trì và mở rộng. Hệ thống được hiện thực hóa trên nền tảng Web với ASP.NET Core, React/TypeScript và MySQL, đáp ứng đồng bộ quy trình quản lý bảo trì và kiểm soát truy cập trong nhà máy.
+
+Phần mở đầu báo cáo trình bày các danh mục tra cứu, bảng phân công công việc và \textbf{Bảng đối chiếu checklist bài tập lớn} nhằm thuận tiện cho việc theo dõi và đánh giá. Nội dung chính được tổ chức thành 6 chương:
+\begin{itemize}[leftmargin=0.9cm]
+  \item \textbf{Chương~\ref{chap:khaosat} -- Khảo sát:} Làm rõ bối cảnh thực tế, hiện trạng nghiệp vụ bảo trì và xác định phạm vi, mục tiêu bài toán.
+  \item \textbf{Chương~\ref{chap:phantich} -- Phân tích hệ thống:} Xác định yêu cầu nghiệp vụ, cơ chế phân quyền, mô hình hóa chức năng và phân tích dữ liệu.
+  \item \textbf{Chương~\ref{chap:thietke} -- Thiết kế hệ thống:}  Xây dựng kiến trúc phân tầng, mô hình lớp theo nguyên lý OOP/SOLID, các mẫu thiết kế và cơ sở dữ liệu chuẩn hóa.
+  \item \textbf{Chương~\ref{chap:caidat} -- Cài đặt và triển khai hệ thống:} Trình bày môi trường cài đặt, cấu trúc dự án, và quy trình khởi chạy.
+  \item \textbf{Chương~\ref{chap:kiemthu} -- Kiểm thử:} Trình bày phương pháp, kiến trúc kiểm thử tự động và đánh giá độ tin cậy của hệ thống trên dữ liệu mẫu.
+  \item \textbf{Chương~\ref{chap:ketluan} -- Kết luận và hướng phát triển:} Tổng kết kết quả đạt được, nhìn nhận các hạn chế kỹ thuật và đề xuất hướng mở rộng trong tương lai.
+\end{itemize}
+
+\clearpage

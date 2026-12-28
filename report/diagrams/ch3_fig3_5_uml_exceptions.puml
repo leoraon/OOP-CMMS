@@ -1,0 +1,63 @@
+@startuml
+' Hình 3.5: Sơ đồ lớp chuyên biệt 2 — Hệ phân cấp ngoại lệ miền
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Times New Roman"
+skinparam ClassFontStyle bold
+hide circle
+
+class "Exception" as sysex {
+}
+
+abstract class "CmmsDomainException" as exbase {
+  + StatusCode : int
+  + ErrorCode : string
+  --
+  # CmmsDomainException(message : string, statusCode : int, errorCode : string)
+}
+
+class "ExceptionHandlingMiddleware" as mw {
+  - next : RequestDelegate
+  - logger : ILogger<ExceptionHandlingMiddleware>
+  - env : IHostEnvironment?
+  --
+  + InvokeAsync(context : HttpContext) : Task
+  {static} - WriteJsonErrorAsync(ctx : HttpContext, status : int, msg : string) : Task
+}
+
+class "ValidationException" as e1 {
+  + ValidationException(message : string)
+}
+
+class "ForbiddenDomainException" as e2 {
+  + ForbiddenDomainException(message : string)
+}
+
+class "NotFoundDomainException" as e3 {
+  + NotFoundDomainException(message : string)
+}
+
+class "InvalidStateTransitionException" as e4 {
+  + InvalidStateTransitionException(message : string)
+}
+
+class "ConcurrencyConflictException" as e5 {
+  + ConcurrencyConflictException(message : string)
+}
+
+class "BusinessRuleException" as e6 {
+  + BusinessRuleException(message : string)
+}
+
+exbase --|> sysex
+mw ..> exbase
+e1 --|> exbase
+e2 --|> exbase
+e3 --|> exbase
+e4 --|> exbase
+e5 --|> exbase
+e6 --|> exbase
+
+@enduml

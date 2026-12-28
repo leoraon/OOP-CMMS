@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-28T09:30:00.000Z" agent="Antigravity" version="24.7.0">
+  <diagram id="ch3_fig3_7_uml_strategy_decorator" name="ch3_fig3_7_uml_strategy_decorator">
+    <mxGraphModel dx="1488" dy="678" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1488" pageHeight="678" background="#FFFFFF">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="2" value="«interface»
+IIncidentSlaPolicy" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=39;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f0fdfa;strokeColor=#0f766e;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="126" y="26" width="452" height="97.6" as="geometry"/></mxCell>
+        <mxCell id="3" value="+ PolicyCode : string
++ CanHandle(context : IncidentSlaContext) : bool
++ CalculateResponseDeadline(context : IncidentSlaContext) : DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="2"><mxGeometry y="39" width="452" height="58.599999999999994" as="geometry"/></mxCell>
+        <mxCell id="4" value="CriticalMachineStopSlaPolicy" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="38" y="148" width="302" height="113.80000000000001" as="geometry"/></mxCell>
+        <mxCell id="5" value="+ MinimumResponseMinutes : int = 15
++ PolicyCode : string" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="4"><mxGeometry y="27" width="302" height="43.4" as="geometry"/></mxCell>
+        <mxCell id="6" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="4"><mxGeometry y="70.4" width="302" height="4" as="geometry"/></mxCell>
+        <mxCell id="7" value="+ CanHandle(ctx : IncidentSlaContext) : bool
++ CalculateResponseDeadline(ctx) : DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="4"><mxGeometry y="74.4" width="302" height="39.4" as="geometry"/></mxCell>
+        <mxCell id="8" value="StandardSlaPolicy" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="364" y="148" width="302" height="98.6" as="geometry"/></mxCell>
+        <mxCell id="9" value="+ PolicyCode : string" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="8"><mxGeometry y="27" width="302" height="28.2" as="geometry"/></mxCell>
+        <mxCell id="10" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="8"><mxGeometry y="55.2" width="302" height="4" as="geometry"/></mxCell>
+        <mxCell id="11" value="+ CanHandle(ctx : IncidentSlaContext) : bool
++ CalculateResponseDeadline(ctx) : DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="8"><mxGeometry y="59.2" width="302" height="39.4" as="geometry"/></mxCell>
+        <mxCell id="12" value="«interface»
+ISearchScoringStrategy" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=39;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f0fdfa;strokeColor=#0f766e;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="829" y="26" width="515" height="97.6" as="geometry"/></mxCell>
+        <mxCell id="13" value="+ StrategyName : string
++ ExtractTokens(rawQuery : string?) : IReadOnlyList&lt;string&gt;
++ Evaluate(rawQuery : string?, weightedFields : string?[]) : SearchMatchResult" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="12"><mxGeometry y="39" width="515" height="58.599999999999994" as="geometry"/></mxCell>
+        <mxCell id="14" value="WeightedNaturalSearchStrategy" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="722" y="148" width="352" height="129" as="geometry"/></mxCell>
+        <mxCell id="15" value="- StopWords : HashSet&lt;string&gt;
+- SeparatorRegex : Regex
++ StrategyName : string" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="14"><mxGeometry y="27" width="352" height="58.599999999999994" as="geometry"/></mxCell>
+        <mxCell id="16" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="14"><mxGeometry y="85.6" width="352" height="4" as="geometry"/></mxCell>
+        <mxCell id="17" value="+ ExtractTokens(q : string?) : IReadOnlyList&lt;string&gt;
++ Evaluate(q, fields) : SearchMatchResult" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="14"><mxGeometry y="89.6" width="352" height="39.4" as="geometry"/></mxCell>
+        <mxCell id="18" value="ExactPrefixSearchStrategy" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="1098" y="148" width="352" height="98.6" as="geometry"/></mxCell>
+        <mxCell id="19" value="+ StrategyName : string" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="18"><mxGeometry y="27" width="352" height="28.2" as="geometry"/></mxCell>
+        <mxCell id="20" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="18"><mxGeometry y="55.2" width="352" height="4" as="geometry"/></mxCell>
+        <mxCell id="21" value="+ ExtractTokens(q : string?) : IReadOnlyList&lt;string&gt;
++ Evaluate(q, fields) : SearchMatchResult" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="18"><mxGeometry y="59.2" width="352" height="39.4" as="geometry"/></mxCell>
+        <mxCell id="22" value="«interface»
+IReportExporter" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=39;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f0fdfa;strokeColor=#0f766e;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="409" y="335" width="671" height="112.8" as="geometry"/></mxCell>
+        <mxCell id="23" value="+ FormatName : string
++ ContentType : string
++ FileExtension : string
++ Export(title : string, subtitle : string, headers : List&lt;string&gt;, rows : List&lt;List&lt;string&gt;&gt;) : byte[]" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="22"><mxGeometry y="39" width="671" height="73.8" as="geometry"/></mxCell>
+        <mxCell id="24" value="ExcelReportExporter" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="217" y="500" width="333" height="113.8" as="geometry"/></mxCell>
+        <mxCell id="25" value="+ FormatName : string = &quot;excel&quot;
++ ContentType : string
++ FileExtension : string = &quot;.xlsx&quot;" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="24"><mxGeometry y="27" width="333" height="58.599999999999994" as="geometry"/></mxCell>
+        <mxCell id="26" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="24"><mxGeometry y="85.6" width="333" height="4" as="geometry"/></mxCell>
+        <mxCell id="27" value="+ Export(title, subtitle, headers, rows) : byte[]" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="24"><mxGeometry y="89.6" width="333" height="24.2" as="geometry"/></mxCell>
+        <mxCell id="28" value="PdfReportExporter" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="578" y="500" width="333" height="113.8" as="geometry"/></mxCell>
+        <mxCell id="29" value="+ FormatName : string = &quot;pdf&quot;
++ ContentType : string
++ FileExtension : string = &quot;.pdf&quot;" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="28"><mxGeometry y="27" width="333" height="58.599999999999994" as="geometry"/></mxCell>
+        <mxCell id="30" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="28"><mxGeometry y="85.6" width="333" height="4" as="geometry"/></mxCell>
+        <mxCell id="31" value="+ Export(title, subtitle, headers, rows) : byte[]" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="28"><mxGeometry y="89.6" width="333" height="24.2" as="geometry"/></mxCell>
+        <mxCell id="32" value="AuditLoggingExporterDecorator" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="939" y="500" width="333" height="144.2" as="geometry"/></mxCell>
+        <mxCell id="33" value="- inner : IReportExporter
+- logger : ILogger&lt;AuditLoggingExporterDecorator&gt;
++ FormatName : string
++ ContentType : string
++ FileExtension : string" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="32"><mxGeometry y="27" width="333" height="89" as="geometry"/></mxCell>
+        <mxCell id="34" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="32"><mxGeometry y="116" width="333" height="4" as="geometry"/></mxCell>
+        <mxCell id="35" value="+ Export(title, subtitle, headers, rows) : byte[]" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="32"><mxGeometry y="120" width="333" height="24.2" as="geometry"/></mxCell>
+        <mxCell id="36" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#0f766e;endSize=10;" edge="1" parent="1" source="4" target="2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="37" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#0f766e;endSize=10;" edge="1" parent="1" source="8" target="2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="38" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#0f766e;endSize=10;" edge="1" parent="1" source="4" target="2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="39" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#0f766e;endSize=10;" edge="1" parent="1" source="14" target="12"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="40" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#0f766e;endSize=10;" edge="1" parent="1" source="18" target="12"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="41" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#0f766e;endSize=10;" edge="1" parent="1" source="14" target="12"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="42" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#0f766e;endSize=10;" edge="1" parent="1" source="24" target="22"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="43" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#0f766e;endSize=10;" edge="1" parent="1" source="28" target="22"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="44" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#0f766e;endSize=10;" edge="1" parent="1" source="32" target="22"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="45" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#0f766e;endSize=10;" edge="1" parent="1" source="24" target="22"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="46" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=diamondThin;startFill=0;endArrow=none;strokeColor=#111827;startSize=12;" edge="1" parent="1" source="32" target="22"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

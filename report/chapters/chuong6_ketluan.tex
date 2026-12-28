@@ -1,0 +1,50 @@
+% ==============================================================================
+% chuong6_ketluan.tex - Chương 6: Kết luận và hướng phát triển
+% ==============================================================================
+
+\chapter{Kết luận và hướng phát triển}\label{chap:ketluan}
+
+\section{Kết quả đạt được}\label{sec:ketqua}
+
+Nhóm đã xây dựng \textit{Hệ thống thông tin quản lý bảo trì thiết bị cho nhà máy gia công cơ khí (Web CMMS)} đáp ứng các yêu cầu cốt lõi của học phần MI4090, thể hiện trên ba phương diện:
+\begin{itemize}[leftmargin=0.9cm]
+    \item \textbf{Nghiệp vụ:} Hiện thực 6 phân hệ, 14 ca sử dụng, 6 biểu mẫu \texttt{BM-01}--\texttt{BM-06} và 7 báo cáo \texttt{BC1}--\texttt{BC7}; khép kín quy trình từ báo hỏng, phê duyệt, giao việc, xuất phụ tùng đến nghiệm thu và đóng lệnh. Hệ thống có vùng tra cứu thiết bị công khai và vùng tác nghiệp phân quyền theo 5 vai trò.
+    \item \textbf{Thiết kế:} Tổ chức kiến trúc phân tầng, trong đó tầng Service không phụ thuộc trực tiếp EF Core; 22/27 thực thể được đóng gói theo hướng Rich Domain Model; áp dụng 4 mẫu thiết kế GoF tại 6 điểm \cite{gamma1994design,martin2017clean,fowler2002patterns,evans2003domain}. Cơ sở dữ liệu gồm 27 bảng, thiết kế theo chuẩn 3NF (chứng minh trên 3 bảng liên kết).
+    \item \textbf{Kiểm thử và bảo mật:} 139/139 ca kiểm thử tự động đạt trong phạm vi kịch bản đã thiết kế; sử dụng JWT, phân quyền RBAC, kiểm soát tương tranh và giao dịch ACID; đã khắc phục 4 lỗ hổng bảo mật \texttt{S1}--\texttt{S4} (Mục~\ref{subsec:baomat}).
+\end{itemize}
+
+\section{Hạn chế}\label{sec:hanche}
+
+Phiên bản hiện tại còn bốn nhóm hạn chế chính:
+\begin{enumerate}[label=\textbf{H\arabic*.},leftmargin=1.1cm]
+    \item \textbf{Nghiệp vụ:} Lịch bảo trì phòng ngừa chỉ dựa trên thời gian lịch; chưa tính MTBF, MTTR, Availability và OEE; chưa quản lý chi phí, đa kho hay liên thông ERP.
+    \item \textbf{Tương tác hiện trường và bảo mật doanh nghiệp:} Chưa có ứng dụng di động ngoại tuyến, thông báo tức thời và xác thực SSO/2FA.
+    \item \textbf{Kiến trúc:} Còn 5 thực thể chưa đóng gói, một số thành phần truy cập trực tiếp \texttt{CmmsDbContext} và quy ước đặt tên chưa thống nhất. Khóa đồng bộ và bộ xử lý sự kiện mới phù hợp với một instance; nhật ký kiểm toán chỉ được bảo vệ ở tầng ứng dụng.
+    \item \textbf{Kiểm định và triển khai:} Chưa đo độ phủ mã và hiệu năng dưới tải; chưa có kiểm thử giao diện tự động, CI/CD và Docker Compose.
+\end{enumerate}
+
+\section{Hướng phát triển}\label{sec:huong-phat-trien}
+
+Các hướng phát triển được sắp xếp theo mức ưu tiên trong Bảng~\ref{tab:roadmap}.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Lộ trình phát triển đề xuất}
+\label{tab:roadmap}
+\begin{tabularx}{\textwidth}{|L{2.8cm}|Y|C{2cm}|}
+\hline
+\rowcolor{cklhead}
+\textbf{Giai đoạn} & \textbf{Hạng mục phát triển} & \textbf{Khắc phục} \\
+\hline
+\textbf{Ngắn hạn}\newline (1--3 tháng) & Hoàn thiện đóng gói và chuẩn hóa kiến trúc; đo độ phủ mã, hiệu năng; kiểm thử giao diện, CI/CD, Docker; báo cáo MTBF, MTTR, OEE \cite{iso14224,iso22400} & \texttt{H1}, \texttt{H3}, \texttt{H4} \\
+\hline
+\rowcolor{cklzebra}
+\textbf{Trung hạn}\newline (3--9 tháng) & Quản lý chi phí, mua sắm và đa kho; ứng dụng di động, quét QR; cảnh báo tức thời; SSO/2FA; phân quyền nhật ký ở tầng CSDL & \texttt{H1}, \texttt{H2}, \texttt{H3} \\
+\hline
+\textbf{Dài hạn}\newline (trên 9 tháng) & Kết nối IoT/PLC \cite{opcua_foundation}; bảo trì dự đoán; liên thông ERP/MES; mở rộng đa máy chủ, đa nhà máy & \texttt{H1}, \texttt{H3} \\
+\hline
+\end{tabularx}
+\end{table}
+
+Tóm lại, đề tài đã số hóa quy trình bảo trì của nhà máy gia công cơ khí trên nền kiến trúc hướng đối tượng, phân tầng rõ ràng. Đây là cơ sở để tiếp tục khắc phục các hạn chế và mở rộng hệ thống theo lộ trình đã đề xuất.

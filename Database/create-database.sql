@@ -157,14 +157,36 @@ CREATE TABLE `NHOM_THIET_BI` (
     PRIMARY KEY (`NhomThietBiId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Danh mục nhóm thiết bị và cụm con';
 
--- Bảng 9: DANH_MUC_MA_LOI (Danh mục mã sự cố chuẩn hóa)
+-- Bảng 9: DANH_MUC_MA_LOI (Danh mục mã sự cố chuẩn hóa & Kiểm soát tri thức)
 DROP TABLE IF EXISTS `DANH_MUC_MA_LOI`;
 CREATE TABLE `DANH_MUC_MA_LOI` (
     `MaLoiId` VARCHAR(20) NOT NULL,
     `TenLoaiSuCo` VARCHAR(100) NOT NULL,
     `MoTaDauHieu` VARCHAR(255) NOT NULL,
-    PRIMARY KEY (`MaLoiId`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Danh mục mã lỗi sự cố chuẩn hóa';
+    `NhomThietBiId` VARCHAR(30) NULL,
+    `PhanHeKyThuat` VARCHAR(30) NOT NULL DEFAULT 'CoKhi',
+    `NguonGocMaLoi` VARCHAR(30) NOT NULL DEFAULT 'ManualNSX',
+    `MucUuTienMacDinhId` INT NULL,
+    `HuongDanXuLyNhanh` TEXT NULL,
+    `BienPhapPhongNguaChuan` TEXT NULL,
+    `TrangThaiDuyet` VARCHAR(20) NOT NULL DEFAULT 'DaDuyet',
+    `NguoiDeXuatId` VARCHAR(20) NULL,
+    `NguoiDuyetId` VARCHAR(20) NULL,
+    `NgayCapNhat` DATETIME NULL,
+    PRIMARY KEY (`MaLoiId`),
+    KEY `IDX_MaLoi_TrangThai_Nhom` (`TrangThaiDuyet`, `NhomThietBiId`, `PhanHeKyThuat`),
+    CONSTRAINT `CHK_MaLoi_PhanHe` CHECK (`PhanHeKyThuat` IN ('CoKhi', 'Dien', 'ThuyLuc', 'KhiNen', 'DieuKhienCNC', 'Nhiet', 'Chung')),
+    CONSTRAINT `CHK_MaLoi_NguonGoc` CHECK (`NguonGocMaLoi` IN ('ManualNSX', 'TieuChuanISO', 'PhanTichFMEA', 'ThucTeXuong')),
+    CONSTRAINT `CHK_MaLoi_TrangThaiDuyet` CHECK (`TrangThaiDuyet` IN ('ChoDuyet', 'DaDuyet', 'NgungApDung')),
+    CONSTRAINT `FK_MaLoi_NhomThietBi` FOREIGN KEY (`NhomThietBiId`)
+        REFERENCES `NHOM_THIET_BI` (`NhomThietBiId`) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT `FK_MaLoi_MucUuTien` FOREIGN KEY (`MucUuTienMacDinhId`)
+        REFERENCES `CAU_HINH_MUC_UU_TIEN` (`MucUuTienId`) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT `FK_MaLoi_NguoiDeXuat` FOREIGN KEY (`NguoiDeXuatId`)
+        REFERENCES `NHAN_VIEN` (`NhanVienId`) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT `FK_MaLoi_NguoiDuyet` FOREIGN KEY (`NguoiDuyetId`)
+        REFERENCES `NHAN_VIEN` (`NhanVienId`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Danh mục mã lỗi sự cố chuẩn hóa (2 bước đề xuất/duyệt)';
 
 -- Bảng 10: THIET_BI (Hồ sơ lý lịch tài sản thiết bị)
 DROP TABLE IF EXISTS `THIET_BI`;
@@ -364,6 +386,7 @@ CREATE TABLE `LENH_BAO_TRI` (
     `NhanXetNghiemThu` TEXT NULL,
     `NguoiTaoId` VARCHAR(20) NULL,
     `NguoiDuyetDongId` VARCHAR(20) NULL,
+    `RowVersion` INT NOT NULL DEFAULT 1,
     PRIMARY KEY (`LenhBaoTriId`),
     KEY `IDX_LenhBaoTri_ThietBi_ThoiGian` (`ThietBiId`, `ThoiGianDuKienBatDau`),
     KEY `IDX_LenhBaoTri_TrangThai` (`TrangThaiLenh`, `MucUuTienId`),
@@ -463,8 +486,10 @@ CREATE TABLE `BAO_CAO_SU_CO` (
     `MucDoAnhHuongPhanTram` INT NOT NULL DEFAULT 100,
     `BienPhapKhacPhuc` TEXT NOT NULL,
     `NguoiLapBaoCaoId` VARCHAR(20) NOT NULL,
+    `LaBaiHocTieuBieu` TINYINT(1) NOT NULL DEFAULT 0,
     PRIMARY KEY (`BaoCaoSuCoId`),
     UNIQUE KEY `UQ_BaoCao_Lenh` (`LenhBaoTriId`),
+    KEY `IDX_BaoCaoSuCo_TieuBieu` (`LaBaiHocTieuBieu`, `MaLoiChinhThucId`),
     CONSTRAINT `CHK_BaoCao_AnhHuong` CHECK (`MucDoAnhHuongPhanTram` BETWEEN 0 AND 100),
     CONSTRAINT `FK_BaoCao_Lenh` FOREIGN KEY (`LenhBaoTriId`) 
         REFERENCES `LENH_BAO_TRI` (`LenhBaoTriId`) ON DELETE CASCADE ON UPDATE CASCADE,
@@ -491,6 +516,7 @@ CREATE TABLE `PHU_TUNG` (
     `SoLuongDangDuTru` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     `MucTonToiThieu` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     `MoTa` VARCHAR(255) NULL,
+    `RowVersion` INT NOT NULL DEFAULT 1,
     PRIMARY KEY (`PhuTungId`),
     KEY `IDX_PhuTung_CanhBaoTon` (`SoLuongTonHienCo`, `SoLuongDangDuTru`, `MucTonToiThieu`),
     CONSTRAINT `CHK_PhuTung_Loai` CHECK (`LoaiPhuTung` IN ('CoKhi', 'Dien', 'TieuHao', 'DungCu'))

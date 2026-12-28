@@ -1,0 +1,201 @@
+@startuml
+' Hình 3.4: Sơ đồ lớp chuyên biệt 1 — Kế thừa chứng từ và thực thể miền
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Times New Roman"
+skinparam ClassFontStyle bold
+hide circle
+
+abstract class "CmmsDocumentBase" as docbase {
+  + DocumentCode : string
+  + Status : string
+  + CreatedAt : DateTime
+  --
+  {abstract} + ValidateBeforeSubmit() : void
+  + GetAuditLabel() : string
+}
+
+class "DocumentSubmissionValidator" as validator {
+  + ValidateAndBuildAuditLabel(doc : CmmsDocumentBase) : string
+  + ValidateBatch(docs : IEnumerable<CmmsDocumentBase>) : IReadOnlyList<string>
+}
+
+class "DANH_MUC_MA_LOI" as fault {
+  + MaLoiId : string
+  + TrangThaiDuyet : string
+  + /IsSystemFallback : bool
+  --
+  {static} + ProposeByTechnician(...) : DANH_MUC_MA_LOI
+  {static} + CreateApproved(...) : DANH_MUC_MA_LOI
+  + Approve(id : string, now : DateTime, ...) : void
+  + Deactivate(id : string, now : DateTime) : void
+}
+
+class "LENH_BAO_TRI" as wo {
+  - _phanCongKtvs : List<PHAN_CONG_KTV>
+  - _ketQuaChecklists : List<KET_QUA_CHECKLIST>
+  + TrangThaiLenh : string
+  + RowVersion : int
+  --
+  {static} + CreateIncident(...) : LENH_BAO_TRI
+  {static} + CreatePreventive(...) : LENH_BAO_TRI
+  + AssignTechnician(...) : PHAN_CONG_KTV
+  + StartOrResume(at : DateTime) : void
+  + Pause(reason : string) : void
+  + Complete(end : DateTime, ...) : void
+  + AcceptHandover(...) : void
+  + Close(nguoiDuyetDongId : string) : void
+  + Cancel(reason : string) : void
+}
+
+class "KE_HOACH_BAO_TRI" as plan {
+  + DonViChuKy : string
+  + GiaTriChuKy : int
+  + NgayBatDauApDung : DateOnly
+  + NgayDenHanTiepTheo : DateOnly
+  --
+  {static} + Create(...) : KE_HOACH_BAO_TRI
+  + UpdateSchedule(...) : void
+  + Deactivate() : void
+  + RecordWorkOrderClosed(done, next) : void
+}
+
+class "YEU_CAU_BAO_TRI" as yc {
+  + TrangThaiYeuCau : string
+  + MayDangDung : bool
+  + HanPhanHoi : DateTime
+  --
+  {static} + Create(...) : YEU_CAU_BAO_TRI
+  + Approve(...) : void
+  + Reject(...) : void
+  + Cancel() : void
+  + IsOverdue(now : DateTime) : bool
+}
+
+class "PHIEU_DU_TRU_XUAT_DUNG" as px {
+  + LenhBaoTriId : string
+  + TrangThaiPhieu : string
+  + ChiTiets : ICollection<CHI_TIET_PHIEU_XUAT>
+  --
+  {static} + Create(...) : PHIEU_DU_TRU_XUAT_DUNG
+  + SubmitActualUsage(id, at, over) : void
+  + ApproveOverReserve(id, at) : void
+  + RejectOverReserve(id, at, reason) : void
+  + ConfirmDeductStock(id, at) : void
+  + Cancel(reason : string?) : void
+}
+
+class "PHIEU_CAP_NHAT_TON_KHO" as cnk {
+  + LoaiCapNhat : string
+  + TrangThaiPhieu : string
+  + ChiTiets : ICollection<CHI_TIET_CAP_NHAT_TON_KHO>
+  --
+  {static} + Create(...) : PHIEU_CAP_NHAT_TON_KHO
+  + Confirm(id : string, at : DateTime) : void
+  + Reject(id : string, at : DateTime) : void
+  + ValidateBeforeSubmit() : void
+}
+
+class "TAI_KHOAN" as acc {
+  {static} + MaxFailedAttempts : int = 5
+  {static} + TemporaryLockDuration : TimeSpan
+  + SoLanDangNhapSai : int
+  + ThoiDiemMoKhoaTam : DateTime?
+  --
+  {static} + CreatePending(...) : TAI_KHOAN
+  + RegisterFailedLogin(now : DateTime) : bool
+  + IsTemporarilyLocked(now : DateTime) : bool
+  + Lock() : void
+  + Unlock() : void
+}
+
+class "NHAN_VIEN" as emp {
+  + NhanVienId : string
+  + CaLamViec : string?
+  + TrangThaiSanSang : string?
+  --
+  {static} + Create(...) : NHAN_VIEN
+  + SetReadiness(readiness : string) : void
+  + MarkResigned() : void
+}
+
+class "PHAN_CONG_KTV" as pc {
+  + KhungGioBatDau : DateTime
+  + KhungGioKetThuc : DateTime
+  + SoGioCongThucTe : decimal
+  + TrangThaiPhanCong : string
+  --
+  {static} + Create(...) : PHAN_CONG_KTV
+  + AddWorkedHours(hours : decimal) : void
+  + Complete(explicitHours : decimal?) : void
+  + CancelTransfer() : void
+}
+
+class "BAO_CAO_SU_CO" as bcsc {
+  + LenhBaoTriId : string
+  + MaLoiChinhThucId : string
+  + /DowntimeHours : double
+  --
+  {static} + Create(...) : BAO_CAO_SU_CO
+  + UpdateReport(...) : void
+  + EnsureStoppageWindow(s, e) : void
+}
+
+class "THIET_BI" as tb {
+  + ThietBiId : string
+  + ThietBiChaId : string?
+  + TrangThaiVanHanh : string
+  + NgayDuaVaoSuDung : DateOnly
+  --
+  {static} + Create(...) : THIET_BI
+  + UpdateInfo(...) : void
+  + UpdateStatus(newStatus : string) : void
+}
+
+class "CHI_TIET_PHIEU_XUAT" as ctpx {
+  + ChiTietId : long
+  + SoLuongDuTru : decimal
+  + SoLuongThucDung : decimal?
+}
+
+class "PHU_TUNG" as pt {
+  + SoLuongTonHienCo : decimal
+  + SoLuongDangDuTru : decimal
+  + /TonKhoKhaDung : decimal
+  + /IsDuoiMucToiThieu : bool
+  --
+  + Reserve(qty : decimal, bo : bool) : void
+  + ReleaseReservation(qty, clamp) : void
+  + Consume(actual, release, ...) : void
+  + AdjustStock(delta, ...) : void
+}
+
+class "CHI_TIET_CAP_NHAT_TON_KHO" as ctnk {
+  + ChiTietCapNhatId : long
+  + SoLuongThayDoi : decimal
+}
+
+validator ..> docbase
+fault --|> docbase
+wo --|> docbase
+plan --|> docbase
+yc --|> docbase
+px --|> docbase
+cnk --|> docbase
+wo "1" *-- "0..1" bcsc
+wo "1" *-- "0..*" pc
+pc "0..*" --> "1" emp
+acc "0..1" -- "1" emp
+bcsc "0..*" --> "1" fault
+yc "0..*" -- "1" tb
+plan "0..*" -- "1" tb
+wo "0..*" -- "1" tb
+tb "0..1" o-- "0..*" tb
+px "1" *-- "1..*" ctpx
+cnk "1" *-- "1..*" ctnk
+ctpx "0..*" -- "1" pt
+ctnk "0..*" -- "1" pt
+
+@enduml

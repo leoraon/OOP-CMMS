@@ -127,6 +127,10 @@ export const LoaiThaoTacLabelMap: Record<string, { label: string; color: string 
   PhatLenhBaoTri: { label: 'Phát lệnh bảo trì', color: 'blue' },
   HuyLenhBaoTri: { label: 'Hủy lệnh bảo trì', color: 'red' },
   DuyetDongLenh: { label: 'Phê duyệt đóng lệnh', color: 'green' },
+  DeXuatMaLoi: { label: 'Đề xuất mã lỗi mới', color: 'gold' },
+  PheDuyetMaLoi: { label: 'Phê duyệt / chuẩn hóa mã lỗi', color: 'cyan' },
+  DanhDauBaiHocTieuBieu: { label: 'Đánh dấu bài học tiêu biểu', color: 'orange' },
+  TraCuuTriThuc: { label: 'Tra cứu kho tri thức', color: 'geekblue' },
   ThaoTacDuLieu: { label: 'Thao tác dữ liệu', color: 'default' },
 };
 
