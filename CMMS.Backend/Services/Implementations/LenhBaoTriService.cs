@@ -222,6 +222,11 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
             var saved = await _repo.GetDetailReadOnlyAsync(woId) ?? lenh;
             return ApiResponse<LenhBaoTriDto>.Ok(MapDto(saved, now), "Đã khởi tạo lệnh sửa chữa.");
         }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
+        }
         catch (Exception ex)
         {
             await _uow.RollbackAsync();
@@ -334,6 +339,11 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
             await _uow.SaveChangesAsync();
             await _uow.CommitAsync();
             return ApiResponse<bool>.Ok(true, "Đã cập nhật hồ sơ chuyên môn kỹ thuật viên.");
+        }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
         }
         catch (Exception ex)
         {
@@ -456,6 +466,20 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
                 }
             }
 
+            var existingRunningAssignments = lenh.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DangThucHien
+                ? lenh.PhanCongKtvs
+                    .Where(p => p.TrangThaiPhanCong == CmmsConstants.TrangThaiPhanCong.DangLam)
+                    .ToList()
+                : [];
+
+            if (existingRunningAssignments.Count > 0)
+            {
+                var currentSegStart = await _repo.GetLastActiveSegmentStartAsync(
+                    lenhBaoTriId,
+                    lenh.ThoiDiemThucTeBatDau ?? now);
+                AccumulateActiveSegmentHours(existingRunningAssignments, currentSegStart, now);
+            }
+
             var pc = lenh.AssignTechnician(
                 req.KyThuatVienId,
                 nguoiPhanCongId,
@@ -464,7 +488,8 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
                 vaiTro,
                 now);
 
-            if (lenh.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DangThucHien)
+            var joinedRunningWo = lenh.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DangThucHien;
+            if (joinedRunningWo)
                 pc.StartWork();
 
             await _uow.SaveChangesAsync();
@@ -478,6 +503,15 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
                     CmmsConstants.LoaiThaoTacLog.DieuPhoiThucHienLenh,
                     paused.WoId,
                     $"[WO_PAUSE] Tạm dừng do chen ngang khẩn cấp: {paused.Reason}");
+            }
+
+            if (joinedRunningWo)
+            {
+                await _audit.WriteAsync(
+                    null,
+                    CmmsConstants.LoaiThaoTacLog.DieuPhoiThucHienLenh,
+                    lenhBaoTriId,
+                    $"[WO_RESUME] Phân công bổ sung KTV {ktv.NhanVienId} tham gia lệnh đang thực hiện {lenhBaoTriId}.");
             }
 
             await _uow.CommitAsync();
@@ -503,6 +537,11 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
                 SoGioCongThucTe = 0m,
                 TrangThaiPhanCong = pc.TrangThaiPhanCong
             }, "Đã phân công kỹ thuật viên thực hiện lệnh.", warnings);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
         }
         catch (Exception ex)
         {
@@ -576,6 +615,11 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
                     ? "Đã chốt giờ công, gỡ phân công KTV và tự động chuyển lệnh sang Tạm dừng để chờ điều phối lại."
                     : "Đã hủy phân công kỹ thuật viên.");
         }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
+        }
         catch (Exception ex)
         {
             await _uow.RollbackAsync();
@@ -617,6 +661,9 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
                      && (lenh.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DaPhanCong || p.KyThuatVienId == actorNhanVienId))
             .ToList();
 
+        if (lenh.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DangThucHien && toStart.Count == 0)
+            return ApiResponse<bool>.Ok(true, "Lệnh bảo trì đang được thực hiện.");
+
         foreach (var pc in toStart)
         {
             var busyWo = await _repo.FindOtherRunningWoForKtvAsync(lenhBaoTriId, pc.KyThuatVienId, []);
@@ -627,10 +674,25 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
         await _uow.BeginTransactionAsync();
         try
         {
+            bool wasAlreadyRunning = lenh.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DangThucHien;
+            if (wasAlreadyRunning)
+            {
+                var alreadyRunning = lenh.PhanCongKtvs
+                    .Where(p => p.TrangThaiPhanCong == CmmsConstants.TrangThaiPhanCong.DangLam)
+                    .ToList();
+                if (alreadyRunning.Count > 0)
+                {
+                    var segStart = await _repo.GetLastActiveSegmentStartAsync(
+                        lenhBaoTriId,
+                        lenh.ThoiDiemThucTeBatDau ?? now);
+                    AccumulateActiveSegmentHours(alreadyRunning, segStart, now);
+                }
+            }
+
             foreach (var pc in toStart)
                 pc.StartWork();
 
-            if (lenh.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DaPhanCong)
+            if (!wasAlreadyRunning)
                 lenh.StartOrResume(now);
 
             await _uow.SaveChangesAsync();
@@ -638,14 +700,20 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
             await _repo.RefreshTechnicianReadinessAsync(toStart.Select(p => p.KyThuatVienId));
             await _uow.SaveChangesAsync();
 
+            var marker = wasAlreadyRunning ? "[WO_RESUME]" : "[WO_START]";
             await _audit.WriteAsync(
                 actorTaiKhoanId > 0 ? actorTaiKhoanId : null,
                 CmmsConstants.LoaiThaoTacLog.DieuPhoiThucHienLenh,
                 lenhBaoTriId,
-                $"[WO_START] Kỹ thuật viên {actorNhanVienId} bắt đầu thực hiện lệnh bảo trì {lenhBaoTriId}.");
+                $"{marker} Kỹ thuật viên {actorNhanVienId} bắt đầu thực hiện lệnh bảo trì {lenhBaoTriId}.");
 
             await _uow.CommitAsync();
             return ApiResponse<bool>.Ok(true, "Đã bắt đầu thực hiện lệnh bảo trì.");
+        }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
         }
         catch (Exception ex)
         {
@@ -702,6 +770,11 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
                 $"[WO_PAUSE] Tạm dừng lệnh bảo trì {lenhBaoTriId}: {lenh.LyDoTamDung}");
             await _uow.CommitAsync();
             return ApiResponse<bool>.Ok(true, "Đã tạm dừng lệnh bảo trì và tự động ghi nhận giờ công phiên làm việc hiện tại.");
+        }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
         }
         catch (Exception ex)
         {
@@ -783,6 +856,11 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
             await _uow.CommitAsync();
             return ApiResponse<bool>.Ok(true, "Đã tiếp tục thực hiện lệnh bảo trì.");
         }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
+        }
         catch (Exception ex)
         {
             await _uow.RollbackAsync();
@@ -848,6 +926,7 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
             {
                 if (string.IsNullOrWhiteSpace(actorNhanVienId)
                     && !hadPause
+                    && !activeAssignments.Any(p => p.SoGioCongThucTe > 0)
                     && (req.ThoiDiemThucTeBatDau.HasValue || req.ThoiDiemThucTeKetThuc.HasValue))
                 {
                     var totalHours = Math.Min(9999.99m, Math.Round((decimal)Math.Max(0, (actualEnd - actualStart).TotalHours), 2));
@@ -877,16 +956,13 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
                 {
                     foreach (var pc in activeAssignments) pc.Complete();
                 }
-
-                // Tạm tiếp tục nội bộ trước khi kết thúc qua domain method
-                lenh.StartOrResume(actualStart);
             }
 
-            lenh.Complete(
-                actualEnd,
-                string.IsNullOrWhiteSpace(actorNhanVienId) && req.ThoiDiemThucTeBatDau.HasValue
-                    ? actualStart
-                    : null);
+            DateTime? overrideStart = string.IsNullOrWhiteSpace(actorNhanVienId) && req.ThoiDiemThucTeBatDau.HasValue
+                ? actualStart
+                : (!lenh.ThoiDiemThucTeBatDau.HasValue ? actualStart : null);
+
+            lenh.Complete(actualEnd, overrideStart);
 
             if (lenh.BaoCaoSuCo is { CoDungMay: true })
                 lenh.BaoCaoSuCo.EnsureStoppageWindow(actualStart, actualEnd);
@@ -902,6 +978,11 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
                 $"[WO_FINISH] Hoàn thành thực hiện lệnh bảo trì {lenhBaoTriId}.");
             await _uow.CommitAsync();
             return ApiResponse<bool>.Ok(true, "Đã xác nhận hoàn thành công việc; giờ công thực tế được hệ thống tự động chốt.");
+        }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
         }
         catch (Exception ex)
         {
@@ -998,6 +1079,11 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
             await _uow.RollbackAsync();
             return ApiResponse<List<KetQuaChecklistDto>>.Fail(ex.Message);
         }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
+        }
         catch (Exception ex)
         {
             await _uow.RollbackAsync();
@@ -1026,12 +1112,13 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
             return ApiResponse<BaoCaoSuCoDto>.Fail("Bạn không phải là kỹ thuật viên được phân công vào lệnh sửa chữa này nên không được phép lập Báo cáo xử lý sự cố.");
 
         // QT-10: Chỉ mã lỗi ở trạng thái DaDuyet mới được chọn làm mã lỗi chính thức
-        var fault = await _repo.FindFaultCodeAsync(req.MaLoiChinhThucId);
+        var normalizedFaultCode = req.MaLoiChinhThucId?.Trim().ToUpperInvariant() ?? string.Empty;
+        var fault = await _repo.FindFaultCodeAsync(normalizedFaultCode);
         if (fault == null)
             return ApiResponse<BaoCaoSuCoDto>.Fail("Mã lỗi chính thức không tồn tại.");
         if (fault.TrangThaiDuyet != CmmsConstants.TrangThaiDuyetMaLoi.DaDuyet)
             return ApiResponse<BaoCaoSuCoDto>.Fail(
-                $"Mã lỗi '{req.MaLoiChinhThucId}' đang ở trạng thái '{fault.TrangThaiDuyet}', cần Trưởng BP phê duyệt trước khi dùng chính thức. Có thể chọn tạm mã dự phòng '{CmmsConstants.MaLoiHeThong.ChuaPhanLoai}' để hoàn thành báo cáo sự cố.");
+                $"Mã lỗi '{normalizedFaultCode}' đang ở trạng thái '{fault.TrangThaiDuyet}', cần Trưởng BP phê duyệt trước khi dùng chính thức. Có thể chọn tạm mã dự phòng '{CmmsConstants.MaLoiHeThong.ChuaPhanLoai}' để hoàn thành báo cáo sự cố.");
 
         if (req.MucDoAnhHuongPhanTram is < 0 or > 100)
             return ApiResponse<BaoCaoSuCoDto>.Fail("Mức độ ảnh hưởng phải từ 0% đến 100%.");
@@ -1064,7 +1151,7 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
         {
             report = BAO_CAO_SU_CO.Create(
                 lenhBaoTriId,
-                req.MaLoiChinhThucId,
+                normalizedFaultCode,
                 req.CoDungMay,
                 resolvedStart,
                 resolvedEnd,
@@ -1078,7 +1165,7 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
         else
         {
             report.UpdateReport(
-                req.MaLoiChinhThucId,
+                normalizedFaultCode,
                 req.CoDungMay,
                 resolvedStart,
                 resolvedEnd,
@@ -1208,6 +1295,11 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
             await _uow.CommitAsync();
             return ApiResponse<bool>.Ok(true, "Đã duyệt đóng lệnh bảo trì; thiết bị đã khôi phục trạng thái Đang hoạt động.");
         }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
+        }
         catch (Exception ex)
         {
             await _uow.RollbackAsync();
@@ -1231,6 +1323,9 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
 
         if (string.IsNullOrWhiteSpace(req.LyDoHuy))
             return ApiResponse<bool>.Fail("Bắt buộc nhập lý do hủy lệnh bảo trì.");
+
+        if (await _khoPort.HasConfirmedMaterialSlipAsync(lenhBaoTriId))
+            return ApiResponse<bool>.Fail("Không thể hủy lệnh bảo trì đã có phiếu xuất dùng xác nhận trừ tồn kho vật lý (DaXacNhanTruTon).");
 
         var affectedKtvIds = lenh.PhanCongKtvs.Select(p => p.KyThuatVienId).Distinct().ToList();
         var now = LocalNow;
@@ -1258,6 +1353,11 @@ public class LenhBaoTriService : ILenhBaoTriService, IWorkOrderPort
 
             await _uow.CommitAsync();
             return ApiResponse<bool>.Ok(true, "Đã hủy lệnh bảo trì và giải phóng toàn bộ giữ chỗ vật tư.");
+        }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
         }
         catch (Exception ex)
         {

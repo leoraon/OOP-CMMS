@@ -458,4 +458,197 @@ public sealed class KnowledgeBaseConcurrencyAndSecurityTests
             new MarkTypicalLessonReq { LaBaiHocTieuBieu = true });
         Assert.Equal(HttpStatusCode.OK, allowTypicalRes.StatusCode);
     }
+
+    // 5. Regression B1 + B2 + B4 + B6 + B7: Giờ công khi gọi lặp BatDau & bổ sung KTV giữa lệnh, Concurrency 409 không bị nuốt, Dashboard/BC1/BC3 đồng nhất
+    [Fact]
+    public async Task WorkHours_IdempotentStartAndLateJoinKtv_ConcurrencyBubble_AndDashboardBc3Parity()
+    {
+        using var h = new CMMS.Backend.Tests.Fixtures.TestDbContextHandle();
+        var clock = new CMMS.Backend.Tests.Fixtures.MutableTimeProvider(new DateTime(2026, 12, 10, 8, 0, 0));
+        var audit = new CMMS.Backend.Helpers.AuditLogHelper(h.Db, clock);
+
+        // Thêm KTV thứ 2 (NV004) có cùng chuyên môn NHOM-TIEN-CNC, Ca 1
+        h.Db.NHAN_VIEN.Add(NHAN_VIEN.Create(
+            "NV004", "Phạm Văn Nam", "0900000004", "nam@cmms.vn",
+            "BP-BAOTRI", "KTV Cơ khí", chuyenNganh: "Cơ khí", bacTho: "5/7",
+            caLamViec: CmmsConstants.CaLamViec.Ca1));
+        h.Db.CHUYEN_MON_KTV.Add(CHUYEN_MON_KTV.Create("NV004", "NHOM-TIEN-CNC", "Phụ"));
+        await h.Db.SaveChangesAsync();
+
+        var lenhSvc = new CMMS.Backend.Services.Implementations.LenhBaoTriService(h.Db, audit, clock);
+        var ycSvc = new CMMS.Backend.Services.Implementations.YeuCauService(
+            h.Db,
+            new CMMS.Backend.Helpers.FileStorageHelper(new DummyHostEnv(Path.GetTempPath())),
+            clock);
+
+        var yc = (await ycSvc.TaoYeuCauAsync(new TaoSuaYeuCauReq
+        {
+            ThietBiId = "TB-CNC-01",
+            MoTaTrieuChung = "Rung trục chính kiểm tra giờ công",
+            MayDangDung = true,
+            MucUuTienDeXuatId = 2
+        }, "NV013")).Data!;
+        Assert.True((await ycSvc.DuyetHoacTuChoiAsync(yc.YeuCauId, new DuyetYeuCauReq
+        {
+            LaPheDuyet = true,
+            MucUuTienChinhThucId = 2,
+            HuongXuLy = CmmsConstants.HuongXuLy.SuaChuaKhanCap
+        }, "NV002")).Success);
+
+        var wo = (await lenhSvc.TaoLenhTuYeuCauAsync(new TaoLenhTuYeuCauReq
+        {
+            YeuCauId = yc.YeuCauId,
+            NoiDungCongViec = "Kiểm tra cân bằng động trục chính",
+            ThoiGianDuKienBatDau = new DateTime(2026, 12, 10, 8, 0, 0),
+            ThoiGianDuKienKetThuc = new DateTime(2026, 12, 10, 12, 0, 0)
+        }, "NV002", 3)).Data!;
+
+        // 08:00: Giao NV003 và bắt đầu
+        Assert.True((await lenhSvc.PhanCongKtvAsync(wo.LenhBaoTriId, new PhanCongKtvReq
+        {
+            KyThuatVienId = "NV003",
+            KhungGioBatDau = new DateTime(2026, 12, 10, 8, 0, 0),
+            KhungGioKetThuc = new DateTime(2026, 12, 10, 12, 0, 0),
+            VaiTroTrongLenh = CmmsConstants.VaiTroTrongLenh.ThoChinh
+        }, "NV002")).Success);
+        Assert.True((await lenhSvc.BatDauLenhAsync(wo.LenhBaoTriId, "NV003", 4)).Success);
+
+        // 08:30: Gọi lặp BatDauLenhAsync khi lệnh đã DangThucHien (B1) -> không được xóa mốc 08:00
+        clock.SetLocalTime(new DateTime(2026, 12, 10, 8, 30, 0));
+        Assert.True((await lenhSvc.BatDauLenhAsync(wo.LenhBaoTriId, "NV003", 4)).Success);
+
+        // 09:00: Phân công thêm KTV2 (NV004) khi lệnh đang DangThucHien (B2) -> chốt 1.00h cho NV003 và mở mốc 09:00 cho cả 2
+        clock.SetLocalTime(new DateTime(2026, 12, 10, 9, 0, 0));
+        Assert.True((await lenhSvc.PhanCongKtvAsync(wo.LenhBaoTriId, new PhanCongKtvReq
+        {
+            KyThuatVienId = "NV004",
+            KhungGioBatDau = new DateTime(2026, 12, 10, 9, 0, 0),
+            KhungGioKetThuc = new DateTime(2026, 12, 10, 12, 0, 0),
+            VaiTroTrongLenh = CmmsConstants.VaiTroTrongLenh.ThoPhu
+        }, "NV002")).Success);
+
+        // 10:00: Hoàn thành -> NV003 phải có đúng 2.00h, NV004 phải có đúng 1.00h (không bị cộng khống từ 08:00)
+        clock.SetLocalTime(new DateTime(2026, 12, 10, 10, 0, 0));
+        Assert.True((await lenhSvc.KetThucLenhAsync(wo.LenhBaoTriId, new KetThucLenhReq(), "NV003", 4)).Success);
+
+        var detail = (await lenhSvc.GetDetailAsync(wo.LenhBaoTriId)).Data!;
+        var pc3 = Assert.Single(detail.PhanCong, x => x.KyThuatVienId == "NV003");
+        var pc4 = Assert.Single(detail.PhanCong, x => x.KyThuatVienId == "NV004");
+        Assert.Equal(2.00m, pc3.SoGioCongThucTe);
+        Assert.Equal(1.00m, pc4.SoGioCongThucTe);
+        Assert.Equal(3.00m, detail.TongGioCongThucTe);
+
+        // B6: Báo cáo sự cố trên lệnh DaHuy không được tính vào TongGioDungMayTrongThang của Dashboard
+        var ycCancelled = YEU_CAU_BAO_TRI.Create(
+            "YC-CANCEL-DT-01", "TB-CNC-01", "NV013", new DateTime(2026, 12, 10, 6, 30, 0),
+            "Báo hỏng test lệnh hủy", null, false, 2, new DateTime(2026, 12, 10, 8, 30, 0));
+        h.Db.YEU_CAU_BAO_TRI.Add(ycCancelled);
+        var cancelledWo = LENH_BAO_TRI.CreateIncident(
+            "WO-CANCEL-DT-01", "TB-CNC-01", "YC-CANCEL-DT-01", "Lệnh bị hủy có báo cáo sự cố cũ",
+            2, new DateTime(2026, 12, 10, 7, 0, 0), new DateTime(2026, 12, 10, 9, 0, 0), "NV002");
+        cancelledWo.ForceStateForAuditSeed(CmmsConstants.TrangThaiLenh.DaHuy);
+        h.Db.LENH_BAO_TRI.Add(cancelledWo);
+        h.Db.BAO_CAO_SU_CO.Add(BAO_CAO_SU_CO.Create(
+            "WO-CANCEL-DT-01", "LOI-QUA-NHIET", true,
+            new DateTime(2026, 12, 10, 7, 0, 0), new DateTime(2026, 12, 10, 9, 0, 0),
+            "Hỏng thử", "Nguyên nhân thử", 50, "Hủy", "NV003"));
+        await h.Db.SaveChangesAsync();
+
+        var dashSvc = new CMMS.Backend.Services.Implementations.DashboardService(h.Db, clock);
+        var dashSummary = (await dashSvc.GetSummaryAsync()).Data!;
+        Assert.Equal(0, dashSummary.TongGioDungMayTrongThang);
+
+        // B4: Đảm bảo ConcurrencyConflictException từ EfUnitOfWork nổi lên khỏi Service (không bị nuốt thành HTTP 400)
+        using var staleCtx = new CmmsDbContext(new DbContextOptionsBuilder<CmmsDbContext>().UseSqlite(h.Connection).Options);
+        var stalePart = await staleCtx.PHU_TUNG.FirstAsync(p => p.PhuTungId == "PT-VB-6205");
+        var slip = PHIEU_CAP_NHAT_TON_KHO.Create(
+            "CNK-CONC-01", CmmsConstants.LoaiCapNhatKho.DieuChinhKiemKe, null,
+            clock.GetLocalNow().DateTime.AddMinutes(-5), "NV002", "Test concurrency",
+            [new CHI_TIET_CAP_NHAT_TON_KHO { PhuTungId = "PT-VB-6205", SoLuongThayDoi = 1 }]);
+        h.Db.PHIEU_CAP_NHAT_TON_KHO.Add(slip);
+        await h.Db.SaveChangesAsync();
+
+        // Cập nhật RowVersion trên kết nối h.Db trước khi staleCtx gọi XacNhanCapNhatTonKhoAsync
+        await h.Db.Database.ExecuteSqlRawAsync("UPDATE PHU_TUNG SET RowVersion = X'AABBCCDD' WHERE PhuTungId = 'PT-VB-6205'");
+        var staleKhoSvc = new CMMS.Backend.Services.Implementations.KhoService(
+            staleCtx, new CMMS.Backend.Helpers.AuditLogHelper(staleCtx, clock), clock);
+        await Assert.ThrowsAsync<ConcurrencyConflictException>(() =>
+            staleKhoSvc.XacNhanCapNhatTonKhoAsync("CNK-CONC-01", true, "NV001", 2));
+    }
+
+    // 6. Regression S2 + S3: Chặn leo thang quyền USER_MANAGE -> Admin, chặn khóa Admin cuối cùng, chặn IDOR tải ảnh sự cố của Operator khác
+    [Fact]
+    public async Task SecurityRegressions_RoleEscalation_LastAdminLock_AndIncidentPhotoIdor_Blocked()
+    {
+        using var factory = new CmmsWebPortalFactory();
+        factory.WithDb(db =>
+        {
+            var hash = BCrypt.Net.BCrypt.HashPassword("123456");
+
+            // Tạo vai trò 6 chỉ có quyền USER_MANAGE (không có ROLE_MANAGE)
+            db.VAI_TRO.Add(VAI_TRO.Create(6, "Nhân sự quản lý tài khoản", "Chỉ có USER_MANAGE"));
+            db.VAI_TRO_QUYEN.Add(VAI_TRO_QUYEN.Create(6, MaQuyen.USER_MANAGE));
+
+            db.NHAN_VIEN.AddRange(
+                NHAN_VIEN.Create("NV090", "Lê Văn Nhân Sự", "0900000090", "hr@cmms.vn", "BP-QUANLY", "Chuyên viên HR"),
+                NHAN_VIEN.Create("NV091", "Nguyễn Văn Vận Hành B", "0900000091", "opb@cmms.vn", "DC-CNC-01", "Công nhân B"));
+            db.TAI_KHOAN.AddRange(
+                TAI_KHOAN.CreateActive("NV090", "hr.usermgr", hash, 6, factory.Now, "NV020"),
+                TAI_KHOAN.CreateActive("NV091", "op.binh", hash, 5, factory.Now, "NV020"));
+            db.SaveChanges();
+        });
+
+        using var hrClient = await CreateAuthenticatedClientAsync(factory, "hr.usermgr");
+        using var opCuongClient = await CreateAuthenticatedClientAsync(factory, "op.cuong");
+        using var opBinhClient = await CreateAuthenticatedClientAsync(factory, "op.binh");
+
+        int adminTkId = 0;
+        int hrTkId = 0;
+        int opBinhTkId = 0;
+        factory.WithDb(db =>
+        {
+            adminTkId = db.TAI_KHOAN.Single(t => t.TenDangNhap == "admin.hung").TaiKhoanId;
+            hrTkId = db.TAI_KHOAN.Single(t => t.TenDangNhap == "hr.usermgr").TaiKhoanId;
+            opBinhTkId = db.TAI_KHOAN.Single(t => t.TenDangNhap == "op.binh").TaiKhoanId;
+        });
+
+        // S2a: USER_MANAGE không được tự gán hoặc gán vai trò Admin (vaiTroId = 1) cho tài khoản khác
+        var selfEsc = await hrClient.PutAsJsonAsync($"/api/taikhoan/{hrTkId}/vai-tro", new GanVaiTroReq { VaiTroId = 1 });
+        Assert.Equal(HttpStatusCode.BadRequest, selfEsc.StatusCode);
+
+        var otherEsc = await hrClient.PutAsJsonAsync($"/api/taikhoan/{opBinhTkId}/vai-tro", new GanVaiTroReq { VaiTroId = 1 });
+        Assert.Equal(HttpStatusCode.BadRequest, otherEsc.StatusCode);
+
+        // S2b: USER_MANAGE không được khóa hoặc chuyển nghỉ việc tài khoản Admin ROLE_MANAGE hoạt động cuối cùng (admin.hung)
+        var lockLastAdmin = await hrClient.PutAsJsonAsync($"/api/taikhoan/{adminTkId}/khoa-mo", new KhoaMoTaiKhoanReq { Khoa = true, LyDo = "Thử khóa admin cuối" });
+        Assert.Equal(HttpStatusCode.BadRequest, lockLastAdmin.StatusCode);
+
+        var resignLastAdmin = await hrClient.DeleteAsync("/api/nhanvien/NV020");
+        Assert.Equal(HttpStatusCode.BadRequest, resignLastAdmin.StatusCode);
+
+        // S3: op.cuong tạo yêu cầu có ảnh -> op.binh bị chặn 403 Forbidden khi tải /api/yeucau/{id}/anh; chính chủ op.cuong tải 200 OK
+        var createYc = await opCuongClient.PostAsJsonAsync("/api/yeucau", new TaoSuaYeuCauReq
+        {
+            ThietBiId = "TB-CNC-01",
+            MoTaTrieuChung = "Sự cố có ảnh riêng tư",
+            DuongDanAnhSuCo = "/anh-su-co/YC-2026-CM001.jpg",
+            MayDangDung = false,
+            MucUuTienDeXuatId = 3
+        });
+        Assert.Equal(HttpStatusCode.OK, createYc.StatusCode);
+        var ycId = (await createYc.Content.ReadFromJsonAsync<ApiResponse<YeuCauBaoTriDto>>())!.Data!.YeuCauId;
+
+        Assert.Equal(HttpStatusCode.OK, (await opCuongClient.GetAsync($"/api/yeucau/{ycId}/anh")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await opBinhClient.GetAsync($"/api/yeucau/{ycId}/anh")).StatusCode);
+    }
+
+    private sealed class DummyHostEnv(string webRootPath) : Microsoft.AspNetCore.Hosting.IWebHostEnvironment
+    {
+        public string ApplicationName { get; set; } = "CMMS.Tests";
+        public Microsoft.Extensions.FileProviders.IFileProvider WebRootFileProvider { get; set; } = new Microsoft.Extensions.FileProviders.NullFileProvider();
+        public string WebRootPath { get; set; } = webRootPath;
+        public string EnvironmentName { get; set; } = "Development";
+        public string ContentRootPath { get; set; } = webRootPath;
+        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = new Microsoft.Extensions.FileProviders.NullFileProvider();
+    }
 }

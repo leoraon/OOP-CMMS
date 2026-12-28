@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CMMS.Backend.Services.Implementations;
 
 /// <summary>
-/// Phần A (TV2): Báo cáo BC1, BC3, BC4, BC5 và điều phối xuất Excel/PDF theo Decorator + Strategy Pattern (IReportExporter).
+/// Phần A (TV2): Báo cáo BC1, BC4, BC5 và điều phối xuất Excel/PDF theo Decorator + Strategy Pattern (IReportExporter).
 /// Sử dụng IDashboardQueryRepository để hoàn toàn tách biệt EF Core khỏi Service TV2.
 /// </summary>
 public partial class BaoCaoService : IBaoCaoService
@@ -259,7 +259,7 @@ public partial class BaoCaoService : IBaoCaoService
         TryNormalizeRange(filter, out var nStart, out var nEnd, out _);
         var subtitle = $"Kỳ dữ liệu: {nStart:dd/MM/yyyy} – {nEnd:dd/MM/yyyy} | Xuất lúc: {LocalNow:dd/MM/yyyy HH:mm}";
         var bytes = exporter.Export(title, subtitle, headers, rows);
-        var fileName = $"{code}_CMMS_{LocalNow:yyyyMMdd_HHmm}.{exporter.FileExtension}";
+        var fileName = $"{code}_CMMS_{LocalNow:yyyyMMdd_HHmm}.{exporter.FileExtension.TrimStart('.')}";
         return (true, bytes, exporter.ContentType, fileName, string.Empty);
     }
 

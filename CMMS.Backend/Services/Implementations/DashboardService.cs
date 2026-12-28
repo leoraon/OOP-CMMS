@@ -36,6 +36,7 @@ public class DashboardService : IDashboardService
         var now = _timeProvider.GetLocalNow().DateTime;
         var today = DateOnly.FromDateTime(now);
         var monthStart = new DateTime(now.Year, now.Month, 1);
+        var nextMonthStart = monthStart.AddMonths(1);
 
         var fleet = await _equipmentPort.GetFleetSummaryAsync();
         var equipments = await _repo.GetAllEquipmentsWithRelationsAsync();
@@ -74,7 +75,10 @@ public class DashboardService : IDashboardService
                 : 0), 2);
 
         var maintainedDeviceIds = wos
-            .Where(w => w.ThoiGianDuKienBatDau >= monthStart && w.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaHuy)
+            .Where(w => w.ThoiGianDuKienBatDau >= monthStart
+                     && w.ThoiGianDuKienBatDau < nextMonthStart
+                     && w.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaHuy
+                     && w.TrangThaiLenh != CmmsConstants.TrangThaiLenh.MoiTao)
             .Select(w => w.ThietBiId)
             .Distinct()
             .ToHashSet();

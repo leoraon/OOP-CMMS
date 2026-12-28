@@ -1,0 +1,202 @@
+@startuml
+' Hình 3.3: Sơ đồ lớp UML tổng thể (24 lớp và giao diện)
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Times New Roman"
+skinparam ClassFontStyle bold
+hide circle
+
+abstract class "CmmsDocumentBase" as docbase {
+  + DocumentCode : string
+  + Status : string
+  + CreatedAt : DateTime
+  --
+  {abstract} + ValidateBeforeSubmit() : void
+  + GetAuditLabel() : string
+}
+
+class "DocumentSubmissionValidator" as validator {
+  + ValidateAndBuildAuditLabel(doc) : string
+  + ValidateBatch(docs) : IReadOnlyList<string>
+}
+
+abstract class "CmmsDomainException" as exbase {
+  + StatusCode : int
+  + ErrorCode : string
+  --
+  # CmmsDomainException(msg, code, err)
+}
+
+interface "ILenhBaoTriState" as istate {
+  + StateCode : string
+  + EnsureCanStart(wo) : void
+  + EnsureCanClose(wo) : void
+  + EnsureCanCancel(wo) : void
+}
+
+interface "IIncidentSlaPolicy" as isla {
+  + PolicyCode : string
+  + CanHandle(ctx) : bool
+  + CalculateResponseDeadline(ctx)
+}
+
+interface "IReportExporter" as iexp {
+  + FormatName : string
+  + Export(t, s, h, r) : byte[]
+}
+
+class "DANH_MUC_MA_LOI" as fault {
+  + MaLoiId : string
+  + /IsSystemFallback : bool
+  --
+  + Approve(...) : void
+  + Deactivate(...) : void
+}
+
+class "LENH_BAO_TRI" as wo {
+  + TrangThaiLenh : string
+  + RowVersion : int
+  --
+  + AssignTechnician(...) : PHAN_CONG_KTV
+  + Close(id : string) : void
+}
+
+class "KE_HOACH_BAO_TRI" as plan {
+  + DonViChuKy : string
+  + NgayDenHanTiepTheo : DateOnly
+  --
+  + UpdateSchedule(...) : void
+  + Deactivate() : void
+}
+
+class "YEU_CAU_BAO_TRI" as yc {
+  + MayDangDung : bool
+  + HanPhanHoi : DateTime
+  --
+  + Approve(...) : void
+  + IsOverdue(now) : bool
+}
+
+class "PHIEU_DU_TRU_XUAT_DUNG" as px {
+  + LenhBaoTriId : string
+  + TrangThaiPhieu : string
+  --
+  + SubmitActualUsage(...) : void
+  + ConfirmDeductStock(...) : void
+}
+
+class "PHIEU_CAP_NHAT_TON_KHO" as cnk {
+  + LoaiCapNhat : string
+  + TrangThaiPhieu : string
+  --
+  + Confirm(...) : void
+  + Reject(...) : void
+}
+
+class "BAO_CAO_SU_CO" as bcsc {
+  + MaLoiChinhThucId : string
+  + /DowntimeHours : double
+  --
+  + UpdateReport(...) : void
+}
+
+class "PHAN_CONG_KTV" as pc {
+  + SoGioCongThucTe : decimal
+  + TrangThaiPhanCong : string
+  --
+  + AddWorkedHours(h) : void
+  + Complete(h?) : void
+}
+
+class "THIET_BI" as tb {
+  + ThietBiChaId : string?
+  + TrangThaiVanHanh : string
+  --
+  + UpdateStatus(s) : void
+}
+
+class "CHI_TIET_PHIEU_XUAT" as ctpx {
+  + SoLuongDuTru : decimal
+  + SoLuongThucDung : decimal?
+}
+
+class "PHU_TUNG" as pt {
+  + SoLuongTonHienCo : decimal
+  + /TonKhoKhaDung : decimal
+  --
+  + Reserve(qty, bo) : void
+  + Consume(...) : void
+}
+
+class "CHI_TIET_CAP_NHAT_TON_KHO" as ctnk {
+  + SoLuongThayDoi : decimal
+}
+
+class "WorkOrderStateRegistry" as reg {
+  - _states : IReadOnlyDictionary<...>
+  --
+  + Resolve(status) : ILenhBaoTriState
+}
+
+class "CriticalMachineStopSlaPolicy" as sla {
+  {static} + MinimumResponseMinutes : int = 15
+  --
+  + CanHandle(ctx) : bool
+  + CalculateResponseDeadline(ctx)
+}
+
+class "AuditLoggingExporterDecorator" as dec {
+  - inner : IReportExporter
+  - logger : ILogger<...>
+  --
+  + Export(t, s, h, r) : byte[]
+}
+
+interface "IDomainEventHandler<in TEvent>" as ihdl {
+  + HandleAsync(ev, ct) : Task
+}
+
+interface "IKhoInventoryPort" as kport {
+  + HasPendingOrUnconfirmedMaterialSlipAsync(id)
+  + HasConfirmedMaterialSlipAsync(id)
+  + ReleaseReservedPartsForCancelledWorkOrderAsync(id)
+}
+
+class "WorkOrderLifecycleCrossModuleHandler" as hdl {
+  - db : CmmsDbContext
+  - equipmentPort : IEquipmentPort
+  - khoPort : IKhoInventoryPort
+  --
+  + HandleAsync(WorkOrderClosedEvent, ct)
+  + HandleAsync(EquipmentDecommissionedEvent, ct)
+}
+
+validator ..> docbase
+wo ..> exbase
+fault --|> docbase
+wo --|> docbase
+plan --|> docbase
+yc --|> docbase
+px --|> docbase
+cnk --|> docbase
+reg "1" *-- "8" istate
+sla ..|> isla
+dec ..|> iexp
+dec o-- "1" iexp
+hdl ..|> ihdl
+wo "1" *-- "0..1" bcsc
+wo "1" *-- "0..*" pc
+bcsc "0..*" --> "1" fault
+wo "0..*" -- "1" tb
+plan "0..*" -- "1" tb
+yc "0..*" -- "1" tb
+tb "0..1" o-- "0..*" tb
+px "1" *-- "1..*" ctpx
+cnk "1" *-- "1..*" ctnk
+ctpx "0..*" -- "1" pt
+ctnk "0..*" -- "1" pt
+hdl --> "1" kport
+
+@enduml

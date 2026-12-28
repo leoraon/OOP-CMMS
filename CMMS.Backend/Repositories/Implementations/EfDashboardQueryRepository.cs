@@ -19,6 +19,9 @@ public sealed class EfDashboardQueryRepository(CmmsDbContext db) : IDashboardQue
         => db.LENH_BAO_TRI.AsNoTracking()
             .Include(l => l.ThietBi)
             .Include(l => l.MucUuTien)
+            .Where(l => l.ThoiGianDuKienBatDau >= monthStart
+                     || (l.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaDong
+                         && l.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaHuy))
             .ToListAsync();
 
     public Task<List<YEU_CAU_BAO_TRI>> GetPendingRequestsWithDetailsAsync()
@@ -48,6 +51,7 @@ public sealed class EfDashboardQueryRepository(CmmsDbContext db) : IDashboardQue
         => db.BAO_CAO_SU_CO.AsNoTracking()
             .Include(b => b.LenhBaoTri)
             .Where(b => b.CoDungMay
+                     && b.LenhBaoTri.TrangThaiLenh != CmmsConstants.TrangThaiLenh.DaHuy
                      && b.ThoiDiemXayRa.HasValue
                      && b.ThoiDiemKhoiPhuc.HasValue
                      && b.ThoiDiemXayRa.Value >= start

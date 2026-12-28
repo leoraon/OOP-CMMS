@@ -40,5 +40,9 @@ public class PhanQuyenController(IPhanQuyenService svc) : ApiControllerBase
     [HttpPut("/api/taikhoan/{taiKhoanId:int}/vai-tro")]
     [RequirePermission(MaQuyen.ROLE_MANAGE, MaQuyen.USER_MANAGE)]
     public async Task<IActionResult> GanVaiTro(int taiKhoanId, [FromBody] GanVaiTroReq req)
-        => FromResult(await svc.GanVaiTroTaiKhoanAsync(taiKhoanId, req.VaiTroId, CurrentTaiKhoanId));
+        => FromResult(await svc.GanVaiTroTaiKhoanAsync(
+            taiKhoanId,
+            req.VaiTroId,
+            CurrentTaiKhoanId,
+            User.HasPermission(MaQuyen.ROLE_MANAGE)));
 }

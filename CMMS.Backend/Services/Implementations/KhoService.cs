@@ -5,6 +5,7 @@ using CMMS.Backend.Repositories.Implementations;
 using CMMS.Backend.Repositories.Interfaces;
 using CMMS.Backend.Services.Contracts;
 using CMMS.Backend.Services.Interfaces;
+using CMMS.Shared.Domain.Exceptions;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
@@ -319,6 +320,11 @@ public class KhoService : IKhoService
             await _uow.CommitAsync();
             return ApiResponse<bool>.Ok(true, "Đã xác nhận cập nhật tồn kho và ghi nhật ký hệ thống.", warnings);
         }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
+        }
         catch (Exception ex)
         {
             await _uow.RollbackAsync();
@@ -424,6 +430,11 @@ public class KhoService : IKhoService
                 warnings.Count > 0 ? "Đã lập phiếu dự trù và giữ chỗ (có phụ tùng đang thiếu tồn khả dụng)." : "Đã lập phiếu dự trù và giữ chỗ phụ tùng đủ tồn.",
                 warnings);
         }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
+        }
         catch (Exception ex)
         {
             await _uow.RollbackAsync();
@@ -460,6 +471,11 @@ public class KhoService : IKhoService
             await _uow.SaveChangesAsync();
             await _uow.CommitAsync();
             return ApiResponse<bool>.Ok(true, "Đã hủy phiếu dự trù và giải phóng giữ chỗ tồn kho.");
+        }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
         }
         catch (Exception ex)
         {
@@ -617,6 +633,11 @@ public class KhoService : IKhoService
 
             var dto = await LoadPhieuXuatDtoAsync(phieuXuatId);
             return ApiResponse<PhieuDuTruXuatDto>.Ok(dto!, "Đã xác nhận xuất dùng, trừ tồn kho vật lý và khóa sổ phiếu xuất.", warnings);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
         }
         catch (Exception ex)
         {

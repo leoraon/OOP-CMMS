@@ -1,0 +1,157 @@
+@startuml
+' Hình 3.8: Sơ đồ lớp chuyên biệt 5 — Observer và Cross-Module Ports
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Times New Roman"
+skinparam ClassFontStyle bold
+hide circle
+
+interface "IDomainEvent" as ievent {
+  + EventId : Guid
+  + OccurredOn : DateTime
+}
+
+class "WorkOrderStartedEvent" as ev1 {
+  + EventId : Guid
+  + LenhBaoTriId : string
+  + ThietBiId : string
+  + LoaiLenh : string
+  + OccurredOn : DateTime
+}
+
+class "WorkOrderClosedEvent" as ev2 {
+  + EventId : Guid
+  + LenhBaoTriId : string
+  + ThietBiId : string
+  + LoaiLenh : string
+  + TinhTrangSauBaoTri : string
+  + YeuCauId : string?
+  + KeHoachId : string?
+  + OccurredOn : DateTime
+}
+
+class "WorkOrderCancelledEvent" as ev3 {
+  + EventId : Guid
+  + LenhBaoTriId : string
+  + ThietBiId : string
+  + YeuCauId : string?
+  + OccurredOn : DateTime
+}
+
+class "FaultCodeProposedEvent" as ev4 {
+  + EventId : Guid
+  + MaLoiId : string
+  + TenLoaiSuCo : string
+  + NguoiDeXuatId : string
+  + OccurredOn : DateTime
+}
+
+class "EquipmentDecommissionedEvent" as ev5 {
+  + EventId : Guid
+  + ThietBiId : string
+  + ActorNhanVienId : string?
+  + OccurredOn : DateTime
+}
+
+interface "IDomainEventBus" as ibus {
+  + PublishAsync<TEvent>(domainEvent : TEvent, ct : CancellationToken) : Task
+}
+
+class "InProcessDomainEventBus" as bus {
+  - serviceProvider : IServiceProvider
+  - logger : ILogger<InProcessDomainEventBus>
+  --
+  + PublishAsync<TEvent>(domainEvent : TEvent, ct : CancellationToken) : Task
+}
+
+interface "IDomainEventHandler<in TEvent>" as ihdl {
+  + HandleAsync(domainEvent : TEvent, ct : CancellationToken) : Task
+}
+
+class "WorkOrderLifecycleCrossModuleHandler" as hdl {
+  - db : CmmsDbContext
+  - equipmentPort : IEquipmentPort
+  - khoPort : IKhoInventoryPort
+  --
+  + HandleAsync(ev : WorkOrderStartedEvent, ct) : Task
+  + HandleAsync(ev : WorkOrderClosedEvent, ct) : Task
+  + HandleAsync(ev : WorkOrderCancelledEvent, ct) : Task
+  + HandleAsync(ev : EquipmentDecommissionedEvent, ct) : Task
+}
+
+interface "IKhoInventoryPort" as p1 {
+  + HasPendingOrUnconfirmedMaterialSlipAsync(id, ct) : Task<bool>
+  + HasConfirmedMaterialSlipAsync(id, ct) : Task<bool>
+  + ReleaseReservedPartsForCancelledWorkOrderAsync(id, ct) : Task
+}
+
+interface "IEquipmentPort" as p2 {
+  + GetEquipmentBasicAsync(id, ct) : Task<EquipmentBasicInfo?>
+  + GetEquipmentMapAsync(ids, ct) : Task<IReadOnlyDictionary<...>>
+  + GetFleetSummaryAsync(ct) : Task<EquipmentFleetSummary>
+  + UpdateOperatingStatusAsync(id, newStatus, ct) : Task
+}
+
+interface "IWorkOrderPort" as p3 {
+  + WorkOrderExistsAsync(id : string, ct) : Task<bool>
+  + GetWorkOrderStatusAsync(id : string, ct) : Task<string?>
+}
+
+interface "IKnowledgeBaseQueryPort" as p4 {
+  + SuggestFaultCodesAsync(query, nhomId?, ct) : Task<IReadOnlyList<FaultCodeDetailDto>>
+}
+
+class "EfKhoInventoryPort" as a1 {
+  - db : CmmsDbContext
+  --
+  + HasPendingOrUnconfirmedMaterialSlipAsync(id, ct) : Task<bool>
+  + HasConfirmedMaterialSlipAsync(id, ct) : Task<bool>
+  + ReleaseReservedPartsForCancelledWorkOrderAsync(id, ct) : Task
+}
+
+class "EfEquipmentPort" as a2 {
+  - db : CmmsDbContext
+  --
+  + GetEquipmentBasicAsync(id, ct) : Task<EquipmentBasicInfo?>
+  + GetEquipmentMapAsync(ids, ct) : Task<IReadOnlyDictionary<...>>
+  + GetFleetSummaryAsync(ct) : Task<EquipmentFleetSummary>
+  + UpdateOperatingStatusAsync(id, newStatus, ct) : Task
+}
+
+class "LenhBaoTriService" as a3 {
+  - _repo : ILenhBaoTriRepository
+  - _khoPort : IKhoInventoryPort
+  - _equipmentPort : IEquipmentPort
+  - _eventBus : IDomainEventBus
+  - _stateRegistry : IWorkOrderStateRegistry
+  --
+  + WorkOrderExistsAsync(id : string, ct) : Task<bool>
+  + GetWorkOrderStatusAsync(id : string, ct) : Task<string?>
+}
+
+class "KnowledgeBaseService" as a4 {
+  - repo : IKnowledgeBaseRepository
+  - searchStrategy : ISearchScoringStrategy
+  - eventBus : IDomainEventBus
+  --
+  + SuggestFaultCodesAsync(query, nhomId?, ct) : Task<IReadOnlyList<FaultCodeDetailDto>>
+}
+
+ev1 ..|> ievent
+ev2 ..|> ievent
+ev3 ..|> ievent
+ev4 ..|> ievent
+ev5 ..|> ievent
+bus ..|> ibus
+hdl ..|> ihdl
+bus ..> ihdl
+hdl --> "1" p1
+hdl --> "1" p2
+a1 ..|> p1
+a2 ..|> p2
+a3 ..|> p3
+a4 ..|> p4
+
+@enduml

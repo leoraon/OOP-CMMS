@@ -6,7 +6,7 @@
 ## 1. TỔNG QUAN VÀ QUY CHUẨN THIẾT KẾ
 
 ### 1.1. Phạm vi & Mục tiêu
-Tài liệu này cập nhật đặc tả thiết kế Cơ sở dữ liệu (CSDL) vật lý cho **Hệ thống Web Quản lý Bảo trì Thiết bị (Web CMMS)** trong nhà máy gia công cơ khí theo **cấu trúc 6 phân hệ chức năng mới (BFD 6 phân hệ – 21 chức năng chính – 54 chức năng lá)** và mô hình triển khai **truy cập kép mạng LAN nội bộ & Internet HTTPS**.
+Tài liệu này cập nhật đặc tả thiết kế Cơ sở dữ liệu (CSDL) vật lý cho **Hệ thống Web Quản lý Bảo trì Thiết bị (Web CMMS)** trong nhà máy gia công cơ khí theo **cấu trúc 6 phân hệ chức năng mới (BFD 6 phân hệ – 22 chức năng chính – 58 chức năng lá)** và mô hình triển khai **truy cập kép mạng LAN nội bộ & Internet HTTPS**.
 
 Thiết kế giữ nguyên **100% số lượng 27 bảng vật lý chuẩn 3NF** và toàn bộ quan hệ khóa ngoại, chỉ bổ sung các cột nguyên tố phục vụ **Chuẩn hóa & Phê duyệt Mã lỗi 2 bước** trên `DANH_MUC_MA_LOI`, đánh dấu **Bài học tiêu biểu (`LaBaiHocTieuBieu`)** cho Kho tri thức bảo trì trên `BAO_CAO_SU_CO`, token **`RowVersion`** chống xung đột đồng thời (`LENH_BAO_TRI`, `PHU_TUNG`), và **2 cột kiểm toán (`DiaChiIP`, `NguonTruyCap`)** trên bảng `NHAT_KY_HE_THONG` (*Append-Only*).
 

@@ -4,6 +4,7 @@ using CMMS.Backend.Repositories.Implementations;
 using CMMS.Backend.Repositories.Interfaces;
 using CMMS.Backend.Services.Contracts;
 using CMMS.Backend.Services.Interfaces;
+using CMMS.Shared.Domain.Exceptions;
 using CMMS.Shared.DTOs;
 using CMMS.Shared.DTOs.Common;
 using CMMS.Shared.Enums;
@@ -128,9 +129,9 @@ public class YeuCauService : IYeuCauService
                 : mapped
                     .OrderBy(y => GetPriorityTier(y.TrangThaiYeuCau))
                     .ThenByDescending(y =>
-                        GetPriorityTier(y.TrangThaiYeuCau) == 0 ? false : y.IsQuaHanPhanHoi)
+                        GetPriorityTier(y.TrangThaiYeuCau) == 0 ? y.IsQuaHanPhanHoi : false)
                     .ThenBy(y =>
-                        GetPriorityTier(y.TrangThaiYeuCau) == 0 ? 0 : y.ThuTuUuTienHienThi)
+                        GetPriorityTier(y.TrangThaiYeuCau) == 0 ? y.ThuTuUuTienHienThi : 0)
                     .ThenByDescending(y => y.ThoiDiemGui))
             .ToList();
 
@@ -149,7 +150,14 @@ public class YeuCauService : IYeuCauService
         if (string.IsNullOrWhiteSpace(req.MoTaTrieuChung))
             return ApiResponse<YeuCauBaoTriDto>.Fail("Vui lòng mô tả triệu chứng hư hỏng.");
         if (!IsValidRelativeAttachmentPath(req.DuongDanAnhSuCo))
-            return ApiResponse<YeuCauBaoTriDto>.Fail("Đường dẫn ảnh sự cố không hợp lệ.");
+            return ApiResponse<YeuCauBaoTriDto>.Fail("Đường dẫn ảnh sự cố không hợp lệ (chỉ chấp nhận tệp ảnh trong /uploads/suco_anh/ hoặc /anh-su-co/).");
+
+        var normalizedAnh = NormalizeAttachmentPath(req.DuongDanAnhSuCo);
+        if (IsUploadedIncidentPhotoPath(normalizedAnh)
+            && await _repo.IsAttachmentReferencedByOtherAsync(normalizedAnh!, string.Empty))
+        {
+            return ApiResponse<YeuCauBaoTriDto>.Fail("Ảnh sự cố đã được gắn cho một yêu cầu khác, không thể tái sử dụng trái phép.");
+        }
 
         var tb = await _repo.FindEquipmentAsync(req.ThietBiId);
         if (tb == null || tb.TrangThaiVanHanh == CmmsConstants.TrangThaiThietBi.NgungSuDung)
@@ -171,7 +179,7 @@ public class YeuCauService : IYeuCauService
                 nguoiBaoId,
                 now,
                 req.MoTaTrieuChung,
-                req.DuongDanAnhSuCo,
+                normalizedAnh,
                 req.MayDangDung,
                 req.MucUuTienDeXuatId,
                 hanPhanHoi);
@@ -185,6 +193,11 @@ public class YeuCauService : IYeuCauService
 
             var created = await _repo.GetDetailedAsync(maYc);
             return ApiResponse<YeuCauBaoTriDto>.Ok(MapDto(created!, now), "Đã gửi yêu cầu báo hỏng thiết bị.");
+        }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
         }
         catch (Exception ex)
         {
@@ -205,7 +218,7 @@ public class YeuCauService : IYeuCauService
         if (string.IsNullOrWhiteSpace(req.MoTaTrieuChung))
             return ApiResponse<YeuCauBaoTriDto>.Fail("Vui lòng nhập mô tả triệu chứng.");
         if (!IsValidRelativeAttachmentPath(req.DuongDanAnhSuCo))
-            return ApiResponse<YeuCauBaoTriDto>.Fail("Đường dẫn ảnh sự cố không hợp lệ.");
+            return ApiResponse<YeuCauBaoTriDto>.Fail("Đường dẫn ảnh sự cố không hợp lệ (chỉ chấp nhận tệp ảnh trong /uploads/suco_anh/ hoặc /anh-su-co/).");
 
         var mucUuTien = await _repo.FindPriorityAsync(req.MucUuTienDeXuatId);
         if (mucUuTien == null) return ApiResponse<YeuCauBaoTriDto>.Fail("Mức ưu tiên đề xuất không hợp lệ.");
@@ -217,7 +230,14 @@ public class YeuCauService : IYeuCauService
 
         string oldThietBiId = yc.ThietBiId;
         string? oldAnh = yc.DuongDanAnhSuCo;
-        string? newAnh = string.IsNullOrWhiteSpace(req.DuongDanAnhSuCo) ? null : req.DuongDanAnhSuCo.Trim();
+        string? newAnh = NormalizeAttachmentPath(req.DuongDanAnhSuCo);
+
+        if (IsUploadedIncidentPhotoPath(newAnh)
+            && !string.Equals(oldAnh, newAnh, StringComparison.OrdinalIgnoreCase)
+            && await _repo.IsAttachmentReferencedByOtherAsync(newAnh!, yeuCauId))
+        {
+            return ApiResponse<YeuCauBaoTriDto>.Fail("Ảnh sự cố đã được gắn cho một yêu cầu khác, không thể tái sử dụng trái phép.");
+        }
 
         await _uow.BeginTransactionAsync();
         try
@@ -253,11 +273,20 @@ public class YeuCauService : IYeuCauService
             await _uow.SaveChangesAsync();
             await _uow.CommitAsync();
 
-            if (!string.IsNullOrEmpty(oldAnh) && !string.Equals(oldAnh, newAnh, StringComparison.OrdinalIgnoreCase))
+            if (IsUploadedIncidentPhotoPath(oldAnh)
+                && !string.Equals(oldAnh, newAnh, StringComparison.OrdinalIgnoreCase)
+                && !await _repo.IsAttachmentReferencedByOtherAsync(oldAnh!, yeuCauId))
+            {
                 _files.DeleteRelativeFile(oldAnh);
+            }
 
             var updated = await _repo.GetDetailedAsync(yeuCauId);
             return ApiResponse<YeuCauBaoTriDto>.Ok(MapDto(updated!, LocalNow), "Đã cập nhật yêu cầu báo hỏng.");
+        }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
         }
         catch (Exception ex)
         {
@@ -270,12 +299,12 @@ public class YeuCauService : IYeuCauService
     {
         var yc = await _repo.FindAsync(yeuCauId);
         if (yc == null) return ApiResponse<bool>.Fail("Không tìm thấy yêu cầu báo hỏng.");
+        if (!laTruongBp && yc.NguoiBaoId != nguoiHuyId)
+            return ApiResponse<bool>.Fail("Bạn chỉ được hủy yêu cầu do chính mình gửi.");
         if (yc.TrangThaiYeuCau != CmmsConstants.TrangThaiYeuCau.ChoTiepNhan)
             return ApiResponse<bool>.Fail("Chỉ được hủy yêu cầu đang ở trạng thái ChoTiepNhan.");
         if (await _repo.HasLinkedWorkOrderAsync(yeuCauId))
             return ApiResponse<bool>.Fail("Không thể hủy yêu cầu đã phát sinh lệnh bảo trì liên kết.");
-        if (!laTruongBp && yc.NguoiBaoId != nguoiHuyId)
-            return ApiResponse<bool>.Fail("Bạn chỉ được hủy yêu cầu do chính mình gửi.");
 
         await _uow.BeginTransactionAsync();
         try
@@ -288,6 +317,11 @@ public class YeuCauService : IYeuCauService
             await _uow.SaveChangesAsync();
             await _uow.CommitAsync();
             return ApiResponse<bool>.Ok(true, "Đã hủy yêu cầu báo hỏng.");
+        }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
         }
         catch (Exception ex)
         {
@@ -353,6 +387,11 @@ public class YeuCauService : IYeuCauService
             await _uow.CommitAsync();
             var saved = await _repo.GetDetailedAsync(yeuCauId);
             return ApiResponse<YeuCauBaoTriDto>.Ok(MapDto(saved!, now), req.LaPheDuyet ? "Đã phê duyệt yêu cầu báo hỏng." : "Đã từ chối yêu cầu báo hỏng.");
+        }
+        catch (ConcurrencyConflictException)
+        {
+            await _uow.RollbackAsync();
+            throw;
         }
         catch (Exception ex)
         {
@@ -420,6 +459,25 @@ public class YeuCauService : IYeuCauService
         }
     }
 
+    private static readonly HashSet<string> AllowedAttachmentExtensions =
+        new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp" };
+
+    private static string? NormalizeAttachmentPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        var normalized = path.Trim().Replace('\\', '/');
+        return normalized.StartsWith('/') ? normalized : "/" + normalized;
+    }
+
+    private static bool IsUploadedIncidentPhotoPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        var segs = path.Trim().Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
+        return segs.Length == 3
+            && string.Equals(segs[0], "uploads", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(segs[1], "suco_anh", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static bool IsValidRelativeAttachmentPath(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return true;
@@ -428,10 +486,23 @@ public class YeuCauService : IYeuCauService
             return false;
 
         var segs = p.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
-        if (segs.Any(s => s is "." or ".."))
+        if (segs.Length < 2 || segs.Any(s => s is "." or ".."))
             return false;
 
-        return !Path.IsPathRooted(p.TrimStart('/', '\\'));
+        if (Path.IsPathRooted(p.TrimStart('/', '\\')))
+            return false;
+
+        bool isUploaded = segs.Length == 3
+            && string.Equals(segs[0], "uploads", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(segs[1], "suco_anh", StringComparison.OrdinalIgnoreCase);
+        bool isSeeded = segs.Length == 2
+            && string.Equals(segs[0], "anh-su-co", StringComparison.OrdinalIgnoreCase);
+
+        if (!isUploaded && !isSeeded)
+            return false;
+
+        var ext = Path.GetExtension(segs[^1]);
+        return !string.IsNullOrWhiteSpace(ext) && AllowedAttachmentExtensions.Contains(ext);
     }
 
     internal static YeuCauBaoTriDto MapDto(YEU_CAU_BAO_TRI y) => MapDto(y, null);

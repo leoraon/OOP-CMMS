@@ -121,6 +121,14 @@ public class NhanSuService : INhanSuService
         if (dangChuyenNghiViec && nv.TaiKhoan != null && nv.TaiKhoan.TaiKhoanId == actorTaiKhoanId)
             return ApiResponse<NhanVienDto>.Fail("Không thể chuyển chính tài khoản đang đăng nhập sang DaNghiViec.");
 
+        if (dangChuyenNghiViec
+            && nv.TaiKhoan != null
+            && nv.TaiKhoan.TrangThaiTaiKhoan == CmmsConstants.TrangThaiTaiKhoan.DangHoatDong
+            && await IsLastActiveRoleManageAdminAsync(nv.TaiKhoan))
+        {
+            return ApiResponse<NhanVienDto>.Fail("Không thể chuyển sang DaNghiViec đối với tài khoản quản trị hoạt động cuối cùng đang giữ quyền ROLE_MANAGE.");
+        }
+
         if (dangChuyenNghiViec && await _repo.HasActiveWorkOrderExecutionAsync(nhanVienId))
             return ApiResponse<NhanVienDto>.Fail("Không thể chuyển sang DaNghiViec khi nhân viên đang trực tiếp thực hiện lệnh bảo trì.");
 
@@ -163,6 +171,12 @@ public class NhanSuService : INhanSuService
 
         if (nv.TaiKhoan != null && nv.TaiKhoan.TaiKhoanId == actorTaiKhoanId)
             return ApiResponse<bool>.Fail("Không thể ngừng công tác chính tài khoản đang đăng nhập.");
+        if (nv.TaiKhoan != null
+            && nv.TaiKhoan.TrangThaiTaiKhoan == CmmsConstants.TrangThaiTaiKhoan.DangHoatDong
+            && await IsLastActiveRoleManageAdminAsync(nv.TaiKhoan))
+        {
+            return ApiResponse<bool>.Fail("Không thể ngừng công tác đối với tài khoản quản trị hoạt động cuối cùng đang giữ quyền ROLE_MANAGE.");
+        }
         if (await _repo.HasActiveWorkOrderExecutionAsync(nhanVienId))
             return ApiResponse<bool>.Fail("Không thể ngừng công tác khi nhân viên đang trực tiếp thực hiện lệnh bảo trì.");
 
@@ -292,6 +306,8 @@ public class NhanSuService : INhanSuService
                 return ApiResponse<bool>.Fail("Không thể tự khóa tài khoản đang đăng nhập.");
             if (tk.TrangThaiTaiKhoan != CmmsConstants.TrangThaiTaiKhoan.DangHoatDong)
                 return ApiResponse<bool>.Fail("Chỉ có thể khóa tài khoản đang ở trạng thái DangHoatDong.");
+            if (await IsLastActiveRoleManageAdminAsync(tk))
+                return ApiResponse<bool>.Fail("Không thể khóa tài khoản quản trị hoạt động cuối cùng đang giữ quyền ROLE_MANAGE.");
             tk.Lock();
         }
         else
@@ -313,6 +329,13 @@ public class NhanSuService : INhanSuService
             req.Khoa ? $"Khóa tài khoản {tk.TenDangNhap}. Lý do: {req.LyDo}" : $"Mở khóa tài khoản {tk.TenDangNhap}.");
 
         return ApiResponse<bool>.Ok(true, req.Khoa ? "Đã khóa tài khoản." : "Đã mở khóa tài khoản.");
+    }
+
+    private async Task<bool> IsLastActiveRoleManageAdminAsync(TAI_KHOAN tk)
+    {
+        if (!await _repo.RoleHasPermissionAsync(tk.VaiTroId, MaQuyen.ROLE_MANAGE))
+            return false;
+        return !await _repo.ExistsOtherActiveAdminWithPermissionAsync(tk.TaiKhoanId, MaQuyen.ROLE_MANAGE);
     }
 
     private async Task<string?> ValidateNhanVienAsync(NhanVienUpsertReq req, bool isCreate)

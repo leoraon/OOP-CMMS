@@ -94,6 +94,11 @@ public sealed class EfYeuCauRepository(CmmsDbContext db) : IYeuCauRepository
             && (l.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DangThucHien
                 || l.TrangThaiLenh == CmmsConstants.TrangThaiLenh.TamDung));
 
+    public Task<bool> IsAttachmentReferencedByOtherAsync(string attachmentPath, string excludeYeuCauId)
+        => db.YEU_CAU_BAO_TRI.AnyAsync(y =>
+            y.YeuCauId != excludeYeuCauId
+            && y.DuongDanAnhSuCo == attachmentPath);
+
     public async Task AddAsync(YEU_CAU_BAO_TRI entity)
         => await db.YEU_CAU_BAO_TRI.AddAsync(entity);
 }

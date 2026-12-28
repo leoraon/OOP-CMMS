@@ -31,6 +31,11 @@ public class StaticAssetsAndEndpointsTests : IDisposable
 
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
+            builder.UseSetting("JwtSettings:SecretKey", "CMMS_Web_Integration_Test_Secret_Key_Must_Be_Long_Enough_2026!");
+            builder.UseSetting("JwtSettings:Issuer", "CMMS.Backend");
+            builder.UseSetting("JwtSettings:Audience", "CMMS.Web");
+            builder.UseSetting("JwtSettings:ExpireMinutes", "60");
+
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IDbContextOptionsConfiguration<CmmsDbContext>>();

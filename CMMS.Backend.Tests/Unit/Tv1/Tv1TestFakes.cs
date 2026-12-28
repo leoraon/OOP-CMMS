@@ -284,6 +284,11 @@ internal sealed class FakeYeuCauRepository : IYeuCauRepository
 
     public Task<bool> HasActiveWorkOrderAsync(string thietBiId) => Task.FromResult(false);
 
+    public Task<bool> IsAttachmentReferencedByOtherAsync(string attachmentPath, string excludeYeuCauId)
+        => Task.FromResult(Requests.Values.Any(r =>
+            !string.Equals(r.YeuCauId, excludeYeuCauId, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(r.DuongDanAnhSuCo, attachmentPath, StringComparison.OrdinalIgnoreCase)));
+
     public Task AddAsync(YEU_CAU_BAO_TRI entity)
     {
         Requests[entity.YeuCauId] = entity;

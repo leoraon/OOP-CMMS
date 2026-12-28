@@ -113,7 +113,8 @@ public class KeHoachService : IKeHoachService
             req.SoNgaySinhLenhTruoc,
             req.ThoiGianDuKienPhut,
             nextDue,
-            req.MoTa);
+            req.MoTa,
+            req.NgayBatDauApDung);
         entity.ChangeStatus(req.TrangThaiKeHoach);
 
         await _uow.SaveChangesAsync();

@@ -25,6 +25,7 @@ public sealed record EquipmentFleetSummary(
 public interface IKhoInventoryPort
 {
     Task<bool> HasPendingOrUnconfirmedMaterialSlipAsync(string lenhBaoTriId, CancellationToken ct = default);
+    Task<bool> HasConfirmedMaterialSlipAsync(string lenhBaoTriId, CancellationToken ct = default);
     Task ReleaseReservedPartsForCancelledWorkOrderAsync(string lenhBaoTriId, CancellationToken ct = default);
 }
 

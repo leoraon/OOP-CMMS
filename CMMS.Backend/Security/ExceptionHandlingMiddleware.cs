@@ -12,7 +12,8 @@ namespace CMMS.Backend.Security;
 /// </summary>
 public sealed class ExceptionHandlingMiddleware(
     RequestDelegate next,
-    ILogger<ExceptionHandlingMiddleware> logger)
+    ILogger<ExceptionHandlingMiddleware> logger,
+    IHostEnvironment? env = null)
 {
     public async Task InvokeAsync(HttpContext context)
     {
@@ -38,10 +39,13 @@ public sealed class ExceptionHandlingMiddleware(
         catch (Exception ex)
         {
             logger.LogError(ex, "Unhandled exception at {Path}", context.Request.Path);
+            var safeMessage = env is null || env.IsDevelopment()
+                ? $"Lỗi hệ thống: {ex.Message}"
+                : "Đã xảy ra lỗi hệ thống nội bộ. Vui lòng thử lại sau.";
             await WriteJsonErrorAsync(
                 context,
                 StatusCodes.Status500InternalServerError,
-                $"Lỗi hệ thống: {ex.Message}");
+                safeMessage);
         }
     }
 

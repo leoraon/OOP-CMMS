@@ -32,14 +32,15 @@ public partial class BaoCaoService
         {
             var closedInRange = kh.LenhBaoTris
                 .Where(l => l.TrangThaiLenh == CmmsConstants.TrangThaiLenh.DaDong
-                         && (l.ThoiDiemThucTeKetThuc ?? l.ThoiGianDuKienKetThuc) >= start
-                         && (l.ThoiDiemThucTeKetThuc ?? l.ThoiGianDuKienKetThuc) <= end)
+                         && l.ThoiGianDuKienBatDau >= start
+                         && l.ThoiGianDuKienBatDau <= end)
                 .OrderByDescending(l => l.ThoiDiemThucTeKetThuc)
                 .ToList();
 
             foreach (var l in closedInRange)
             {
-                var xong = l.ThoiDiemThucTeKetThuc ?? l.ThoiGianDuKienKetThuc;
+                bool dungHan = l.ThoiDiemThucTeKetThuc.HasValue
+                    && l.ThoiDiemThucTeKetThuc.Value <= l.ThoiGianDuKienKetThuc;
                 result.Add(new Bc3TienDoPmItemDto
                 {
                     KeHoachId = kh.KeHoachId,
@@ -48,8 +49,8 @@ public partial class BaoCaoService
                     TenThietBi = kh.ThietBi.TenThietBi,
                     NgayDenHanTiepTheo = DateOnly.FromDateTime(l.ThoiGianDuKienKetThuc),
                     LenhBaoTriId = l.LenhBaoTriId,
-                    NhomKetQua = xong <= l.ThoiGianDuKienKetThuc ? "HoanThanhDungHan" : "HoanThanhTreHan",
-                    ThoiDiemHoanThanh = xong
+                    NhomKetQua = dungHan ? "HoanThanhDungHan" : "HoanThanhTreHan",
+                    ThoiDiemHoanThanh = l.ThoiDiemThucTeKetThuc ?? l.ThoiGianDuKienKetThuc
                 });
             }
 

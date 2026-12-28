@@ -52,6 +52,7 @@ public interface IYeuCauRepository
     Task<bool> FaultCodeExistsAsync(string maLoiId);
     Task<bool> HasOtherStoppingRequestAsync(string thietBiId, string excludeYeuCauId);
     Task<bool> HasActiveWorkOrderAsync(string thietBiId);
+    Task<bool> IsAttachmentReferencedByOtherAsync(string attachmentPath, string excludeYeuCauId);
     Task AddAsync(YEU_CAU_BAO_TRI entity);
 }
 

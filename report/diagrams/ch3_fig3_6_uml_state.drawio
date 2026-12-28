@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-28T09:30:00.000Z" agent="Antigravity" version="24.7.0">
+  <diagram id="ch3_fig3_6_uml_state" name="ch3_fig3_6_uml_state">
+    <mxGraphModel dx="1087" dy="937" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1087" pageHeight="937" background="#FFFFFF">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="2" value="«interface»
+ILenhBaoTriState" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=39;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f0fdfa;strokeColor=#0f766e;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="143" y="26" width="377" height="204" as="geometry"/></mxCell>
+        <mxCell id="3" value="+ StateCode : string
++ EnsureCanReschedule(wo : LENH_BAO_TRI) : void
++ EnsureCanAssignTechnician(wo : LENH_BAO_TRI) : void
++ EnsureCanStart(wo : LENH_BAO_TRI) : void
++ EnsureCanPause(wo : LENH_BAO_TRI) : void
++ EnsureCanComplete(wo : LENH_BAO_TRI) : void
++ EnsureCanRecordExecutionData(wo : LENH_BAO_TRI) : void
++ EnsureCanAcceptHandover(wo : LENH_BAO_TRI) : void
++ EnsureCanClose(wo : LENH_BAO_TRI) : void
++ EnsureCanCancel(wo : LENH_BAO_TRI) : void" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="2"><mxGeometry y="39" width="377" height="165" as="geometry"/></mxCell>
+        <mxCell id="4" value="«interface»
+IWorkOrderStateRegistry" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=39;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f0fdfa;strokeColor=#0f766e;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="704" y="96" width="308" height="67.2" as="geometry"/></mxCell>
+        <mxCell id="5" value="+ Resolve(status : string) : ILenhBaoTriState" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="4"><mxGeometry y="39" width="308" height="28.2" as="geometry"/></mxCell>
+        <mxCell id="6" value="«abstract»
+WorkOrderStateBase" style="swimlane;fontStyle=3;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=39;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#eff6ff;strokeColor=#1e3a8a;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="80" y="276" width="502" height="232.2" as="geometry"/></mxCell>
+        <mxCell id="7" value="+ StateCode : string" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="6"><mxGeometry y="39" width="502" height="28.2" as="geometry"/></mxCell>
+        <mxCell id="8" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1e3a8a;" vertex="1" parent="6"><mxGeometry y="67.2" width="502" height="4" as="geometry"/></mxCell>
+        <mxCell id="9" value="# Deny(wo : LENH_BAO_TRI, action : string) : InvalidStateTransitionException
++ EnsureCanReschedule(wo : LENH_BAO_TRI) : void
++ EnsureCanAssignTechnician(wo : LENH_BAO_TRI) : void
++ EnsureCanStart(wo : LENH_BAO_TRI) : void
++ EnsureCanPause(wo : LENH_BAO_TRI) : void
++ EnsureCanComplete(wo : LENH_BAO_TRI) : void
++ EnsureCanRecordExecutionData(wo : LENH_BAO_TRI) : void
++ EnsureCanAcceptHandover(wo : LENH_BAO_TRI) : void
++ EnsureCanClose(wo : LENH_BAO_TRI) : void
++ EnsureCanCancel(wo : LENH_BAO_TRI) : void" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="6"><mxGeometry y="71.2" width="502" height="161" as="geometry"/></mxCell>
+        <mxCell id="10" value="WorkOrderStateRegistry" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="666" y="276" width="383" height="83.4" as="geometry"/></mxCell>
+        <mxCell id="11" value="- _states : IReadOnlyDictionary&lt;string, ILenhBaoTriState&gt;" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="10"><mxGeometry y="27" width="383" height="28.2" as="geometry"/></mxCell>
+        <mxCell id="12" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="10"><mxGeometry y="55.2" width="383" height="4" as="geometry"/></mxCell>
+        <mxCell id="13" value="+ Resolve(status : string) : ILenhBaoTriState" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="10"><mxGeometry y="59.2" width="383" height="24.2" as="geometry"/></mxCell>
+        <mxCell id="14" value="MoiTaoState" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="62" y="558" width="221" height="116.8" as="geometry"/></mxCell>
+        <mxCell id="15" value="" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="14"><mxGeometry y="27" width="221" height="16" as="geometry"/></mxCell>
+        <mxCell id="16" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="14"><mxGeometry y="43" width="221" height="4" as="geometry"/></mxCell>
+        <mxCell id="17" value="+ MoiTaoState()
++ EnsureCanReschedule(wo)
++ EnsureCanAssignTechnician(wo)
++ EnsureCanCancel(wo)" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="14"><mxGeometry y="47" width="221" height="69.8" as="geometry"/></mxCell>
+        <mxCell id="18" value="DaPhanCongState" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="309" y="558" width="221" height="132" as="geometry"/></mxCell>
+        <mxCell id="19" value="" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="18"><mxGeometry y="27" width="221" height="16" as="geometry"/></mxCell>
+        <mxCell id="20" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="18"><mxGeometry y="43" width="221" height="4" as="geometry"/></mxCell>
+        <mxCell id="21" value="+ DaPhanCongState()
++ EnsureCanReschedule(wo)
++ EnsureCanAssignTechnician(wo)
++ EnsureCanStart(wo)
++ EnsureCanCancel(wo)" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="18"><mxGeometry y="47" width="221" height="85" as="geometry"/></mxCell>
+        <mxCell id="22" value="DangThucHienState" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="556" y="558" width="239" height="177.6" as="geometry"/></mxCell>
+        <mxCell id="23" value="" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="22"><mxGeometry y="27" width="239" height="16" as="geometry"/></mxCell>
+        <mxCell id="24" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="22"><mxGeometry y="43" width="239" height="4" as="geometry"/></mxCell>
+        <mxCell id="25" value="+ DangThucHienState()
++ EnsureCanReschedule(wo)
++ EnsureCanAssignTechnician(wo)
++ EnsureCanStart(wo)
++ EnsureCanPause(wo)
++ EnsureCanComplete(wo)
++ EnsureCanRecordExecutionData(wo)
++ EnsureCanCancel(wo)" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="22"><mxGeometry y="47" width="239" height="130.6" as="geometry"/></mxCell>
+        <mxCell id="26" value="TamDungState" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="821" y="558" width="221" height="147.2" as="geometry"/></mxCell>
+        <mxCell id="27" value="" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="26"><mxGeometry y="27" width="221" height="16" as="geometry"/></mxCell>
+        <mxCell id="28" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="26"><mxGeometry y="43" width="221" height="4" as="geometry"/></mxCell>
+        <mxCell id="29" value="+ TamDungState()
++ EnsureCanReschedule(wo)
++ EnsureCanAssignTechnician(wo)
++ EnsureCanStart(wo)
++ EnsureCanComplete(wo)
++ EnsureCanCancel(wo)" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="26"><mxGeometry y="47" width="221" height="100.19999999999999" as="geometry"/></mxCell>
+        <mxCell id="30" value="DaHoanThanhState" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="181" y="790" width="239" height="116.8" as="geometry"/></mxCell>
+        <mxCell id="31" value="" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="30"><mxGeometry y="27" width="239" height="16" as="geometry"/></mxCell>
+        <mxCell id="32" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="30"><mxGeometry y="43" width="239" height="4" as="geometry"/></mxCell>
+        <mxCell id="33" value="+ DaHoanThanhState()
++ EnsureCanRecordExecutionData(wo)
++ EnsureCanAcceptHandover(wo)
++ EnsureCanCancel(wo)" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="30"><mxGeometry y="47" width="239" height="69.8" as="geometry"/></mxCell>
+        <mxCell id="34" value="DaNghiemThuState" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="448" y="790" width="163" height="86.4" as="geometry"/></mxCell>
+        <mxCell id="35" value="" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="34"><mxGeometry y="27" width="163" height="16" as="geometry"/></mxCell>
+        <mxCell id="36" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="34"><mxGeometry y="43" width="163" height="4" as="geometry"/></mxCell>
+        <mxCell id="37" value="+ DaNghiemThuState()
++ EnsureCanClose(wo)" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="34"><mxGeometry y="47" width="163" height="39.4" as="geometry"/></mxCell>
+        <mxCell id="38" value="DaDongState" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="639" y="790" width="128" height="71.2" as="geometry"/></mxCell>
+        <mxCell id="39" value="" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="38"><mxGeometry y="27" width="128" height="16" as="geometry"/></mxCell>
+        <mxCell id="40" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="38"><mxGeometry y="43" width="128" height="4" as="geometry"/></mxCell>
+        <mxCell id="41" value="+ DaDongState()" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="38"><mxGeometry y="47" width="128" height="24.2" as="geometry"/></mxCell>
+        <mxCell id="42" value="DaHuyState" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=27;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f8fafc;strokeColor=#1f2937;fontFamily=Times New Roman;fontSize=12;" vertex="1" parent="1"><mxGeometry x="795" y="790" width="128" height="71.2" as="geometry"/></mxCell>
+        <mxCell id="43" value="" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="42"><mxGeometry y="27" width="128" height="16" as="geometry"/></mxCell>
+        <mxCell id="44" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#1f2937;" vertex="1" parent="42"><mxGeometry y="43" width="128" height="4" as="geometry"/></mxCell>
+        <mxCell id="45" value="+ DaHuyState()" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontFamily=Consolas;fontSize=10;" vertex="1" parent="42"><mxGeometry y="47" width="128" height="24.2" as="geometry"/></mxCell>
+        <mxCell id="46" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#0f766e;endSize=10;" edge="1" parent="1" source="6" target="2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="47" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#0f766e;endSize=10;" edge="1" parent="1" source="10" target="4"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="48" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=diamondThin;startFill=1;endArrow=none;strokeColor=#111827;startSize=12;" edge="1" parent="1" source="10" target="2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="49" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=0;strokeColor=#1e3a8a;endSize=10;" edge="1" parent="1" source="6" target="6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="50" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=0;strokeColor=#1e3a8a;endSize=10;" edge="1" parent="1" source="14" target="6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="51" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=0;strokeColor=#1e3a8a;endSize=10;" edge="1" parent="1" source="18" target="6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="52" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=0;strokeColor=#1e3a8a;endSize=10;" edge="1" parent="1" source="22" target="6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="53" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=0;strokeColor=#1e3a8a;endSize=10;" edge="1" parent="1" source="26" target="6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="54" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=0;strokeColor=#1e3a8a;endSize=10;" edge="1" parent="1" source="30" target="6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="55" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=0;strokeColor=#1e3a8a;endSize=10;" edge="1" parent="1" source="34" target="6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="56" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=0;strokeColor=#1e3a8a;endSize=10;" edge="1" parent="1" source="38" target="6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="57" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=0;strokeColor=#1e3a8a;endSize=10;" edge="1" parent="1" source="42" target="6"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

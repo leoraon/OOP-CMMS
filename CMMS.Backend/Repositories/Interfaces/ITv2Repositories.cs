@@ -27,6 +27,8 @@ public interface INhanSuRepository
     Task<TAI_KHOAN?> GetAccountWithEmployeeAsync(int taiKhoanId);
     Task<bool> UsernameExistsAsync(string username, int? excludeTaiKhoanId = null);
     Task<VAI_TRO?> FindRoleAsync(int vaiTroId);
+    Task<bool> RoleHasPermissionAsync(int vaiTroId, string maQuyen);
+    Task<bool> ExistsOtherActiveAdminWithPermissionAsync(int excludeTaiKhoanId, string maQuyen);
     Task AddAccountAsync(TAI_KHOAN tk);
 }
 

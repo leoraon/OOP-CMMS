@@ -33,7 +33,6 @@ public sealed class EfTv1ReportQueryRepository(CmmsDbContext db) : ITv1ReportQue
         => db.KE_HOACH_BAO_TRI.AsNoTracking()
             .Include(k => k.ThietBi)
             .Include(k => k.LenhBaoTris)
-            .Where(k => k.TrangThaiKeHoach != CmmsConstants.TrangThaiKeHoach.NgungApDung)
             .ToListAsync();
 
     public Task<List<PHU_TUNG>> GetBc6PartsAsync(bool chiDuoiToiThieu)

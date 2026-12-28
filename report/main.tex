@@ -1,3 +1,4 @@
+% !TEX program = xelatex
 \documentclass[12pt,a4paper,oneside]{report}
 
 \input{preamble}
@@ -46,6 +47,10 @@
 \addcontentsline{toc}{chapter}{Tài liệu tham khảo}
 \markboth{Tài liệu tham khảo}{Tài liệu tham khảo}
 \bibliographystyle{ieeetr}
-\bibliography{refs}
+{\small\bibliography{refs}}
+
+% ==================== PHỤ LỤC ====================
+\clearpage
+\input{chapters/phuluc_kiemthu}
 
 \end{document}

@@ -95,10 +95,14 @@ internal sealed class FakeAuditWriter : IAuditWriter
 internal sealed class FakeKhoInventoryPort : IKhoInventoryPort
 {
     public bool HasPendingSlips { get; set; }
+    public bool HasConfirmedSlips { get; set; }
     public List<string> ReleasedWorkOrders { get; } = [];
 
     public Task<bool> HasPendingOrUnconfirmedMaterialSlipAsync(string lenhBaoTriId, CancellationToken ct = default)
         => Task.FromResult(HasPendingSlips);
+
+    public Task<bool> HasConfirmedMaterialSlipAsync(string lenhBaoTriId, CancellationToken ct = default)
+        => Task.FromResult(HasConfirmedSlips);
 
     public Task ReleaseReservedPartsForCancelledWorkOrderAsync(string lenhBaoTriId, CancellationToken ct = default)
     {

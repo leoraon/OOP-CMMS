@@ -40,7 +40,7 @@ Tài liệu phục vụ kiểm toán hộp trắng và đối chiếu tính chí
 | 8 | `LOI-RUNG-LAC` | `4` | `2` | `2.67` |
 | **Tổng** | **8 mã lỗi phát sinh** | **`88`** | **`59`** | **`71.63` *(làm tròn tổng phút)*** |
 
-*(Ghi chú: Danh mục chuẩn có `12` mã `DaDuyet` + `2` mã mới `ChoDuyet` do KTV đề xuất: `LOI-LECH-CHUM-TIA` từ `NV022`, `LOI-XAM-THUC-MOI` từ `NV008`.)*
+*(Ghi chú: Danh mục chuẩn có `13` mã `DaDuyet` — gồm `12` mã lỗi chuyên môn và `1` mã dự phòng hệ thống `LOI-CHUA-PHAN-LOAI` — cùng `2` mã mới `ChoDuyet` do KTV đề xuất: `LOI-LECH-CHUM-TIA` từ `NV022`, `LOI-XAM-THUC-MOI` từ `NV008`; tổng cộng `15` mã lỗi trong `seed_data.sql` [1.794 dòng].)*
 
 ---
 
