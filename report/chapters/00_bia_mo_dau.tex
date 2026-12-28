@@ -35,36 +35,36 @@
       ([xshift=-1.05cm, yshift=1.35cm]current page.south east) rectangle ++(-0.67cm, 0.67cm);
   \end{tikzpicture}
 
-  \vspace*{0.55cm}
+  \vspace*{-0.15cm}
 
   % --- Phần đầu trang: Tên trường và Khoa căn giữa ---
   \begin{center}
     {\fontsize{17}{22}\selectfont\bfseries ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\[6pt]
     {\fontsize{15}{19}\selectfont KHOA TOÁN -- TIN}
 
-    \vspace{1.05cm}
+    \vspace{0.95cm}
 
     % --- Hai logo đặt cạnh nhau, căn giữa ngang và thẳng tâm dọc ---
     \begin{minipage}{0.82\textwidth}
       \centering
       \raisebox{-0.5\height}{%
         \IfFileExists{figures/logo_hust.png}{%
-          \includegraphics[height=4.5cm, keepaspectratio]{figures/logo_hust.png}%
+          \includegraphics[height=4.05cm, keepaspectratio]{figures/logo_hust.png}%
         }{%
           \begin{tikzpicture}
-            \draw[dashed, black!45, line width=0.5pt] (0,0) rectangle (3.0cm, 4.5cm);
-            \node[align=center, font=\scriptsize\color{black!55}] at (1.5cm, 2.25cm) {Logo HUST};
+            \draw[dashed, black!45, line width=0.5pt] (0,0) rectangle (2.7cm, 4.05cm);
+            \node[align=center, font=\scriptsize\color{black!55}] at (1.35cm, 2.025cm) {Logo HUST};
           \end{tikzpicture}%
         }%
       }%
-      \hspace{1.6cm}%
+      \hspace{1.8cm}%
       \raisebox{-0.5\height}{%
         \IfFileExists{figures/logo_fami.png}{%
-          \includegraphics[height=4.75cm, keepaspectratio]{figures/logo_fami.png}%
+          \includegraphics[height=4.20cm, keepaspectratio]{figures/logo_fami.png}%
         }{%
           \begin{tikzpicture}
-            \draw[dashed, black!45, line width=0.5pt] (0,0) rectangle (3.0cm, 4.75cm);
-            \node[align=center, font=\scriptsize\color{black!55}] at (1.5cm, 2.375cm) {Logo FaMI 1956};
+            \draw[dashed, black!45, line width=0.5pt] (0,0) rectangle (2.65cm, 4.20cm);
+            \node[align=center, font=\scriptsize\color{black!55}] at (1.325cm, 2.10cm) {Logo FaMI 1956};
           \end{tikzpicture}%
         }%
       }%
@@ -73,20 +73,21 @@
     \vspace{1.15cm}
 
     % --- Tiêu đề báo cáo ---
-    {\fontsize{18}{24}\selectfont\bfseries BÁO CÁO BÀI TẬP LỚN}\\[10pt]
-    {\fontsize{17}{22}\selectfont\bfseries MÔN: LẬP TRÌNH HƯỚNG ĐỐI TƯỢNG}\\[14pt]
-    {\fontsize{15}{21}\selectfont\bfseries CHỦ ĐỀ: HỆ THỐNG THÔNG TIN QUẢN LÝ BẢO TRÌ THIẾT BỊ}\\[4pt]
-    {\fontsize{15}{21}\selectfont\bfseries CHO NHÀ MÁY GIA CÔNG CƠ KHÍ}
+    {\fontsize{21}{27}\selectfont\bfseries BÁO CÁO BÀI TẬP LỚN}\\[12pt]
+    {\fontsize{16}{22}\selectfont\bfseries MÔN: LẬP TRÌNH HƯỚNG ĐỐI TƯỢNG}\\[14pt]
+    {\fontsize{14.5}{20}\selectfont\bfseries CHỦ ĐỀ: HỆ THỐNG THÔNG TIN QUẢN LÝ BẢO TRÌ THIẾT BỊ}\\[4pt]
+    {\fontsize{14.5}{20}\selectfont\bfseries CHO NHÀ MÁY GIA CÔNG CƠ KHÍ}
 
-    \vspace{1.45cm}
+    \vspace{1.3cm}
 
     % --- Thông tin giảng viên hướng dẫn & nhóm thực hiện (bảng không viền) ---
     \renewcommand{\arraystretch}{1.45}
     \begin{tabular}{@{}l@{\hspace{0.9cm}}l@{\hspace{1.1cm}}l@{}}
-      \textbf{Giảng viên hướng dẫn:}    & \multicolumn{2}{l}{\GiangVienHD} \\
-      \textbf{Mã học phần:}             & \multicolumn{2}{l}{MI4090} \\
-      \textbf{Nhóm sinh viên thực hiện:} & Trịnh Thị Thanh Loan & 202418936 \\
-                                        & Lê Thị Thùy Dung     & 202418876 \\
+      \textbf{Giảng viên hướng dẫn:} & \multicolumn{2}{@{}l}{\GiangVienHD} \\
+      \textbf{Mã lớp học:}           & \multicolumn{2}{@{}l}{174374 - MI4090} \\
+      \textbf{Nhóm thực hiện:}       & \multicolumn{2}{@{}l}{Nhóm 4} \\
+      \textbf{Sinh viên thực hiện:}  & Trịnh Thị Thanh Loan & 202418936 \\
+                                     & Lê Thị Thùy Dung     & 202418876 \\
     \end{tabular}
 
     \vfill
