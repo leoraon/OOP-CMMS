@@ -23,6 +23,8 @@
 \definecolor{cklhead}{HTML}{D9E2F3}  % nền tiêu đề bảng checklist
 \definecolor{cklgroup}{HTML}{EDEDED} % nền dòng nhóm
 \definecolor{cklzebra}{HTML}{F7F9FC} % nền xen kẽ dòng chẵn
+\newcommand{\theadrow}{\rowcolor{cklhead}[\dimexpr\tabcolsep-0.4pt\relax][\dimexpr\tabcolsep-0.4pt\relax]}
+\newcommand{\tzebrarow}{\rowcolor{cklzebra}[\dimexpr\tabcolsep-0.4pt\relax][\dimexpr\tabcolsep-0.4pt\relax]}
 
 % --- Màu sắc cho mã nguồn ---
 \definecolor{codebg}{RGB}{248, 250, 252}
@@ -47,6 +49,7 @@
 \usepackage{array}
 \usepackage{multirow}
 \usepackage{makecell}
+\usepackage{hhline}
 \usepackage{enumitem}
 \usepackage{float}
 \usepackage{pdflscape}

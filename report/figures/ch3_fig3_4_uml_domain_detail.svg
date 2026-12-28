@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1425" height="1317" viewBox="0 0 1425 1317">
+  <rect x="0" y="0" width="1425" height="1317" fill="#ffffff"/>
+  <g>
+  <path d="M 567.0 98.5 L 497.0 98.5" fill="none" stroke="#9a3412" stroke-width="1.4" stroke-dasharray="6,4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  <polyline points="507.0,93.5 497.0,98.5 507.0,103.5" fill="none" stroke="#9a3412" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+  
+</g>
+<g>
+  <path d="M 56.0 203.0 L 999.5 203.0" fill="none" stroke="#1e3a8a" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  
+  
+</g>
+<g>
+  <path d="M 386.5 203.0 L 386.5 182.0" fill="none" stroke="#1e3a8a" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  <polygon points="386.5,169.0 393.3,182.0 379.7,182.0" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.45" stroke-linejoin="round"/>
+  
+</g>
+<g>
+  <path d="M 265.5 237.0 L 265.5 203.0" fill="none" stroke="#1e3a8a" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  
+  
+</g>
+<g>
+  <path d="M 645.0 237.0 L 645.0 203.0" fill="none" stroke="#1e3a8a" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  
+  
+</g>
+<g>
+  <path d="M 999.5 237.0 L 999.5 203.0" fill="none" stroke="#1e3a8a" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  
+  
+</g>
+<g>
+  <path d="M 56.0 203.0 L 56.0 529.6 L 928.0 529.6" fill="none" stroke="#1e3a8a" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  
+  
+</g>
+<g>
+  <path d="M 215.5 572.0 L 215.5 529.6" fill="none" stroke="#1e3a8a" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  
+  
+</g>
+<g>
+  <path d="M 545.0 572.0 L 545.0 529.6" fill="none" stroke="#1e3a8a" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  
+  
+</g>
+<g>
+  <path d="M 928.0 572.0 L 928.0 529.6" fill="none" stroke="#1e3a8a" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  
+  
+</g>
+<g>
+  <path d="M 611.0 505.6 L 611.0 505.6 L 36.0 505.6 L 36.0 1142.1 L 96.0 1142.1" fill="none" stroke="#111827" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  <polygon points="611.0,487.6 617.4,496.6 611.0,505.6 604.6,496.6" fill="#111827" stroke="#111827" stroke-width="1.4" stroke-linejoin="round"/>
+  
+  <text x="599.0" y="499.6" text-anchor="end" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">1</text><text x="89.0" y="1136.1" text-anchor="end" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">0..1</text>
+</g>
+<g>
+  <path d="M 663.0 505.6 L 663.0 545.6 L 357.0 545.6 L 357.0 1066.4 L 534.0 1066.4 L 534.0 1090.0" fill="none" stroke="#111827" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  <polygon points="663.0,487.6 669.4,496.6 663.0,505.6 656.6,496.6" fill="#111827" stroke="#111827" stroke-width="1.4" stroke-linejoin="round"/>
+  
+  <text x="673.0" y="501.6" text-anchor="start" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">1</text><text x="543.0" y="1082.0" text-anchor="start" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">0..*</text>
+</g>
+<g>
+  <path d="M 682.0 1162.1 L 726.0 1162.1" fill="none" stroke="#1f2937" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  <polyline points="716.0,1167.1 726.0,1162.1 716.0,1157.1" fill="none" stroke="#1f2937" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="689.0" y="1156.1" text-anchor="start" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">0..*</text><text x="718.0" y="1177.1" text-anchor="end" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">1</text>
+</g>
+<g>
+  <path d="M 1053.0 1162.1 L 1009.0 1162.1" fill="none" stroke="#1f2937" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  
+  <text x="1046.0" y="1156.1" text-anchor="end" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">0..1</text><text x="1016.0" y="1177.1" text-anchor="start" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">1</text>
+</g>
+<g>
+  <path d="M 96.0 1180.1 L 16.0 1180.1 L 16.0 316.7 L 96.0 316.7" fill="none" stroke="#1f2937" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  <polyline points="86.0,321.7 96.0,316.7 86.0,311.7" fill="none" stroke="#1f2937" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="89.0" y="1195.1" text-anchor="end" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">0..*</text><text x="89.0" y="310.7" text-anchor="end" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">1</text>
+</g>
+<g>
+  <path d="M 215.5 746.6 L 215.5 795.4 L 237.5 795.4 L 237.5 839.0" fill="none" stroke="#1f2937" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  
+  <text x="223.5" y="760.6" text-anchor="start" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">0..*</text><text x="247.5" y="831.0" text-anchor="start" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">1</text>
+</g>
+<g>
+  <path d="M 1144.0 324.3 L 1399.0 324.3 L 1399.0 795.4 L 237.5 795.4" fill="none" stroke="#1f2937" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  
+  <text x="1152.0" y="318.3" text-anchor="start" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">0..*</text>
+</g>
+<g>
+  <path d="M 721.0 487.6 L 721.0 513.6 L 1121.0 513.6 L 1121.0 785.4 L 263.5 785.4 L 263.5 839.0" fill="none" stroke="#1f2937" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  
+  <text x="729.0" y="501.6" text-anchor="start" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">0..*</text>
+</g>
+<g>
+  <path d="M 209.5 1016.4 L 209.5 1026.4 L 275.5 1026.4 L 275.5 998.4" fill="none" stroke="#111827" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  <polygon points="209.5,998.4 215.9,1007.4 209.5,1016.4 203.1,1007.4" fill="#ffffff" stroke="#111827" stroke-width="1.4" stroke-linejoin="round"/>
+  
+  <text x="199.5" y="1013.4" text-anchor="end" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">0..1</text><text x="283.5" y="1013.4" text-anchor="start" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">0..*</text>
+</g>
+<g>
+  <path d="M 545.0 779.8 L 545.0 815.4 L 545.0 815.4 L 545.0 839.0" fill="none" stroke="#111827" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  <polygon points="545.0,761.8 551.4,770.8 545.0,779.8 538.6,770.8" fill="#111827" stroke="#111827" stroke-width="1.4" stroke-linejoin="round"/>
+  
+  <text x="557.0" y="775.8" text-anchor="start" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">1</text><text x="554.0" y="831.0" text-anchor="start" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">1..*</text>
+</g>
+<g>
+  <path d="M 928.0 749.4 L 928.0 815.4 L 1145.0 815.4 L 1145.0 839.0" fill="none" stroke="#111827" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  <polygon points="928.0,731.4 934.4,740.4 928.0,749.4 921.6,740.4" fill="#111827" stroke="#111827" stroke-width="1.4" stroke-linejoin="round"/>
+  
+  <text x="940.0" y="745.4" text-anchor="start" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">1</text><text x="1154.0" y="831.0" text-anchor="start" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">1..*</text>
+</g>
+<g>
+  <path d="M 646.0 889.8 L 692.0 889.8" fill="none" stroke="#1f2937" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  
+  <text x="662.0" y="883.8" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">0..*</text><text x="684.0" y="904.8" text-anchor="end" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">1</text>
+</g>
+<g>
+  <path d="M 1027.0 882.2 L 981.0 882.2" fill="none" stroke="#1f2937" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="square"/>
+  
+  
+  <text x="1011.0" y="876.2" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">0..*</text><text x="989.0" y="897.2" text-anchor="start" font-family="Times New Roman, serif" font-size="11.2" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">1</text>
+</g>
+  <g>
+<rect x="276" y="28" width="221" height="141" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.45"/>
+<rect x="276.7" y="28.7" width="219.6" height="38.3" fill="#eff6ff" stroke="none"/>
+<line x1="276" y1="67" x2="497" y2="67" stroke="#1e3a8a" stroke-width="1.25"/>
+<text x="386.5" y="43" text-anchor="middle" font-family="Times New Roman, serif" font-size="10.5" fill="#1e3a8a">«abstract»</text>
+<text x="386.5" y="59.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" font-style="italic" fill="#111827">CmmsDocumentBase</text>
+<text x="288" y="85.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ DocumentCode : string</text>
+<text x="288" y="100.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Status : string</text>
+<text x="288" y="115.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ CreatedAt : DateTime</text>
+<line x1="276" y1="125.6" x2="497" y2="125.6" stroke="#1e3a8a" stroke-width="1.05"/>
+<text x="288" y="143.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" font-style="italic" fill="#111827">+ ValidateBeforeSubmit() : void</text>
+<text x="288" y="158.9" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ GetAuditLabel() : string</text>
+</g>
+<g>
+<rect x="567" y="36" width="509" height="86.4" fill="#ffffff" stroke="#1f2937" stroke-width="1.45"/>
+<rect x="567.7" y="36.7" width="507.6" height="26.3" fill="#f8fafc" stroke="none"/>
+<line x1="567" y1="63" x2="1076" y2="63" stroke="#1f2937" stroke-width="1.25"/>
+<text x="821.5" y="54.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" fill="#111827">DocumentSubmissionValidator</text>
+<line x1="567" y1="79" x2="1076" y2="79" stroke="#1f2937" stroke-width="1.05"/>
+<text x="579" y="97.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ ValidateAndBuildAuditLabel(doc : CmmsDocumentBase) : string</text>
+<text x="579" y="112.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ ValidateBatch(docs : IEnumerable&lt;CmmsDocumentBase&gt;) : IReadOnlyList&lt;string&gt;</text>
+</g>
+<g>
+<rect x="96" y="237" width="339" height="159.39999999999998" fill="#ffffff" stroke="#1f2937" stroke-width="1.45"/>
+<rect x="96.7" y="237.7" width="337.6" height="26.3" fill="#f8fafc" stroke="none"/>
+<line x1="96" y1="264" x2="435" y2="264" stroke="#1f2937" stroke-width="1.25"/>
+<text x="265.5" y="255.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" fill="#111827">DANH_MUC_MA_LOI</text>
+<text x="108" y="282.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ MaLoiId : string</text>
+<text x="108" y="297.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ TrangThaiDuyet : string</text>
+<text x="108" y="312.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ /IsSystemFallback : bool</text>
+<line x1="96" y1="322.6" x2="435" y2="322.6" stroke="#1f2937" stroke-width="1.05"/>
+<text x="108" y="340.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" text-decoration="underline" fill="#111827">+ ProposeByTechnician(...) : DANH_MUC_MA_LOI</text>
+<text x="108" y="355.9" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" text-decoration="underline" fill="#111827">+ CreateApproved(...) : DANH_MUC_MA_LOI</text>
+<text x="108" y="371.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Approve(id : string, now : DateTime, ...) : void</text>
+<text x="108" y="386.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Deactivate(id : string, now : DateTime) : void</text>
+</g>
+<g>
+<rect x="491" y="237" width="308" height="250.59999999999997" fill="#ffffff" stroke="#1f2937" stroke-width="1.45"/>
+<rect x="491.7" y="237.7" width="306.6" height="26.3" fill="#f8fafc" stroke="none"/>
+<line x1="491" y1="264" x2="799" y2="264" stroke="#1f2937" stroke-width="1.25"/>
+<text x="645" y="255.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" fill="#111827">LENH_BAO_TRI</text>
+<text x="503" y="282.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">- _phanCongKtvs : List&lt;PHAN_CONG_KTV&gt;</text>
+<text x="503" y="297.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">- _ketQuaChecklists : List&lt;KET_QUA_CHECKLIST&gt;</text>
+<text x="503" y="312.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ TrangThaiLenh : string</text>
+<text x="503" y="327.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ RowVersion : int</text>
+<line x1="491" y1="337.8" x2="799" y2="337.8" stroke="#1f2937" stroke-width="1.05"/>
+<text x="503" y="355.9" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" text-decoration="underline" fill="#111827">+ CreateIncident(...) : LENH_BAO_TRI</text>
+<text x="503" y="371.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" text-decoration="underline" fill="#111827">+ CreatePreventive(...) : LENH_BAO_TRI</text>
+<text x="503" y="386.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ AssignTechnician(...) : PHAN_CONG_KTV</text>
+<text x="503" y="401.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ StartOrResume(at : DateTime) : void</text>
+<text x="503" y="416.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Pause(reason : string) : void</text>
+<text x="503" y="431.9" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Complete(end : DateTime, ...) : void</text>
+<text x="503" y="447.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ AcceptHandover(...) : void</text>
+<text x="503" y="462.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Close(nguoiDuyetDongId : string) : void</text>
+<text x="503" y="477.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Cancel(reason : string) : void</text>
+</g>
+<g>
+<rect x="855" y="237" width="289" height="174.6" fill="#ffffff" stroke="#1f2937" stroke-width="1.45"/>
+<rect x="855.7" y="237.7" width="287.6" height="26.3" fill="#f8fafc" stroke="none"/>
+<line x1="855" y1="264" x2="1144" y2="264" stroke="#1f2937" stroke-width="1.25"/>
+<text x="999.5" y="255.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" fill="#111827">KE_HOACH_BAO_TRI</text>
+<text x="867" y="282.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ DonViChuKy : string</text>
+<text x="867" y="297.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ GiaTriChuKy : int</text>
+<text x="867" y="312.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ NgayBatDauApDung : DateOnly</text>
+<text x="867" y="327.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ NgayDenHanTiepTheo : DateOnly</text>
+<line x1="855" y1="337.8" x2="1144" y2="337.8" stroke="#1f2937" stroke-width="1.05"/>
+<text x="867" y="355.9" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" text-decoration="underline" fill="#111827">+ Create(...) : KE_HOACH_BAO_TRI</text>
+<text x="867" y="371.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ UpdateSchedule(...) : void</text>
+<text x="867" y="386.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Deactivate() : void</text>
+<text x="867" y="401.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ RecordWorkOrderClosed(done, next) : void</text>
+</g>
+<g>
+<rect x="96" y="572" width="239" height="174.6" fill="#ffffff" stroke="#1f2937" stroke-width="1.45"/>
+<rect x="96.7" y="572.7" width="237.6" height="26.3" fill="#f8fafc" stroke="none"/>
+<line x1="96" y1="599" x2="335" y2="599" stroke="#1f2937" stroke-width="1.25"/>
+<text x="215.5" y="590.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" fill="#111827">YEU_CAU_BAO_TRI</text>
+<text x="108" y="617.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ TrangThaiYeuCau : string</text>
+<text x="108" y="632.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ MayDangDung : bool</text>
+<text x="108" y="647.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ HanPhanHoi : DateTime</text>
+<line x1="96" y1="657.6" x2="335" y2="657.6" stroke="#1f2937" stroke-width="1.05"/>
+<text x="108" y="675.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" text-decoration="underline" fill="#111827">+ Create(...) : YEU_CAU_BAO_TRI</text>
+<text x="108" y="690.9" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Approve(...) : void</text>
+<text x="108" y="706.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Reject(...) : void</text>
+<text x="108" y="721.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Cancel() : void</text>
+<text x="108" y="736.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ IsOverdue(now : DateTime) : bool</text>
+</g>
+<g>
+<rect x="391" y="572" width="308" height="189.79999999999998" fill="#ffffff" stroke="#1f2937" stroke-width="1.45"/>
+<rect x="391.7" y="572.7" width="306.6" height="26.3" fill="#f8fafc" stroke="none"/>
+<line x1="391" y1="599" x2="699" y2="599" stroke="#1f2937" stroke-width="1.25"/>
+<text x="545" y="590.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" fill="#111827">PHIEU_DU_TRU_XUAT_DUNG</text>
+<text x="403" y="617.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ LenhBaoTriId : string</text>
+<text x="403" y="632.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ TrangThaiPhieu : string</text>
+<text x="403" y="647.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ ChiTiets : ICollection&lt;CHI_TIET_PHIEU_XUAT&gt;</text>
+<line x1="391" y1="657.6" x2="699" y2="657.6" stroke="#1f2937" stroke-width="1.05"/>
+<text x="403" y="675.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" text-decoration="underline" fill="#111827">+ Create(...) : PHIEU_DU_TRU_XUAT_DUNG</text>
+<text x="403" y="690.9" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ SubmitActualUsage(id, at, over) : void</text>
+<text x="403" y="706.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ ApproveOverReserve(id, at) : void</text>
+<text x="403" y="721.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ RejectOverReserve(id, at, reason) : void</text>
+<text x="403" y="736.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ ConfirmDeductStock(id, at) : void</text>
+<text x="403" y="751.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Cancel(reason : string?) : void</text>
+</g>
+<g>
+<rect x="755" y="572" width="346" height="159.39999999999998" fill="#ffffff" stroke="#1f2937" stroke-width="1.45"/>
+<rect x="755.7" y="572.7" width="344.6" height="26.3" fill="#f8fafc" stroke="none"/>
+<line x1="755" y1="599" x2="1101" y2="599" stroke="#1f2937" stroke-width="1.25"/>
+<text x="928" y="590.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" fill="#111827">PHIEU_CAP_NHAT_TON_KHO</text>
+<text x="767" y="617.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ LoaiCapNhat : string</text>
+<text x="767" y="632.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ TrangThaiPhieu : string</text>
+<text x="767" y="647.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ ChiTiets : ICollection&lt;CHI_TIET_CAP_NHAT_TON_KHO&gt;</text>
+<line x1="755" y1="657.6" x2="1101" y2="657.6" stroke="#1f2937" stroke-width="1.05"/>
+<text x="767" y="675.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" text-decoration="underline" fill="#111827">+ Create(...) : PHIEU_CAP_NHAT_TON_KHO</text>
+<text x="767" y="690.9" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Confirm(id : string, at : DateTime) : void</text>
+<text x="767" y="706.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Reject(id : string, at : DateTime) : void</text>
+<text x="767" y="721.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ ValidateBeforeSubmit() : void</text>
+</g>
+<g>
+<rect x="1053" y="1090" width="302" height="189.8" fill="#ffffff" stroke="#1f2937" stroke-width="1.45"/>
+<rect x="1053.7" y="1090.7" width="300.6" height="26.3" fill="#f8fafc" stroke="none"/>
+<line x1="1053" y1="1117" x2="1355" y2="1117" stroke="#1f2937" stroke-width="1.25"/>
+<text x="1204" y="1108.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" fill="#111827">TAI_KHOAN</text>
+<text x="1065" y="1135.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" text-decoration="underline" fill="#111827">+ MaxFailedAttempts : int = 5</text>
+<text x="1065" y="1150.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" text-decoration="underline" fill="#111827">+ TemporaryLockDuration : TimeSpan</text>
+<text x="1065" y="1165.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ SoLanDangNhapSai : int</text>
+<text x="1065" y="1180.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ ThoiDiemMoKhoaTam : DateTime?</text>
+<line x1="1053" y1="1190.8" x2="1355" y2="1190.8" stroke="#1f2937" stroke-width="1.05"/>
+<text x="1065" y="1208.9" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" text-decoration="underline" fill="#111827">+ CreatePending(...) : TAI_KHOAN</text>
+<text x="1065" y="1224.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ RegisterFailedLogin(now : DateTime) : bool</text>
+<text x="1065" y="1239.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ IsTemporarilyLocked(now : DateTime) : bool</text>
+<text x="1065" y="1254.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Lock() : void</text>
+<text x="1065" y="1269.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Unlock() : void</text>
+</g>
+<g>
+<rect x="726" y="1090" width="283" height="144.2" fill="#ffffff" stroke="#1f2937" stroke-width="1.45"/>
+<rect x="726.7" y="1090.7" width="281.6" height="26.3" fill="#f8fafc" stroke="none"/>
+<line x1="726" y1="1117" x2="1009" y2="1117" stroke="#1f2937" stroke-width="1.25"/>
+<text x="867.5" y="1108.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" fill="#111827">NHAN_VIEN</text>
+<text x="738" y="1135.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ NhanVienId : string</text>
+<text x="738" y="1150.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ CaLamViec : string?</text>
+<text x="738" y="1165.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ TrangThaiSanSang : string?</text>
+<line x1="726" y1="1175.6" x2="1009" y2="1175.6" stroke="#1f2937" stroke-width="1.05"/>
+<text x="738" y="1193.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" text-decoration="underline" fill="#111827">+ Create(...) : NHAN_VIEN</text>
+<text x="738" y="1208.9" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ SetReadiness(readiness : string) : void</text>
+<text x="738" y="1224.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ MarkResigned() : void</text>
+</g>
+<g>
+<rect x="386" y="1090" width="296" height="174.6" fill="#ffffff" stroke="#1f2937" stroke-width="1.45"/>
+<rect x="386.7" y="1090.7" width="294.6" height="26.3" fill="#f8fafc" stroke="none"/>
+<line x1="386" y1="1117" x2="682" y2="1117" stroke="#1f2937" stroke-width="1.25"/>
+<text x="534" y="1108.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" fill="#111827">PHAN_CONG_KTV</text>
+<text x="398" y="1135.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ KhungGioBatDau : DateTime</text>
+<text x="398" y="1150.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ KhungGioKetThuc : DateTime</text>
+<text x="398" y="1165.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ SoGioCongThucTe : decimal</text>
+<text x="398" y="1180.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ TrangThaiPhanCong : string</text>
+<line x1="386" y1="1190.8" x2="682" y2="1190.8" stroke="#1f2937" stroke-width="1.05"/>
+<text x="398" y="1208.9" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" text-decoration="underline" fill="#111827">+ Create(...) : PHAN_CONG_KTV</text>
+<text x="398" y="1224.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ AddWorkedHours(hours : decimal) : void</text>
+<text x="398" y="1239.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Complete(explicitHours : decimal?) : void</text>
+<text x="398" y="1254.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ CancelTransfer() : void</text>
+</g>
+<g>
+<rect x="96" y="1090" width="246" height="144.2" fill="#ffffff" stroke="#1f2937" stroke-width="1.45"/>
+<rect x="96.7" y="1090.7" width="244.6" height="26.3" fill="#f8fafc" stroke="none"/>
+<line x1="96" y1="1117" x2="342" y2="1117" stroke="#1f2937" stroke-width="1.25"/>
+<text x="219" y="1108.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" fill="#111827">BAO_CAO_SU_CO</text>
+<text x="108" y="1135.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ LenhBaoTriId : string</text>
+<text x="108" y="1150.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ MaLoiChinhThucId : string</text>
+<text x="108" y="1165.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ /DowntimeHours : double</text>
+<line x1="96" y1="1175.6" x2="342" y2="1175.6" stroke="#1f2937" stroke-width="1.05"/>
+<text x="108" y="1193.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" text-decoration="underline" fill="#111827">+ Create(...) : BAO_CAO_SU_CO</text>
+<text x="108" y="1208.9" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ UpdateReport(...) : void</text>
+<text x="108" y="1224.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ EnsureStoppageWindow(s, e) : void</text>
+</g>
+<g>
+<rect x="96" y="839" width="283" height="159.39999999999998" fill="#ffffff" stroke="#1f2937" stroke-width="1.45"/>
+<rect x="96.7" y="839.7" width="281.6" height="26.3" fill="#f8fafc" stroke="none"/>
+<line x1="96" y1="866" x2="379" y2="866" stroke="#1f2937" stroke-width="1.25"/>
+<text x="237.5" y="857.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" fill="#111827">THIET_BI</text>
+<text x="108" y="884.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ ThietBiId : string</text>
+<text x="108" y="899.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ ThietBiChaId : string?</text>
+<text x="108" y="914.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ TrangThaiVanHanh : string</text>
+<text x="108" y="929.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ NgayDuaVaoSuDung : DateOnly</text>
+<line x1="96" y1="939.8" x2="379" y2="939.8" stroke="#1f2937" stroke-width="1.05"/>
+<text x="108" y="957.9" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" text-decoration="underline" fill="#111827">+ Create(...) : THIET_BI</text>
+<text x="108" y="973.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ UpdateInfo(...) : void</text>
+<text x="108" y="988.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ UpdateStatus(newStatus : string) : void</text>
+</g>
+<g>
+<rect x="444" y="839" width="202" height="101.6" fill="#ffffff" stroke="#1f2937" stroke-width="1.45"/>
+<rect x="444.7" y="839.7" width="200.6" height="26.3" fill="#f8fafc" stroke="none"/>
+<line x1="444" y1="866" x2="646" y2="866" stroke="#1f2937" stroke-width="1.25"/>
+<text x="545" y="857.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" fill="#111827">CHI_TIET_PHIEU_XUAT</text>
+<text x="456" y="884.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ ChiTietId : long</text>
+<text x="456" y="899.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ SoLuongDuTru : decimal</text>
+<text x="456" y="914.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ SoLuongThucDung : decimal?</text>
+<line x1="444" y1="924.6" x2="646" y2="924.6" stroke="#1f2937" stroke-width="1.05"/>
+</g>
+<g>
+<rect x="692" y="839" width="289" height="174.6" fill="#ffffff" stroke="#1f2937" stroke-width="1.45"/>
+<rect x="692.7" y="839.7" width="287.6" height="26.3" fill="#f8fafc" stroke="none"/>
+<line x1="692" y1="866" x2="981" y2="866" stroke="#1f2937" stroke-width="1.25"/>
+<text x="836.5" y="857.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" fill="#111827">PHU_TUNG</text>
+<text x="704" y="884.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ SoLuongTonHienCo : decimal</text>
+<text x="704" y="899.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ SoLuongDangDuTru : decimal</text>
+<text x="704" y="914.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ /TonKhoKhaDung : decimal</text>
+<text x="704" y="929.7" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ /IsDuoiMucToiThieu : bool</text>
+<line x1="692" y1="939.8" x2="981" y2="939.8" stroke="#1f2937" stroke-width="1.05"/>
+<text x="704" y="957.9" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Reserve(qty : decimal, bo : bool) : void</text>
+<text x="704" y="973.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ ReleaseReservation(qty, clamp) : void</text>
+<text x="704" y="988.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ Consume(actual, release, ...) : void</text>
+<text x="704" y="1003.5" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ AdjustStock(delta, ...) : void</text>
+</g>
+<g>
+<rect x="1027" y="839" width="236" height="86.4" fill="#ffffff" stroke="#1f2937" stroke-width="1.45"/>
+<rect x="1027.7" y="839.7" width="234.6" height="26.3" fill="#f8fafc" stroke="none"/>
+<line x1="1027" y1="866" x2="1263" y2="866" stroke="#1f2937" stroke-width="1.25"/>
+<text x="1145" y="857.5" text-anchor="middle" font-family="Times New Roman, serif" font-size="13.5" font-weight="700" fill="#111827">CHI_TIET_CAP_NHAT_TON_KHO</text>
+<text x="1039" y="884.1" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ ChiTietCapNhatId : long</text>
+<text x="1039" y="899.3" text-anchor="start" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111827">+ SoLuongThayDoi : decimal</text>
+<line x1="1027" y1="909.4" x2="1263" y2="909.4" stroke="#1f2937" stroke-width="1.05"/>
+</g>
+</svg>

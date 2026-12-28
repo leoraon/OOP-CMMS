@@ -1,0 +1,116 @@
+@startuml
+' Hình 3.6: Sơ đồ lớp chuyên biệt 3 — State Pattern (8 lớp trạng thái)
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Times New Roman"
+skinparam ClassFontStyle bold
+hide circle
+
+interface "ILenhBaoTriState" as istate {
+  + StateCode : string
+  + EnsureCanReschedule(wo : LENH_BAO_TRI) : void
+  + EnsureCanAssignTechnician(wo : LENH_BAO_TRI) : void
+  + EnsureCanStart(wo : LENH_BAO_TRI) : void
+  + EnsureCanPause(wo : LENH_BAO_TRI) : void
+  + EnsureCanComplete(wo : LENH_BAO_TRI) : void
+  + EnsureCanRecordExecutionData(wo : LENH_BAO_TRI) : void
+  + EnsureCanAcceptHandover(wo : LENH_BAO_TRI) : void
+  + EnsureCanClose(wo : LENH_BAO_TRI) : void
+  + EnsureCanCancel(wo : LENH_BAO_TRI) : void
+}
+
+interface "IWorkOrderStateRegistry" as ireg {
+  + Resolve(status : string) : ILenhBaoTriState
+}
+
+abstract class "WorkOrderStateBase" as sbase {
+  + StateCode : string
+  --
+  # Deny(wo : LENH_BAO_TRI, action : string) : InvalidStateTransitionException
+  + EnsureCanReschedule(wo : LENH_BAO_TRI) : void
+  + EnsureCanAssignTechnician(wo : LENH_BAO_TRI) : void
+  + EnsureCanStart(wo : LENH_BAO_TRI) : void
+  + EnsureCanPause(wo : LENH_BAO_TRI) : void
+  + EnsureCanComplete(wo : LENH_BAO_TRI) : void
+  + EnsureCanRecordExecutionData(wo : LENH_BAO_TRI) : void
+  + EnsureCanAcceptHandover(wo : LENH_BAO_TRI) : void
+  + EnsureCanClose(wo : LENH_BAO_TRI) : void
+  + EnsureCanCancel(wo : LENH_BAO_TRI) : void
+}
+
+class "WorkOrderStateRegistry" as reg {
+  - _states : IReadOnlyDictionary<string, ILenhBaoTriState>
+  --
+  + Resolve(status : string) : ILenhBaoTriState
+}
+
+class "MoiTaoState" as st1 {
+  + MoiTaoState()
+  + EnsureCanReschedule(wo)
+  + EnsureCanAssignTechnician(wo)
+  + EnsureCanCancel(wo)
+}
+
+class "DaPhanCongState" as st2 {
+  + DaPhanCongState()
+  + EnsureCanReschedule(wo)
+  + EnsureCanAssignTechnician(wo)
+  + EnsureCanStart(wo)
+  + EnsureCanCancel(wo)
+}
+
+class "DangThucHienState" as st3 {
+  + DangThucHienState()
+  + EnsureCanReschedule(wo)
+  + EnsureCanAssignTechnician(wo)
+  + EnsureCanStart(wo)
+  + EnsureCanPause(wo)
+  + EnsureCanComplete(wo)
+  + EnsureCanRecordExecutionData(wo)
+  + EnsureCanCancel(wo)
+}
+
+class "TamDungState" as st4 {
+  + TamDungState()
+  + EnsureCanReschedule(wo)
+  + EnsureCanAssignTechnician(wo)
+  + EnsureCanStart(wo)
+  + EnsureCanComplete(wo)
+  + EnsureCanCancel(wo)
+}
+
+class "DaHoanThanhState" as st5 {
+  + DaHoanThanhState()
+  + EnsureCanRecordExecutionData(wo)
+  + EnsureCanAcceptHandover(wo)
+  + EnsureCanCancel(wo)
+}
+
+class "DaNghiemThuState" as st6 {
+  + DaNghiemThuState()
+  + EnsureCanClose(wo)
+}
+
+class "DaDongState" as st7 {
+  + DaDongState()
+}
+
+class "DaHuyState" as st8 {
+  + DaHuyState()
+}
+
+sbase ..|> istate
+reg ..|> ireg
+reg "1" *-- "8" istate
+st1 --|> sbase
+st2 --|> sbase
+st3 --|> sbase
+st4 --|> sbase
+st5 --|> sbase
+st6 --|> sbase
+st7 --|> sbase
+st8 --|> sbase
+
+@enduml
