@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1453" height="945" viewBox="0 0 1453 945">
+  <rect x="0" y="0" width="1453" height="945" fill="#ffffff"/>
+  <g id="lines">
+    <path d="M 409 137 L 493 137" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 312 113 L 312 30 L 884 30 L 884 66" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 334 334 L 334 230 L 551 230 L 551 208" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 599 334 L 599 208" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 884 194 L 884 300" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 992 344 L 1071 344" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 214 137 L 28 137 L 28 435 L 535 435 L 535 529" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 312 382 L 312 455 L 573 455 L 573 529" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 543 382 L 543 475 L 334 475 L 334 529" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 645 208 L 645 252 L 731 252 L 731 495 L 611 495 L 611 529" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 836 194 L 836 274 L 749 274 L 749 513 L 649 513 L 649 529" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 1174 161 L 1174 252 L 1032 252 L 1032 475 L 904 475 L 904 529" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 1174 415 L 1174 529" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 429 600 L 499 600" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 698 600 L 768 600" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 571 671 L 571 706 L 1174 706 L 1174 651" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 627 671 L 627 730 L 755 730 L 755 764" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 297 818 L 353 818" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 584 815 L 640 815" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 1150 812 L 1206 812" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+    <path d="M 183 879 L 183 915 L 1038 915 L 1038 859" fill="none" stroke="#1f2937" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="square"/>
+  </g>
+  <g id="nodes">
+    <g>
+<rect x="214" y="113" width="195" height="48" fill="#ffffff" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5,3.5"/>
+<rect x="214.7" y="113.7" width="193.6" height="22.3" fill="#f8fafc" stroke="none"/>
+<line x1="214" y1="136" x2="409" y2="136" stroke="#64748b" stroke-width="1.15" stroke-dasharray="5,3.5"/>
+<text x="312" y="128.4" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#334155">THIET_BI</text>
+<text x="223" y="152.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#334155">PK ThietBiId : VARCHAR(30)</text>
+</g>
+    <g>
+<rect x="493" y="66" width="211" height="142" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.4"/>
+<rect x="493.7" y="66.7" width="209.6" height="22.3" fill="#eff6ff" stroke="none"/>
+<line x1="493" y1="89" x2="704" y2="89" stroke="#1e3a8a" stroke-width="1.15"/>
+<text x="599" y="81.4" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#111827">YEU_CAU_BAO_TRI</text>
+<text x="502" y="105.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#111827">PK YeuCauId : VARCHAR(30)</text>
+<text x="502" y="118.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK ThietBiId : VARCHAR(30)</text>
+<text x="502" y="131.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK NguoiBaoId : VARCHAR(20)</text>
+<text x="502" y="145.2" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK MucUuTienDeXuatId : INT</text>
+<text x="502" y="158.6" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK MucUuTienChinhThucId : INT</text>
+<text x="502" y="172.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK MaLoiId : VARCHAR(20)</text>
+<text x="502" y="185.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK NguoiDuyetId : VARCHAR(20)</text>
+<text x="502" y="198.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   TrangThaiYeuCau : VARCHAR(30)</text>
+</g>
+    <g>
+<rect x="775" y="66" width="217" height="128" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.4"/>
+<rect x="775.7" y="66.7" width="215.6" height="22.3" fill="#eff6ff" stroke="none"/>
+<line x1="775" y1="89" x2="992" y2="89" stroke="#1e3a8a" stroke-width="1.15"/>
+<text x="884" y="81.4" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#111827">KE_HOACH_BAO_TRI</text>
+<text x="784" y="105.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#111827">PK KeHoachId : VARCHAR(30)</text>
+<text x="784" y="118.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK ThietBiId : VARCHAR(30)</text>
+<text x="784" y="131.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK MauChecklistId : VARCHAR(30)</text>
+<text x="784" y="145.2" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   DonViChuKy : VARCHAR(20)</text>
+<text x="784" y="158.6" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   GiaTriChuKy : INT</text>
+<text x="784" y="172.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   NgayDenHanTiepTheo : DATE</text>
+<text x="784" y="185.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   TrangThaiKeHoach : VARCHAR(30)</text>
+</g>
+    <g>
+<rect x="1076" y="113" width="195" height="48" fill="#ffffff" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5,3.5"/>
+<rect x="1076.7" y="113.7" width="193.6" height="22.3" fill="#f8fafc" stroke="none"/>
+<line x1="1076" y1="136" x2="1271" y2="136" stroke="#64748b" stroke-width="1.15" stroke-dasharray="5,3.5"/>
+<text x="1174" y="128.4" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#334155">NHAN_VIEN</text>
+<text x="1085" y="152.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#334155">PK NhanVienId : VARCHAR(20)</text>
+</g>
+    <g>
+<rect x="214" y="334" width="195" height="48" fill="#ffffff" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5,3.5"/>
+<rect x="214.7" y="334.7" width="193.6" height="22.3" fill="#f8fafc" stroke="none"/>
+<line x1="214" y1="357" x2="409" y2="357" stroke="#64748b" stroke-width="1.15" stroke-dasharray="5,3.5"/>
+<text x="312" y="349.4" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#334155">CAU_HINH_MUC_UU_TIEN</text>
+<text x="223" y="373.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#334155">PK MucUuTienId : INT</text>
+</g>
+    <g>
+<rect x="491" y="334" width="215" height="48" fill="#ffffff" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5,3.5"/>
+<rect x="491.7" y="334.7" width="213.6" height="22.3" fill="#f8fafc" stroke="none"/>
+<line x1="491" y1="357" x2="706" y2="357" stroke="#64748b" stroke-width="1.15" stroke-dasharray="5,3.5"/>
+<text x="599" y="349.4" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#334155">DANH_MUC_MA_LOI</text>
+<text x="500" y="373.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#334155">PK MaLoiId : VARCHAR(20)</text>
+</g>
+    <g>
+<rect x="775" y="300" width="217" height="88" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.4"/>
+<rect x="775.7" y="300.7" width="215.6" height="22.3" fill="#eff6ff" stroke="none"/>
+<line x1="775" y1="323" x2="992" y2="323" stroke="#1e3a8a" stroke-width="1.15"/>
+<text x="884" y="315.4" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#111827">MAU_CHECKLIST</text>
+<text x="784" y="339.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#111827">PK MauChecklistId : VARCHAR(30)</text>
+<text x="784" y="352.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK NhomThietBiId : VARCHAR(30)</text>
+<text x="784" y="365.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   TenMau : VARCHAR(150)</text>
+<text x="784" y="379.2" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   TrangThaiHieuLuc : VARCHAR(20)</text>
+</g>
+    <g>
+<rect x="1071" y="300" width="205" height="115" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.4"/>
+<rect x="1071.7" y="300.7" width="203.6" height="22.3" fill="#eff6ff" stroke="none"/>
+<line x1="1071" y1="323" x2="1276" y2="323" stroke="#1e3a8a" stroke-width="1.15"/>
+<text x="1174" y="315.4" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#111827">HANG_MUC_CHECKLIST</text>
+<text x="1080" y="339.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#111827">PK HangMucId : INT</text>
+<text x="1080" y="352.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK MauChecklistId : VARCHAR(30)</text>
+<text x="1080" y="365.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   KieuKetQua : VARCHAR(20)</text>
+<text x="1080" y="379.2" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   GiaTriMin : DECIMAL(12,2)</text>
+<text x="1080" y="392.6" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   GiaTriMax : DECIMAL(12,2)</text>
+<text x="1080" y="406.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   DonViDo : VARCHAR(30)</text>
+</g>
+    <g>
+<rect x="194" y="529" width="235" height="142" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.4"/>
+<rect x="194.7" y="529.7" width="233.6" height="22.3" fill="#eff6ff" stroke="none"/>
+<line x1="194" y1="552" x2="429" y2="552" stroke="#1e3a8a" stroke-width="1.15"/>
+<text x="312" y="544.4" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#111827">BAO_CAO_SU_CO</text>
+<text x="203" y="568.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#111827">PK    BaoCaoSuCoId : BIGINT</text>
+<text x="203" y="581.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK,UQ LenhBaoTriId : VARCHAR(30)</text>
+<text x="203" y="594.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK    MaLoiChinhThucId : VARCHAR(20)</text>
+<text x="203" y="608.2" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK    NguoiLapBaoCaoId : VARCHAR(20)</text>
+<text x="203" y="621.6" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">      CoDungMay : TINYINT(1)</text>
+<text x="203" y="635.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">      ThoiDiemXayRa : DATETIME</text>
+<text x="203" y="648.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">      ThoiDiemKhoiPhuc : DATETIME</text>
+<text x="203" y="661.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">      LaBaiHocTieuBieu : TINYINT(1)</text>
+</g>
+    <g>
+<rect x="499" y="529" width="199" height="142" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.4"/>
+<rect x="499.7" y="529.7" width="197.6" height="22.3" fill="#eff6ff" stroke="none"/>
+<line x1="499" y1="552" x2="698" y2="552" stroke="#1e3a8a" stroke-width="1.15"/>
+<text x="599" y="544.4" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#111827">LENH_BAO_TRI</text>
+<text x="508" y="568.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#111827">PK LenhBaoTriId : VARCHAR(30)</text>
+<text x="508" y="581.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK ThietBiId : VARCHAR(30)</text>
+<text x="508" y="594.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK MucUuTienId : INT</text>
+<text x="508" y="608.2" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK YeuCauId : VARCHAR(30)</text>
+<text x="508" y="621.6" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK KeHoachId : VARCHAR(30)</text>
+<text x="508" y="635.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   LoaiLenh : VARCHAR(30)</text>
+<text x="508" y="648.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   TrangThaiLenh : VARCHAR(30)</text>
+<text x="508" y="661.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   RowVersion : INT</text>
+</g>
+    <g>
+<rect x="768" y="529" width="231" height="149" fill="#ffffff" stroke="#0f766e" stroke-width="1.35"/>
+<rect x="771.2" y="532.2" width="224.6" height="142.6" fill="none" stroke="#0f766e" stroke-width="1.05"/>
+<rect x="771.8" y="532.8" width="223.4" height="23.2" fill="#f0fdfa" stroke="none"/>
+<line x1="771.2" y1="556" x2="995.8" y2="556" stroke="#0f766e" stroke-width="1.15"/>
+<text x="884" y="547.6" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#111827">PHAN_CONG_KTV</text>
+<text x="780.5" y="572.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#111827">PK PhanCongId : BIGINT</text>
+<text x="780.5" y="585.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK LenhBaoTriId : VARCHAR(30)</text>
+<text x="780.5" y="598.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK KyThuatVienId : VARCHAR(20)</text>
+<text x="780.5" y="612.2" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK NguoiPhanCongId : VARCHAR(20)</text>
+<text x="780.5" y="625.6" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   KhungGioBatDau : DATETIME</text>
+<text x="780.5" y="639.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   KhungGioKetThuc : DATETIME</text>
+<text x="780.5" y="652.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   SoGioCongThucTe : DECIMAL(6,2)</text>
+<text x="780.5" y="665.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   TrangThaiPhanCong : VARCHAR(30)</text>
+</g>
+    <g>
+<rect x="1061" y="529" width="225" height="122" fill="#ffffff" stroke="#0f766e" stroke-width="1.35"/>
+<rect x="1064.2" y="532.2" width="218.6" height="115.6" fill="none" stroke="#0f766e" stroke-width="1.05"/>
+<rect x="1064.8" y="532.8" width="217.4" height="23.2" fill="#f0fdfa" stroke="none"/>
+<line x1="1064.2" y1="556" x2="1282.8" y2="556" stroke="#0f766e" stroke-width="1.15"/>
+<text x="1174" y="547.6" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#111827">KET_QUA_CHECKLIST</text>
+<text x="1073.5" y="572.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#111827">PK KetQuaId : BIGINT</text>
+<text x="1073.5" y="585.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK LenhBaoTriId : VARCHAR(30)</text>
+<text x="1073.5" y="598.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK HangMucId : INT</text>
+<text x="1073.5" y="612.2" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK NguoiKiemTraId : VARCHAR(20)</text>
+<text x="1073.5" y="625.6" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   GiaTriDoThucTe : DECIMAL(12,2)</text>
+<text x="1073.5" y="639.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   KetLuan : VARCHAR(20)</text>
+</g>
+    <g>
+<rect x="68" y="764" width="229" height="115" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.4"/>
+<rect x="68.7" y="764.7" width="227.6" height="22.3" fill="#eff6ff" stroke="none"/>
+<line x1="68" y1="787" x2="297" y2="787" stroke="#1e3a8a" stroke-width="1.15"/>
+<text x="183" y="779.4" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#111827">PHU_TUNG</text>
+<text x="77" y="803.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#111827">PK PhuTungId : VARCHAR(30)</text>
+<text x="77" y="816.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   TenPhuTung : VARCHAR(150)</text>
+<text x="77" y="829.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   SoLuongTonHienCo : DECIMAL(10,2)</text>
+<text x="77" y="843.2" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   SoLuongDangDuTru : DECIMAL(10,2)</text>
+<text x="77" y="856.6" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   MucTonToiThieu : DECIMAL(10,2)</text>
+<text x="77" y="870.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   RowVersion : INT</text>
+</g>
+    <g>
+<rect x="353" y="764" width="231" height="108" fill="#ffffff" stroke="#0f766e" stroke-width="1.35"/>
+<rect x="356.2" y="767.2" width="224.6" height="101.6" fill="none" stroke="#0f766e" stroke-width="1.05"/>
+<rect x="356.8" y="767.8" width="223.4" height="23.2" fill="#f0fdfa" stroke="none"/>
+<line x1="356.2" y1="791" x2="580.8" y2="791" stroke="#0f766e" stroke-width="1.15"/>
+<text x="469" y="782.6" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#111827">CHI_TIET_PHIEU_XUAT</text>
+<text x="365.5" y="807.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#111827">PK ChiTietId : BIGINT</text>
+<text x="365.5" y="820.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK PhieuXuatId : VARCHAR(30)</text>
+<text x="365.5" y="833.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK PhuTungId : VARCHAR(30)</text>
+<text x="365.5" y="847.2" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   SoLuongDuTru : DECIMAL(10,2)</text>
+<text x="365.5" y="860.6" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   SoLuongThucDung : DECIMAL(10,2)</text>
+</g>
+    <g>
+<rect x="640" y="764" width="229" height="101" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.4"/>
+<rect x="640.7" y="764.7" width="227.6" height="22.3" fill="#eff6ff" stroke="none"/>
+<line x1="640" y1="787" x2="869" y2="787" stroke="#1e3a8a" stroke-width="1.15"/>
+<text x="755" y="779.4" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#111827">PHIEU_DU_TRU_XUAT_DUNG</text>
+<text x="649" y="803.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#111827">PK PhieuXuatId : VARCHAR(30)</text>
+<text x="649" y="816.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK LenhBaoTriId : VARCHAR(30)</text>
+<text x="649" y="829.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK NguoiLapDuTruId : VARCHAR(20)</text>
+<text x="649" y="843.2" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK NguoiXacNhanXuatId : VARCHAR(20)</text>
+<text x="649" y="856.6" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   TrangThaiPhieu : VARCHAR(30)</text>
+</g>
+    <g>
+<rect x="925" y="764" width="225" height="95" fill="#ffffff" stroke="#0f766e" stroke-width="1.35"/>
+<rect x="928.2" y="767.2" width="218.6" height="88.6" fill="none" stroke="#0f766e" stroke-width="1.05"/>
+<rect x="928.8" y="767.8" width="217.4" height="23.2" fill="#f0fdfa" stroke="none"/>
+<line x1="928.2" y1="791" x2="1146.8" y2="791" stroke="#0f766e" stroke-width="1.15"/>
+<text x="1038" y="782.6" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#111827">CHI_TIET_CAP_NHAT_TON_KHO</text>
+<text x="937.5" y="807.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#111827">PK ChiTietCapNhatId : BIGINT</text>
+<text x="937.5" y="820.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK PhieuCapNhatId : VARCHAR(30)</text>
+<text x="937.5" y="833.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK PhuTungId : VARCHAR(30)</text>
+<text x="937.5" y="847.2" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   SoLuongThayDoi : DECIMAL(10,2)</text>
+</g>
+    <g>
+<rect x="1206" y="764" width="205" height="101" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.4"/>
+<rect x="1206.7" y="764.7" width="203.6" height="22.3" fill="#eff6ff" stroke="none"/>
+<line x1="1206" y1="787" x2="1411" y2="787" stroke="#1e3a8a" stroke-width="1.15"/>
+<text x="1309" y="779.4" text-anchor="middle" font-family="Times New Roman, serif" font-size="11.6" font-weight="700" fill="#111827">PHIEU_CAP_NHAT_TON_KHO</text>
+<text x="1215" y="803.0" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" font-weight="600" fill="#111827">PK PhieuCapNhatId : VARCHAR(30)</text>
+<text x="1215" y="816.4" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK NguoiLapId : VARCHAR(20)</text>
+<text x="1215" y="829.8" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">FK NguoiXacNhanId : VARCHAR(20)</text>
+<text x="1215" y="843.2" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   LoaiCapNhat : VARCHAR(30)</text>
+<text x="1215" y="856.6" text-anchor="start" xml:space="preserve" font-family="Consolas, Courier New, monospace" font-size="9.8" fill="#111827">   TrangThaiPhieu : VARCHAR(30)</text>
+</g>
+  </g>
+  <g id="labels">
+    <text x="415.0" y="132.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+<text x="487.0" y="132.0" text-anchor="end" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+    <text x="319.0" y="105.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+<text x="891.0" y="58.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+    <text x="341.0" y="328.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+<text x="544.0" y="222.6" text-anchor="end" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+    <text x="606.0" y="326.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..1</text>
+<text x="606.0" y="224.6" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+    <text x="891.0" y="210.6" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+<text x="891.0" y="292.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+    <text x="998.0" y="339.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+<text x="1065.0" y="339.0" text-anchor="end" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1..*</text>
+    <text x="208.0" y="132.0" text-anchor="end" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+<text x="528.0" y="523.0" text-anchor="end" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+    <text x="319.0" y="396.6" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+<text x="566.0" y="523.0" text-anchor="end" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+    <text x="536.0" y="396.6" text-anchor="end" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+<text x="341.0" y="521.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+    <text x="652.0" y="222.6" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..1</text>
+<text x="618.0" y="523.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..1</text>
+    <text x="829.0" y="208.6" text-anchor="end" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..1</text>
+<text x="656.0" y="523.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+    <text x="1181.0" y="177.6" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+<text x="911.0" y="521.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+    <text x="1181.0" y="431.6" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+<text x="1181.0" y="521.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+    <text x="435.0" y="595.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..1</text>
+<text x="493.0" y="595.0" text-anchor="end" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+    <text x="704.0" y="595.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+<text x="762.0" y="595.0" text-anchor="end" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+    <text x="564.0" y="685.6" text-anchor="end" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+<text x="1181.0" y="667.6" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+    <text x="634.0" y="685.6" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+<text x="762.0" y="756.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+    <text x="303.0" y="813.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+<text x="347.0" y="813.0" text-anchor="end" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+    <text x="590.0" y="810.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1..*</text>
+<text x="634.0" y="810.0" text-anchor="end" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+    <text x="1156.0" y="807.0" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1..*</text>
+<text x="1200.0" y="807.0" text-anchor="end" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+    <text x="190.0" y="895.6" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">1</text>
+<text x="1045.0" y="875.6" text-anchor="start" font-family="Times New Roman, serif" font-size="10.6" font-weight="700" fill="#111827" paint-order="stroke" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round">0..*</text>
+  </g>
+</svg>

@@ -793,117 +793,8 @@ Kết quả là 27 bảng trên MySQL 8.0, gồm 20 bảng thực thể và 7 b�
 \begin{landscape}
 \begin{figure}[p]
 \centering
-\resizebox{0.85\linewidth}{!}{%
-\begin{tikzpicture}[
-    ent/.style={
-        rectangle split, rectangle split parts=2,
-        draw=hustcoverblue!85!black, line width=0.65pt, fill=white,
-        font=\tiny, align=left, inner sep=2.2pt,
-        rectangle split part align={center, left}
-    },
-    enttv1/.style={ent, draw=teal!70!black, fill=teal!2},
-    entnn/.style={ent, draw=purple!70!black, line width=0.9pt, fill=purple!3, double, double distance=0.8pt},
-    rel/.style={draw=black!75, line width=0.55pt},
-    card/.style={font=\fontsize{4.2}{4.6}\selectfont, fill=white, inner sep=0.6pt}
-]
-% === ROW 1 (y = 8.7): Hệ thống 1.0 & Tổ chức 2.1 (6 bảng) ===
-\node[ent, text width=2.8cm] (t_bm) at (0, 8.7) {\textbf{THU\_VIEN\_BIEU\_MAU}\nodepart{second}\texttt{PK BieuMauId\\TenBieuMau, Loai\\DinhDangTep, DuongDan}};
-\node[entnn, text width=2.75cm] (t_vtq) at (3.65, 8.7) {\textbf{VAI\_TRO\_QUYEN}\nodepart{second}\texttt{PK,FK VaiTroId\\PK MaQuyen}};
-\node[ent, text width=2.55cm] (t_vt) at (7.15, 8.7) {\textbf{VAI\_TRO}\nodepart{second}\texttt{PK VaiTroId\\UQ TenVaiTro\\MoTa}};
-\node[ent, text width=3.15cm] (t_tk) at (11.0, 8.7) {\textbf{TAI\_KHOAN}\nodepart{second}\texttt{PK TaiKhoanId\\FK,UQ NhanVienId\\FK VaiTroId, NguoiDuyetId\\UQ TenDangNhap, TrangThai}};
-\node[ent, text width=3.2cm] (t_nk) at (15.1, 8.7) {\textbf{NHAT\_KY\_HE\_THONG}\nodepart{second}\texttt{PK NhatKyId\\FK TaiKhoanId?\\ThoiDiem, DiaChiIP\\NguonTruyCap, LoaiThaoTac}};
-\node[ent, text width=3.15cm] (t_pxbp) at (19.35, 8.7) {\textbf{PHAN\_XUONG\_BO\_PHAN}\nodepart{second}\texttt{PK DonViId\\FK DonViChaId? (đệ quy)\\FK NguoiPhuTrachId?\\LoaiDonVi, TenDonVi}};
-
-% === ROW 2 (y = 5.4): Danh mục 2.2-2.3 & Nhân sự (6 bảng) ===
-\node[ent, text width=2.95cm] (t_uu) at (0, 5.4) {\textbf{CAU\_HINH\_MUC\_UU\_TIEN}\nodepart{second}\texttt{PK MucUuTienId\\UQ TenMuc, UQ ThuTu\\ThoiHanPhanHoiPhut}};
-\node[ent, text width=2.95cm] (t_ml) at (3.85, 5.4) {\textbf{DANH\_MUC\_MA\_LOI}\nodepart{second}\texttt{PK MaLoiId\\FK NhomTB?, MucUuTien?\\FK NguoiDX?, NguoiDuyet?\\TrangThaiDuyet, PhanHe}};
-\node[ent, text width=2.75cm] (t_ntb) at (7.55, 5.4) {\textbf{NHOM\_THIET\_BI}\nodepart{second}\texttt{PK NhomThietBiId\\TenNhom\\LaCumChiTiet}};
-\node[entnn, text width=2.9cm] (t_cm) at (11.2, 5.4) {\textbf{CHUYEN\_MON\_KTV}\nodepart{second}\texttt{PK,FK NhanVienId\\PK,FK NhomThietBiId\\GhiChu}};
-\node[ent, text width=3.05cm] (t_nv) at (15.1, 5.4) {\textbf{NHAN\_VIEN}\nodepart{second}\texttt{PK NhanVienId\\FK DonViId, UQ Email\\CaLamViec, BacTho\\TrangThai, SanSang}};
-\node[ent, text width=3.15cm] (t_mck) at (19.35, 5.4) {\textbf{MAU\_CHECKLIST}\nodepart{second}\texttt{PK MauChecklistId\\FK NhomThietBiId\\TenMau, TrangThaiHieuLuc}};
-
-% === ROW 3 (y = 1.9): Tài sản 3.0 & Kế hoạch PM 4.2 (5 bảng) ===
-\node[enttv1, text width=2.9cm] (t_ts) at (0, 1.9) {\textbf{THONG\_SO\_THIET\_BI}\nodepart{second}\texttt{PK ThongSoId\\FK ThietBiId\\TenThongSo, GiaTri\\DonViDo}};
-\node[enttv1, text width=3.3cm] (t_tb) at (3.95, 1.9) {\textbf{THIET\_BI}\nodepart{second}\texttt{PK ThietBiId, UQ Serial\\FK ThietBiChaId? (2 cấp)\\FK NhomTB, ViTri, BPQL\\TrangThaiVanHanh, NgayDVSD}};
-\node[enttv1, text width=3.25cm] (t_yc) at (8.3, 1.9) {\textbf{YEU\_CAU\_BAO\_TRI}\nodepart{second}\texttt{PK YeuCauId\\FK ThietBiId, NguoiBaoId\\FK MucDX, MucCT?, MaLoi?\\MayDangDung, HanPhanHoi\\TrangThaiYeuCau}};
-\node[ent, text width=3.25cm] (t_kh) at (12.85, 1.9) {\textbf{KE\_HOACH\_BAO\_TRI}\nodepart{second}\texttt{PK KeHoachId\\FK ThietBiId, MauCKId\\DonViChuKy, GiaTriChuKy\\NgayDenHan, TrangThai}};
-\node[ent, text width=3.25cm] (t_hm) at (19.35, 1.9) {\textbf{HANG\_MUC\_CHECKLIST}\nodepart{second}\texttt{PK HangMucId\\FK MauChecklistId\\KieuKetQua, GiaTriMin/Max\\ThuTuThucHien}};
-
-% === ROW 4 (y = -1.7): Lệnh bảo trì 4.3-4.4 & Liên kết (4 bảng) ===
-\node[ent, text width=3.25cm] (t_bc) at (3.95, -1.7) {\textbf{BAO\_CAO\_SU\_CO}\nodepart{second}\texttt{PK BaoCaoSuCoId\\FK,UQ LenhBaoTriId (1--1)\\FK MaLoiChinhThucId, KTV\\CoDungMay, LaBaiHocTB*}};
-\node[ent, text width=3.45cm] (t_wo) at (8.65, -1.7) {\textbf{LENH\_BAO\_TRI}\nodepart{second}\texttt{PK LenhBaoTriId\\FK ThietBiId, MucUuTienId\\FK YeuCauId?, KeHoachId?\\LoaiLenh, TrangThaiLenh\\RowVersion (token)}};
-\node[entnn, text width=3.35cm] (t_pc) at (13.35, -1.7) {\textbf{PHAN\_CONG\_KTV}\nodepart{second}\texttt{PK PhanCongId\\FK LenhBTId, KTVId, GiaoId\\KhungGioBD/KT, VaiTro\\SoGioCong, TrangThai}};
-\node[entnn, text width=3.25cm] (t_kq) at (19.35, -1.7) {\textbf{KET\_QUA\_CHECKLIST}\nodepart{second}\texttt{PK KetQuaId\\FK LenhBTId, HangMucId\\FK NguoiKiemTraId\\GiaTriDoThucTe, KetLuan}};
-
-% === ROW 5 (y = -5.1): Kho phụ tùng 5.0 (6 bảng -> TỔNG = 6+6+5+4+6 = 27 BẢNG!) ===
-\node[entnn, text width=2.95cm] (t_dm) at (0, -5.1) {\textbf{DINH\_MUC\_LINH\_KIEN}\nodepart{second}\texttt{PK DinhMucId\\FK ThietBiId, PhuTungId\\UQ(TB,PT), SoLuongDM}};
-\node[enttv1, text width=3.15cm] (t_pt) at (3.95, -5.1) {\textbf{PHU\_TUNG}\nodepart{second}\texttt{PK PhuTungId\\TonHienCo, DangDuTru\\MucTonToiThieu\\RowVersion (token)}};
-\node[entnn, text width=3.15cm] (t_ctpx) at (8.3, -5.1) {\textbf{CHI\_TIET\_PHIEU\_XUAT}\nodepart{second}\texttt{PK ChiTietId\\FK PhieuXuatId, PhuTungId\\SoLuongDuTru, ThucDung}};
-\node[enttv1, text width=3.25cm] (t_px) at (12.5, -5.1) {\textbf{PHIEU\_DU\_TRU\_XUAT\_DUNG}\nodepart{second}\texttt{PK PhieuXuatId\\FK LenhBaoTriId, Lap/Khai/\\Duyet/XacNhanId\\TrangThaiPhieu}};
-\node[entnn, text width=3.25cm] (t_ctnk) at (16.45, -5.1) {\textbf{CHI\_TIET\_CAP\_NHAT\_\\TON\_KHO}\nodepart{second}\texttt{PK ChiTietCapNhatId\\FK PhieuCNId, PhuTungId\\SoLuongThayDoi}};
-\node[enttv1, text width=3.1cm] (t_pcnk) at (20.25, -5.1) {\textbf{PHIEU\_CAP\_NHAT\_TON\_KHO}\nodepart{second}\texttt{PK PhieuCapNhatId\\LoaiCapNhat, TrangThai\\FK NguoiLap, XacNhan?}};
-
-% === RELATIONSHIP LINES WITH CARDINALITIES ===
-% Row 1
-\draw[rel] (t_vtq.east) -- node[card, pos=0.2, above]{0..*} node[card, pos=0.8, above]{1} (t_vt.west);
-\draw[rel] (t_vt.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (t_tk.west);
-\draw[rel] (t_tk.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (t_nk.west);
-\draw[rel] (t_pxbp.north east) -- ++(0.35,0) |- node[card, pos=0.2, right]{cha--con (0..1/0..*)} ([yshift=0.25cm]t_pxbp.north);
-% Row 1 <-> Row 2
-\draw[rel] (t_tk.south) -- ++(0,-0.8) -| node[card, pos=0.05, right]{0..1} node[card, pos=0.92, right]{1} ([xshift=-0.7cm]t_nv.north);
-\draw[rel] (t_pxbp.south) -- ++(0,-0.8) -| node[card, pos=0.05, right]{1} node[card, pos=0.92, right]{0..*} ([xshift=0.7cm]t_nv.north);
-% Row 2
-\draw[rel] (t_uu.east) -- node[card, pos=0.2, above]{0..1} node[card, pos=0.8, above]{0..*} (t_ml.west);
-\draw[rel] (t_ml.east) -- node[card, pos=0.2, above]{0..*} node[card, pos=0.8, above]{0..1} (t_ntb.west);
-\draw[rel] (t_ntb.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (t_cm.west);
-\draw[rel] (t_cm.east) -- node[card, pos=0.2, above]{0..*} node[card, pos=0.8, above]{1} (t_nv.west);
-\draw[rel] (t_ntb.north) -- ++(0,0.45) -| node[card, pos=0.25, above]{1 : 0..*} (t_mck.north);
-% Row 2 <-> Row 3
-\draw[rel] (t_uu.south) -- ++(0,-0.65) -| node[card, pos=0.05, left]{1} node[card, pos=0.95, left]{0..*} ([xshift=-0.95cm]t_yc.north);
-\draw[rel] (t_ml.south) -- ++(0,-0.95) -| node[card, pos=0.06, left]{0..1} node[card, pos=0.45, above]{\texttt{MaLoiId}} node[card, pos=0.95, right]{0..*} ([xshift=-0.45cm]t_yc.north);
-\draw[rel] (t_ntb.south) -- ++(0,-0.55) -| node[card, pos=0.05, right]{1} node[card, pos=0.92, right]{0..*} ([xshift=0.3cm]t_tb.north);
-\draw[rel] (t_mck.south) -- node[card, pos=0.2, right]{1} node[card, pos=0.8, right]{1..*} (t_hm.north);
-\draw[rel] (t_mck.south west) -- ++(-2.0,-0.8) -| node[card, pos=0.92, right]{0..*} (t_kh.north);
-% Bổ sung: PHAN_XUONG_BO_PHAN (1) - (0..*) THIET_BI (2 khóa ngoại: ViTriLapDatId & BoPhanQuanLyId)
-\draw[rel] (t_pxbp.east) -- (21.70, 8.7) -- (21.70, 3.85) -| node[card, pos=0.02, above]{1} node[card, pos=0.62, above]{\texttt{ViTriLapDatId}} node[card, pos=0.96, left]{0..*} ([xshift=0.75cm]t_tb.north);
-\draw[rel] ([yshift=-0.28cm]t_pxbp.east) -- (22.10, 8.42) -- (22.10, 3.45) -| node[card, pos=0.02, below]{1} node[card, pos=0.62, below]{\texttt{BoPhanQuanLyId}} node[card, pos=0.96, right]{0..*} ([xshift=1.18cm]t_tb.north);
-% Row 3
-\draw[rel] (t_ts.east) -- node[card, pos=0.2, above]{0..*} node[card, pos=0.8, above]{1} (t_tb.west);
-\draw[rel] (t_tb.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (t_yc.west);
-\draw[rel] (t_tb.south) -- ++(0,-0.45) -| node[card, pos=0.1, below]{cha--con 2 cấp (0..1/0..*)} ([xshift=-1.1cm]t_tb.south);
-\draw[rel] (t_tb.north east) -- ++(0,0.45) -| node[card, pos=0.25, above]{1 : 0..*} ([xshift=-0.7cm]t_kh.north);
-% Row 3 <-> Row 4
-\draw[rel] (t_yc.south) -- node[card, pos=0.22, left]{0..1} node[card, pos=0.78, left]{0..1} ([xshift=-0.35cm]t_wo.north);
-\draw[rel] (t_kh.south) -- ++(0,-0.55) -| node[card, pos=0.05, right]{0..1} node[card, pos=0.88, right]{0..*} ([xshift=0.85cm]t_wo.north);
-\draw[rel] (t_tb.south east) -- ++(0.3,-0.65) -| node[card, pos=0.9, left]{0..*} ([xshift=-0.95cm]t_wo.north);
-% Bổ sung: CAU_HINH_MUC_UU_TIEN (1) - (0..*) LENH_BAO_TRI (MucUuTienId)
-\draw[rel] (t_uu.west) -- (-2.20, 5.4) -- (-2.20, 0.25) -| node[card, pos=0.02, above]{1} node[card, pos=0.46, above]{\texttt{MucUuTienId}} node[card, pos=0.93, left]{0..*} ([xshift=-1.35cm]t_wo.north);
-\draw[rel] (t_hm.south) -- node[card, pos=0.2, right]{1} node[card, pos=0.8, right]{0..*} (t_kq.north);
-\draw[rel] (t_ml.south west) -- ++(-0.55,-0.55) -- (1.9, -0.45) -| node[card, pos=0.92, left]{0..*} ([xshift=-0.8cm]t_bc.north);
-\draw[rel] (t_nv.south) -- ++(0,-2.9) -| node[card, pos=0.92, right]{0..*} ([xshift=0.7cm]t_pc.north);
-% Row 4
-\draw[rel] (t_bc.east) -- node[card, pos=0.2, above]{0..1} node[card, pos=0.8, above]{1} (t_wo.west);
-\draw[rel] (t_wo.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (t_pc.west);
-\draw[rel] (t_wo.south) -- ++(0,-0.65) -| node[card, pos=0.04, right]{1} node[card, pos=0.92, right]{0..*} ([xshift=-0.5cm]t_kq.south);
-% Row 4 <-> Row 5
-\draw[rel] (t_wo.south east) -- ++(0.4,-0.85) -| node[card, pos=0.92, right]{0..*} (t_px.north);
-\draw[rel] (t_tb.south west) -- (1.65, 0.85) -- (1.65, -3.5) -| node[card, pos=0.92, left]{0..*} (t_dm.north);
-% Row 5
-\draw[rel] (t_dm.east) -- node[card, pos=0.2, above]{0..*} node[card, pos=0.8, above]{1} (t_pt.west);
-\draw[rel] (t_pt.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (t_ctpx.west);
-\draw[rel] (t_ctpx.east) -- node[card, pos=0.2, above]{1..*} node[card, pos=0.8, above]{1} (t_px.west);
-\draw[rel] (t_ctnk.east) -- node[card, pos=0.2, above]{1..*} node[card, pos=0.8, above]{1} (t_pcnk.west);
-\draw[rel] (t_pt.south) -- ++(0,-0.55) -| node[card, pos=0.05, right]{1} node[card, pos=0.92, right]{0..*} (t_ctnk.south);
-
-% --- LEGEND ---
-\draw[draw=black!45, fill=gray!5, rounded corners=2pt] (-1.6, -7.35) rectangle (22.0, -6.25);
-\node[ent, minimum width=1.4cm, minimum height=0.35cm, inner sep=1pt] at (0.3, -6.8) {TV2 / Chung (12)};
-\node[enttv1, minimum width=1.4cm, minimum height=0.35cm, inner sep=1pt] at (3.2, -6.8) {TV1 (8)};
-\node[entnn, minimum width=1.8cm, minimum height=0.35cm, inner sep=1pt] at (6.3, -6.8) {Bảng kết hợp $n$--$n$ (7)};
-\node[font=\tiny, anchor=west, text width=13.2cm, align=left] at (8.5, -6.8) {Tổng: \textbf{27 bảng vật lý 3NF}. Bản số: \texttt{1}, \texttt{0..1}, \texttt{0..*}, \texttt{1..*}. \texttt{LaBaiHocTB*} = \texttt{LaBaiHocTieuBieu} (Shadow Property EF Core). FK nhân sự lặp (Người duyệt/tạo/lập) trỏ \texttt{NHAN\_VIEN}.};
-\end{tikzpicture}%
-}
-\caption[Sơ đồ ERD vật lý tổng thể đủ 27 thực thể chuẩn 3NF]{Sơ đồ ERD vật lý tổng thể trên trang ngang A4 đủ 27 bảng (PK, FK, thuộc tính chính, 7 bảng $n$--$n$, quan hệ 1--1/1--$n$/đệ quy và bản số)}
+\includegraphics[width=\linewidth, height=0.84\textheight, keepaspectratio]{figures/ch3_fig3_13_erd_full.png}
+\caption[Sơ đồ ERD vật lý tổng thể 27 bảng]{Sơ đồ ERD vật lý tổng thể gồm 27 bảng chuẩn 3NF của hệ thống CMMS}
 \label{fig:erd-full-27}
 \end{figure}
 \end{landscape}
@@ -913,137 +804,17 @@ Hình~\ref{fig:erd-detail-a} phóng to chi tiết các cột khóa, kiểu dữ 
 
 \begin{figure}[H]
 \centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[
-    ent/.style={
-        rectangle split, rectangle split parts=2,
-        draw=hustcoverblue!85!black, line width=0.7pt, fill=white,
-        font=\tiny, align=left, inner sep=2.6pt,
-        rectangle split part align={center, left}
-    },
-    entnn/.style={ent, draw=purple!70!black, line width=0.9pt, fill=purple!3, double, double distance=0.8pt},
-    rel/.style={draw=black!80, line width=0.65pt},
-    card/.style={font=\tiny, fill=white, inner sep=0.8pt}
-]
-% Row 1: 4 tables
-\node[ent, text width=3.5cm] (a_bm) at (0, 6.2) {\textbf{THU\_VIEN\_BIEU\_MAU}\nodepart{second}\texttt{PK BieuMauId VARCHAR(30)\\TenBieuMau VARCHAR(150)\\LoaiBieuMau VARCHAR(50)\\DinhDangTep (DOCX|PDF)\\DuongDanTep VARCHAR(255)}};
-\node[entnn, text width=3.2cm] (a_vtq) at (4.4, 6.2) {\textbf{VAI\_TRO\_QUYEN} ($n$--$n$)\nodepart{second}\texttt{PK,FK VaiTroId INT\\PK MaQuyen VARCHAR(50)\\{\tiny ON DELETE CASCADE}}};
-\node[ent, text width=3.0cm] (a_vt) at (8.6, 6.2) {\textbf{VAI\_TRO}\nodepart{second}\texttt{PK VaiTroId INT\\UQ TenVaiTro VARCHAR(50)\\MoTa VARCHAR(255)}};
-\node[ent, text width=3.85cm] (a_tk) at (13.1, 6.2) {\textbf{TAI\_KHOAN}\nodepart{second}\texttt{PK TaiKhoanId INT (AI)\\FK,UQ NhanVienId (1--0..1)\\UQ TenDangNhap VARCHAR(50)\\FK VaiTroId, NguoiDuyetId?\\MatKhauHash, TrangThaiTK\\SoLanSai INT, MoKhoaTam?}};
-
-% Row 2: 3 tables
-\node[ent, text width=3.85cm] (a_nk) at (13.1, 2.5) {\textbf{NHAT\_KY\_HE\_THONG}\nodepart{second}\texttt{PK NhatKyId BIGINT (AI)\\FK TaiKhoanId? (SET NULL)\\ThoiDiem DATETIME (IDX)\\DiaChiIP VARCHAR(45)\\NguonTruyCap (LAN|Internet)\\LoaiThaoTac, MoTaChiTiet}};
-\node[ent, text width=3.85cm] (a_nv) at (8.3, 2.5) {\textbf{NHAN\_VIEN}\nodepart{second}\texttt{PK NhanVienId VARCHAR(20)\\UQ Email VARCHAR(100)\\FK DonViId (RESTRICT)\\HoTen, ChucVu, BacTho?\\CaLamViec?, SanSang?\\TrangThai (DangLam|Nghi)}};
-\node[ent, text width=3.9cm] (a_dv) at (3.4, 2.5) {\textbf{PHAN\_XUONG\_BO\_PHAN}\nodepart{second}\texttt{PK DonViId VARCHAR(30)\\FK DonViChaId? (đệ quy)\\FK NguoiPhuTrachId?\\TenDonVi, LoaiDonVi\\(PhanXuong|DayChuyen|BP)}};
-
-% Row 3: 4 tables
-\node[entnn, text width=3.4cm] (a_cm) at (13.1, -1.2) {\textbf{CHUYEN\_MON\_KTV} ($n$--$n$)\nodepart{second}\texttt{PK,FK NhanVienId\\PK,FK NhomThietBiId\\GhiChu VARCHAR(100)}};
-\node[ent, text width=3.45cm] (a_ntb) at (8.3, -1.2) {\textbf{NHOM\_THIET\_BI}\nodepart{second}\texttt{PK NhomThietBiId\\TenNhom VARCHAR(100)\\LaCumChiTiet TINYINT(1)\\MoTa VARCHAR(255)}};
-\node[ent, text width=3.85cm] (a_ml) at (3.4, -1.2) {\textbf{DANH\_MUC\_MA\_LOI}\nodepart{second}\texttt{PK MaLoiId VARCHAR(20)\\FK NhomTB?, MucUTMacDinh?\\FK NguoiDX?, NguoiDuyet?\\PhanHeKyThuat, NguonGoc\\TrangThaiDuyet (QT-10)}};
-\node[ent, text width=3.55cm] (a_uu) at (-1.3, -1.2) {\textbf{CAU\_HINH\_MUC\_UU\_TIEN}\nodepart{second}\texttt{PK MucUuTienId INT\\UQ TenMucUuTien\\UQ ThuTuUuTien INT\\MaMauHienThi, SLA Phut}};
-
-% Row 4: 3 tables
-\node[ent, text width=4.2cm] (a_tb) at (3.4, -5.0) {\textbf{THIET\_BI}\nodepart{second}\texttt{PK ThietBiId VARCHAR(30)\\FK ThietBiChaId? (2 cấp)\\FK NhomTB, ViTri, BPQL\\UQ Serial, Model, NSX\\NgayDuaVaoSD DATE\\ChuKyKhuyenNghi, TrangThai}};
-\node[ent, text width=3.55cm] (a_ts) at (-1.3, -5.0) {\textbf{THONG\_SO\_THIET\_BI}\nodepart{second}\texttt{PK ThongSoId BIGINT (AI)\\FK ThietBiId (CASCADE)\\TenThongSo, GiaTri\\DonViDo, MoTa}};
-\node[entnn, text width=3.75cm] (a_dm) at (8.3, -5.0) {\textbf{DINH\_MUC\_LINH\_KIEN} ($n$--$n$)\nodepart{second}\texttt{PK DinhMucId BIGINT (AI)\\FK ThietBiId, PhuTungId*\\UQ(ThietBiId, PhuTungId)\\SoLuongDinhMuc, ViTri}};
-
-% Relations
-\draw[rel] (a_vtq.east) -- node[card, pos=0.2, above]{0..*} node[card, pos=0.8, above]{1} (a_vt.west);
-\draw[rel] (a_vt.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (a_tk.west);
-\draw[rel] (a_tk.south) -- node[card, pos=0.2, right]{1} node[card, pos=0.8, right]{0..*} (a_nk.north);
-\draw[rel] (a_tk.south west) -- ++(0,-0.45) -| node[card, pos=0.1, above]{0..1} node[card, pos=0.88, right]{1} (a_nv.north);
-\draw[rel] (a_dv.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (a_nv.west);
-\draw[rel] (a_dv.north) -- ++(0,0.45) -| node[card, pos=0.25, above]{cha--con (0..1/0..*)} ([xshift=-0.9cm]a_dv.north);
-\draw[rel] (a_nv.south east) -- ++(0,-0.55) -| node[card, pos=0.9, right]{0..*} (a_cm.north);
-\draw[rel] (a_ntb.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (a_cm.west);
-\draw[rel] (a_uu.east) -- node[card, pos=0.2, above]{0..1} node[card, pos=0.8, above]{0..*} (a_ml.west);
-\draw[rel] (a_ml.east) -- node[card, pos=0.2, above]{0..*} node[card, pos=0.8, above]{0..1} (a_ntb.west);
-\draw[rel] (a_ntb.south west) -- ++(-0.5,-0.55) -| node[card, pos=0.9, right]{0..*} ([xshift=0.9cm]a_tb.north);
-\draw[rel] (a_dv.south west) -- ++(0,-0.32) -| (-3.55, 0.85) -- (-3.55, -3.05) -| ([xshift=-1.25cm]a_tb.north);
-\draw[rel] (a_dv.south) -- ++(0,-0.62) -| (-4.05, 0.50) -- (-4.05, -3.50) -| ([xshift=-0.65cm]a_tb.north);
-\node[card] at (1.50, 1.32) {1};
-\node[card] at (3.22, 1.15) {1};
-\node[card] at (-0.60, -2.86) {\texttt{ViTriLapDatId}};
-\node[card] at (-0.60, -3.68) {\texttt{BoPhanQuanLyId}};
-\node[card] at (1.82, -3.72) {0..*};
-\node[card] at (3.12, -3.72) {0..*};
-\draw[rel] (a_ts.east) -- node[card, pos=0.2, above]{0..*} node[card, pos=0.8, above]{1} (a_tb.west);
-\draw[rel] (a_tb.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (a_dm.west);
-\draw[rel] (a_tb.south) -- ++(0,-0.45) -| node[card, pos=0.25, below]{cha--con 2 cấp (0..1/0..*)} ([xshift=-1.1cm]a_tb.south);
-\node[font=\tiny\itshape, anchor=west, align=left] at (10.35, -5.0) {*FK \texttt{PhuTungId} nối sang\\Nửa B (Hình~\ref{fig:erd-detail-b})};
-\end{tikzpicture}%
-}
+\includegraphics[width=\textwidth, height=0.78\textheight, keepaspectratio]{figures/ch3_fig3_14_erd_half_a.png}
 \caption[ERD chi tiết Nửa A: 14 bảng Hệ thống, Danh mục và Tài sản]{Sơ đồ ERD vật lý chi tiết (Nửa A): 14 bảng thuộc cụm 1.0 Hệ thống, 2.0 Danh mục và 3.0 Tài sản thiết bị}
 \label{fig:erd-detail-a}
 \end{figure}
 
 \subsubsection*{Bản vẽ phóng to ERD chi tiết Nửa B (13 bảng: PM, Lệnh bảo trì và Kho phụ tùng)}
-Hình~\ref{fig:erd-detail-b} phóng to chi tiết 13 bảng nghiệp vụ còn lại thuộc cụm 4.0 và 5.0 (gồm 4 bảng $n$--$n$: \texttt{PHAN\_CONG\_KTV}, \texttt{KET\_QUA\_CHECKLIST}, \texttt{CHI\_TIET\_CAP\_NHAT\_TON\_KHO}, \texttt{CHI\_TIET\_PHIEU\_XUAT}), cùng ký hiệu \texttt{RowVersion} và \texttt{Shadow Property}.
+Hình~\ref{fig:erd-detail-b} phóng to chi tiết 13 bảng nghiệp vụ còn lại thuộc cụm 4.0 và 5.0 (gồm 4 bảng $n$--$n$: \texttt{PHAN\_CONG\_KTV}, \texttt{KET\_QUA\_CHECKLIST}, \texttt{CHI\_TIET\_CAP\_NHAT\_TON\_KHO}, \texttt{CHI\_TIET\_PHIEU\_XUAT}), thể hiện rõ các khóa ngoại, kiểu dữ liệu và các cột kiểm soát toàn vẹn như \texttt{RowVersion}, \texttt{LaBaiHocTieuBieu}.
 
 \begin{figure}[H]
 \centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[
-    ent/.style={
-        rectangle split, rectangle split parts=2,
-        draw=teal!75!black, line width=0.7pt, fill=white,
-        font=\tiny, align=left, inner sep=2.6pt,
-        rectangle split part align={center, left}
-    },
-    entnn/.style={ent, draw=purple!70!black, line width=0.9pt, fill=purple!3, double, double distance=0.8pt},
-    ext/.style={ent, draw=gray!70, dashed, fill=gray!6},
-    rel/.style={draw=black!80, line width=0.65pt},
-    card/.style={font=\tiny, fill=white, inner sep=0.8pt}
-]
-% Reference stubs from Half A
-\node[ext, text width=2.8cm] (r_tb) at (-2.4, 6.2) {\textbf{THIET\_BI} \textit{(Nửa A)}\nodepart{second}\texttt{PK ThietBiId}};
-\node[ext, text width=2.8cm] (r_nv) at (12.8, 6.2) {\textbf{NHAN\_VIEN} \textit{(Nửa A)}\nodepart{second}\texttt{PK NhanVienId}};
-\node[ext, text width=3.2cm] (r_uu) at (-2.4, 2.55) {\textbf{CAU\_HINH\_MUC\_UU\_TIEN}\\\textit{(Nửa A)}\nodepart{second}\texttt{PK MucUuTienId}};
-\node[ext, text width=3.1cm] (r_ml) at (1.9, 2.55) {\textbf{DANH\_MUC\_MA\_LOI}\\\textit{(Nửa A)}\nodepart{second}\texttt{PK MaLoiId}};
-
-% Row 1: PM & Request (4 tables)
-\node[ent, text width=3.9cm] (b_yc) at (1.9, 6.2) {\textbf{YEU\_CAU\_BAO\_TRI}\nodepart{second}\texttt{PK YeuCauId VARCHAR(30)\\FK ThietBiId, NguoiBaoId\\FK MucDX, MucCT?, MaLoi?\\MayDangDung, HanPhanHoi\\TrangThaiYeuCau, NguoiDuyet?}};
-\node[ent, text width=3.85cm] (b_kh) at (6.5, 6.2) {\textbf{KE\_HOACH\_BAO\_TRI}\nodepart{second}\texttt{PK KeHoachId VARCHAR(30)\\FK ThietBiId, MauCKId\\DonViChuKy, GiaTriChuKy\\NgayBatDau, NgayDenHan\\TrangThaiKeHoach}};
-\node[ent, text width=3.55cm] (b_mck) at (6.5, 2.55) {\textbf{MAU\_CHECKLIST}\nodepart{second}\texttt{PK MauChecklistId\\FK NhomThietBiId*\\TenMau, TrangThaiHieuLuc}};
-\node[ent, text width=3.65cm] (b_hm) at (11.5, 2.55) {\textbf{HANG\_MUC\_CHECKLIST}\nodepart{second}\texttt{PK HangMucId INT (AI)\\FK MauChecklistId (CASCADE)\\KieuKetQua, TieuChuan\\GiaTriMin/Max, DonViDo}};
-
-% Row 2: Central Work Order & children (4 tables)
-\node[ent, text width=4.15cm] (b_bc) at (-2.0, -0.95) {\textbf{BAO\_CAO\_SU\_CO}\nodepart{second}\texttt{PK BaoCaoSuCoId BIGINT (AI)\\FK,UQ LenhBaoTriId (1--1)\\FK MaLoiChinhThucId*, KTV\\CoDungMay, ThoiDiemXayRa/KP\\LaBaiHocTieuBieu (Shadow)}};
-\node[ent, text width=4.0cm] (b_wo) at (2.8, -0.95) {\textbf{LENH\_BAO\_TRI}\nodepart{second}\texttt{PK LenhBaoTriId VARCHAR(30)\\FK ThietBiId*, MucUuTienId*\\FK YeuCauId?, KeHoachId?\\LoaiLenh, TrangThaiLenh\\TinhTrangSauBT, NghiemThu\\RowVersion INT (token)}};
-\node[entnn, text width=3.75cm] (b_pc) at (7.4, -0.95) {\textbf{PHAN\_CONG\_KTV} ($n$--$n$)\nodepart{second}\texttt{PK PhanCongId BIGINT (AI)\\FK LenhBaoTriId (CASCADE)\\FK KyThuatVienId, NguoiGiao\\KhungGioBD/KT, VaiTro\\SoGioCongThucTe, TrangThai}};
-\node[entnn, text width=3.65cm] (b_kq) at (11.65, -0.95) {\textbf{KET\_QUA\_CHECKLIST} ($n$--$n$)\nodepart{second}\texttt{PK KetQuaId BIGINT (AI)\\FK LenhBaoTriId (CASCADE)\\FK HangMucId, NguoiKT\\GiaTriDoThucTe, KetLuan}};
-
-% Row 3: Inventory 5.0 (5 tables, wider gaps for clean cardinalities)
-\node[ent, text width=3.55cm] (b_pt) at (-2.4, -4.85) {\textbf{PHU\_TUNG}\nodepart{second}\texttt{PK PhuTungId VARCHAR(30)\\SoLuongTonHienCo\\SoLuongDangDuTru\\MucTonToiThieu\\RowVersion INT (token)}};
-\node[entnn, text width=3.45cm] (b_ctpx) at (2.15, -4.85) {\textbf{CHI\_TIET\_PHIEU\_XUAT} ($n$--$n$)\nodepart{second}\texttt{PK ChiTietId BIGINT (AI)\\FK PhieuXuatId (CASCADE)\\FK PhuTungId (RESTRICT)\\SoLuongDuTru, ThucDung}};
-\node[ent, text width=3.65cm] (b_px) at (6.75, -4.85) {\textbf{PHIEU\_DU\_TRU\_XUAT\_DUNG}\nodepart{second}\texttt{PK PhieuXuatId VARCHAR(30)\\FK LenhBaoTriId (RESTRICT)\\FK Lap, Khai?, Duyet?, XN?\\TrangThaiPhieu (4 bước)}};
-\node[entnn, text width=3.55cm] (b_ctnk) at (11.35, -4.85) {\textbf{CHI\_TIET\_CAP\_NHAT\_\\TON\_KHO}\nodepart{second}\texttt{PK ChiTietCapNhatId\\FK PhieuCNId (CASCADE)\\FK PhuTungId (RESTRICT)\\SoLuongThayDoi}};
-\node[ent, text width=3.4cm] (b_pcnk) at (15.85, -4.85) {\textbf{PHIEU\_CAP\_NHAT\_TON\_KHO}\nodepart{second}\texttt{PK PhieuCapNhatId\\LoaiCapNhat, TrangThai\\FK NguoiLap, XacNhan?}};
-
-% Relations
-\draw[rel] (r_tb.east) -- node[card, pos=0.22, above]{1} node[card, pos=0.78, above]{0..*} (b_yc.west);
-\draw[rel] (r_tb.north) -- ++(0,1.05) -| node[card, pos=0.25, above]{1 : 0..*} (b_kh.north);
-\draw[rel] (b_kh.south) -- node[card, pos=0.2, right]{0..*} node[card, pos=0.8, right]{1} (b_mck.north);
-\draw[rel] (b_mck.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{1..*} (b_hm.west);
-\draw[rel] (b_hm.south) -- node[card, pos=0.2, right]{1} node[card, pos=0.8, right]{0..*} (b_kq.north);
-% Bổ sung: Reference stubs from Half A -> Half B
-\draw[rel] (r_ml.north) -- node[card, pos=0.22, right]{0..1} node[card, pos=0.50, right]{\texttt{MaLoiId}} node[card, pos=0.82, right]{0..*} (b_yc.south);
-\draw[rel] (r_uu.south) -- ++(0,-0.85) -| node[card, pos=0.08, left]{1} node[card, pos=0.45, above]{\texttt{MucUuTienId}} node[card, pos=0.92, left]{0..*} ([xshift=-1.3cm]b_wo.north);
-% YEU_CAU & KE_HOACH -> LENH_BAO_TRI (routed cleanly right of r_ml)
-\draw[rel] ([xshift=1.25cm]b_yc.south) -- ++(0,-3.35) -| node[card, pos=0.05, right]{0..1} node[card, pos=0.90, left]{0..1} ([xshift=-0.4cm]b_wo.north);
-\draw[rel] ([xshift=-1.35cm]b_kh.south) -- ++(0,-0.85) -| (4.4, 0.85) -| node[card, pos=0.90, right]{0..*} ([xshift=0.7cm]b_wo.north);
-\node[card] at (5.38, 4.78) {0..1};
-\draw[rel] (b_bc.east) -- node[card, pos=0.2, above]{0..1} node[card, pos=0.8, above]{1} (b_wo.west);
-\draw[rel] (b_wo.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (b_pc.west);
-\draw[rel] (b_wo.south) -- ++(0,-0.65) -| node[card, pos=0.04, right]{1} node[card, pos=0.92, right]{0..*} ([xshift=-0.4cm]b_kq.south);
-\draw[rel] (r_nv.south) -- ++(0,-1.25) -| node[card, pos=0.95, right]{0..*} ([xshift=0.8cm]b_pc.north);
-\draw[rel] (b_wo.south east) -- ++(0.35,-0.95) -| node[card, pos=0.92, right]{0..*} (b_px.north);
-\draw[rel] (b_pt.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (b_ctpx.west);
-\draw[rel] (b_ctpx.east) -- node[card, pos=0.22, above]{1..*} node[card, pos=0.78, above]{1} (b_px.west);
-\draw[rel] (b_ctnk.east) -- node[card, pos=0.22, above]{1..*} node[card, pos=0.78, above]{1} (b_pcnk.west);
-\draw[rel] (b_pt.south) -- ++(0,-0.55) -| node[card, pos=0.05, right]{1} node[card, pos=0.92, right]{0..*} (b_ctnk.south);
-\end{tikzpicture}%
-}
+\includegraphics[width=\textwidth, height=0.78\textheight, keepaspectratio]{figures/ch3_fig3_15_erd_half_b.png}
 \caption[ERD chi tiết Nửa B: 13 bảng PM, Lệnh bảo trì và Kho phụ tùng]{Sơ đồ ERD vật lý chi tiết (Nửa B): 13 bảng thuộc cụm 4.0 Vận hành bảo trì và 5.0 Kho phụ tùng}
 \label{fig:erd-detail-b}
 \end{figure}
