@@ -69,7 +69,7 @@ Quá trình kiểm thử không thực hiện dồn vào cuối kỳ mà đượ
 \rowcolor{cklzebra}
 \textbf{GĐ 2} (20--21/12)\newline OOP TV2 \& Tích hợp & Thêm \texttt{Tv2CoreUnitTests} cô lập 0 DB, \texttt{CrossModule\allowbreak RollbackAndParity\allowbreak Tests} (SQLite) và \texttt{KnowledgeBase\allowbreak ConcurrencyAnd\allowbreak SecurityTests}. & Phát hiện và xử lý ngoại lệ \texttt{OperationCanceledException} trong \texttt{OnTokenValidated}; chuẩn hóa tuyển chọn thủ công Kho tri thức (\texttt{QT-11}). & Bổ sung Unit TV2, Rollback ACID \& Parity 1.794 dòng \\
 \hline
-\textbf{GĐ 3} (22--23/12)\newline OOP TV1 \& Gate 4.3 & TV1 tách 5 Repository, thêm \texttt{Tv1Domain\allowbreak AndSlaUnitTests} và mã dự phòng \texttt{LOI-CHUA-PHAN-LOAI}; TV2 thêm kiểm thử phản chiếu Gate 4.3. & Vá lỗi rò giao dịch khi thoát sớm trong \texttt{KhoService}; bổ sung \texttt{CreateAsyncScope} cho tiến trình nền PM; cho phép nhập bổ sung khi tồn $<$ giữ chỗ; khóa \texttt{private set} cho \texttt{CAU\_HINH\_MUC\_UU\_TIEN}. & 0/16 Service dùng EF Core; tích hợp \texttt{IDomain\allowbreak EventBus} 2 chiều \\
+\textbf{GĐ 3} (22--23/12)\newline OOP TV1 \& Gate 4.3 & TV1 tách 5 Repository, thêm \texttt{Tv1Domain\allowbreak AndSlaUnitTests} và mã dự phòng \texttt{LOI-CHUA-PHAN-LOAI}; TV2 thêm kiểm thử phản chiếu Gate 4.3. & Vá lỗi rò giao dịch khi thoát sớm trong \texttt{KhoService}; bổ sung \texttt{CreateAsyncScope} cho tiến trình nền PM; cho phép nhập bổ sung khi tồn $<$ giữ chỗ; khóa \texttt{private set} cho \texttt{CAU\_HINH\_MUC\_UU\_TIEN}. & 0/18 tệp Service dùng EF Core, 0/17 public DI ctor/field giữ \texttt{CmmsDbContext}; tích hợp \texttt{IDomain\allowbreak EventBus} 2 chiều \\
 \hline
 \rowcolor{cklzebra}
 \textbf{GĐ 4} (24/12)\newline Hợp nhất \& Kiểm toán cuối & TV1 bổ sung \texttt{Tv1CoreUnitTests} (18 ca 0 DB, Mock \texttt{IWorkOrderPort}); kiểm toán hộp trắng chéo toàn bộ TV1--TV2 và bổ sung 7 ca hồi quy. & Khắc phục 11 lỗi biên nghiệp vụ (\texttt{B1}--\texttt{B11}: giờ công phân đoạn khi bổ sung KTV, chặn hủy lệnh đã trừ tồn, nổi lỗi 409 qua UoW, đồng bộ Dashboard/\texttt{BC1}/\texttt{BC3}, tên tệp xuất một dấu chấm) và 4 lỗ hổng bảo mật (\texttt{S1}--\texttt{S4}: IDOR ảnh, leo thang \texttt{USER\_MANAGE}, khóa Admin cuối, giả mạo IP). & \textbf{139/139 ca PASS} (67 Unit 0 DB), 0 lỗi \texttt{tsc}, sạch Clean-room \\
@@ -104,7 +104,7 @@ Kết quả thực thi thực tế toàn bộ dự án \texttt{CMMS.Backend.Test
 \rowcolor{cklzebra}
 \texttt{Unit/Tv1/\allowbreak Tv1DomainAndSla\allowbreak UnitTests} & 18 / 25 & PASS & 16 ca thuần bộ nhớ (\texttt{Category=Unit}): \texttt{CriticalMachineStopSlaPolicy}, bất biến \texttt{PHU\_TUNG}, \texttt{YEU\_CAU}, \texttt{PHIEU\_CAP\_NHAT\_TON\_KHO}; 9 ca SQLite: Mock \texttt{IKnowledgeBaseQueryPort}, phát \texttt{EquipmentDecommissionedEvent}, Rollback \texttt{KhoService}, hồi quy \texttt{B5} \& \texttt{S1}. \\
 \hline
-\texttt{Unit/Tv2/\allowbreak Tv2CoreUnitTests} & 31 / 33 & PASS & 33/33 ca thuần bộ nhớ (\texttt{Category=Unit}): State Pattern 8 trạng thái, Mock \texttt{IKhoInventoryPort} \& \texttt{IEquipmentPort}, Observer, Cross-Module LSP, Strategy Search, Decorator, Lockout 15p, PM Anchor, Gate 4.3 Reflection (0 EF trong 16 Service), hồi quy \texttt{B3}, \texttt{B9}--\texttt{B11}, \texttt{S4} \& tên tệp xuất. \\
+\texttt{Unit/Tv2/\allowbreak Tv2CoreUnitTests} & 31 / 33 & PASS & 33/33 ca thuần bộ nhớ (\texttt{Category=Unit}): State Pattern 8 trạng thái, Mock \texttt{IKhoInventoryPort} \& \texttt{IEquipmentPort}, Observer, Cross-Module LSP, Strategy Search, Decorator, Lockout 15p, PM Anchor, Gate 4.3 Reflection (0/18 tệp Service \& 0/18 tệp Controller dùng EF Core; 0/17 public DI ctor/field giữ \texttt{CmmsDbContext}), hồi quy \texttt{B3}, \texttt{B9}--\texttt{B11}, \texttt{S4} \& tên tệp xuất. \\
 \hline
 \rowcolor{cklzebra}
 \texttt{Integration/\allowbreak CrossModuleRollback\allowbreak AndParityTests} & 9 / 9 & PASS & 2 kịch bản tiêm lỗi Rollback ACID TV1 $\leftrightarrow$ TV2, \texttt{EquipmentDecommissionedEvent}, 2 kịch bản đối chứng 1.794 dòng SQL (1.658 bản ghi) \texttt{seed\_data.sql}, kiểm định EF mapping 7 Rich Entities TV1, DI Container Gate 4.3, \texttt{CAU\_HINH\_MUC\_UU\_TIEN}. \\
@@ -734,7 +734,7 @@ Khi người dùng nhấn \textit{Kết xuất Excel (\texttt{.xlsx})}, lớp \t
 \rowcolor{cklzebra}
 \texttt{PHU\_TUNG.cs} (\texttt{Reserve}) & Đổi điều kiện \texttt{quantity > TonKhoKhaDung} thành \texttt{>=} & \texttt{Tv1CoreUnitTests.\allowbreak PhuTung\_Reserve\_\allowbreak EnforcesAvailableLimit...} (\texttt{TC-U02}) \\
 \hline
-\texttt{LenhBaoTriService.cs} (\texttt{DongLenhAsync}) & Bỏ lời gọi \texttt{await \_uow.RollbackAsync()} trước khi ném/trả lỗi & \texttt{CrossModuleRollbackAndParityTests.\allowbreak CloseWorkOrder\_\allowbreak FailureBeforeCommit...} (\texttt{TC-I01}) \\
+\texttt{LenhBaoTriService.cs} (\texttt{DongLenhAsync}) & Bỏ lời gọi \texttt{await \_uow.RollbackAsync()} trước khi ném/trả lỗi & \texttt{CrossModuleRollbackAndParityTests.\allowbreak DongLenhAsync\_\allowbreak AuditFailureBeforeCommit\_\allowbreak RollsBackAllFourTables} (\texttt{TC-I01b}) \\
 \hline
 \end{tabularx}
 \par\vspace{2pt}{\raggedright\tiny Nguồn: Kịch bản đột biến kiểm soát xây dựng trên bộ kiểm thử \texttt{CMMS.Backend.Tests}.\par}

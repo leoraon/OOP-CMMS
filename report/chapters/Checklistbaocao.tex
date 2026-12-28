@@ -149,7 +149,7 @@ Báo cáo tuân thủ \textbf{Checklist\_BTL\_HTTTQL\_v2026} cho đề tài Hệ
 \rowcolor{cklzebra}
 4.2 & $\ge 4$ Sequence / State & TV1 \& TV2 & Mục~\ref{sec:hanhvi} & Sơ đồ trạng thái 8 trạng thái + 3 sơ đồ tuần tự (Đóng lệnh, Kho 4 bước, Ngừng máy \& \texttt{QT-10}) & $\checkmark$ Đạt \\
 \hline
-4.3 & Package $\ge 3$ tầng, 0 vòng & TV1 \& TV2 & Mục~\ref{sec:kientruc} & Package Diagram chuẩn UML (0 phụ thuộc vòng) + Gate 4.3 Reflection Test: \textbf{0/16} tệp Service dùng EF Core & $\checkmark$ Đạt \\
+4.3 & Package $\ge 3$ tầng, 0 vòng & TV1 \& TV2 & Mục~\ref{sec:kientruc} & Package Diagram chuẩn UML (0 phụ thuộc vòng) + Gate 4.3 Reflection Test: \textbf{0/18} tệp Service và \textbf{0/18} tệp Controller dùng EF Core; \textbf{0/17} public DI ctor/field Service giữ \texttt{CmmsDbContext} (14 tệp còn \texttt{internal} ctor cho test cũ) & $\checkmark$ Đạt \\
 \hline
 \rowcolor{cklzebra}
 4.4 & Đóng gói, đa hình, LSP & TV1 \& TV2 & Mục~\ref{sec:oop}, \ref{sec:testarch} & 6 lớp con \texttt{CmmsDocumentBase} (3 TV1 + 3 TV2), \texttt{DocumentSubmission\allowbreak Validator} & $\checkmark$ Đạt \\

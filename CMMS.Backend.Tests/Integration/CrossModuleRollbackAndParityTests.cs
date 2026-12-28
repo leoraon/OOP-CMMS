@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using CMMS.Backend.Domain.States.LenhBaoTri;
 using CMMS.Backend.Entities;
 using CMMS.Backend.Helpers;
 using CMMS.Backend.Helpers.Exporters;
@@ -94,6 +95,80 @@ public sealed class CrossModuleRollbackAndParityTests
         Assert.Equal(CmmsConstants.TrangThaiThietBi.DangBaoTri, reloadedTb.TrangThaiVanHanh);
         Assert.Equal(CmmsConstants.TrangThaiYeuCau.DangXuLy, reloadedYc.TrangThaiYeuCau);
         Assert.Null(reloadedPlan.NgayHoanThanhGanNhat);
+    }
+
+    // 1b. Real Service Rollback (kills mutation removing await _uow.RollbackAsync() in LenhBaoTriService.DongLenhAsync)
+    [Fact]
+    public async Task DongLenhAsync_AuditFailureBeforeCommit_RollsBackAllFourTables()
+    {
+        using var h = new TestDbContextHandle();
+        var now = new DateTime(2026, 6, 15, 10, 0, 0);
+
+        var tb = h.Db.THIET_BI.Single(t => t.ThietBiId == "TB-CNC-01");
+        tb.UpdateStatus(CmmsConstants.TrangThaiThietBi.DangBaoTri);
+
+        var yc = YEU_CAU_BAO_TRI.Create(
+            "YC-ROLL-03", "TB-CNC-01", "NV013", now.AddHours(-3),
+            "Kiểm tra trục chính (service rollback)", null, false, 2, now.AddHours(-1));
+        yc.ForceStateForAuditSeed(
+            CmmsConstants.TrangThaiYeuCau.DangXuLy,
+            mucUuTienChinhThucId: 2,
+            maLoiId: "LOI-QUA-NHIET",
+            nguoiDuyetId: "NV002",
+            thoiDiemDuyet: now.AddHours(-2));
+        h.Db.YEU_CAU_BAO_TRI.Add(yc);
+
+        var plan = KE_HOACH_BAO_TRI.Create(
+            "KH-ROLL-03", "PM trục chính (service rollback)", "TB-CNC-01", "CK-CNC-01",
+            CmmsConstants.DonViChuKy.Ngay, 30, 3, 60,
+            new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 15), null);
+        h.Db.KE_HOACH_BAO_TRI.Add(plan);
+
+        var wo = LENH_BAO_TRI.CreateIncident(
+            "WO-ROLL-03", "TB-CNC-01", "YC-ROLL-03", "Sửa chữa sự cố", 2,
+            now.AddHours(-2), now.AddHours(1), "NV002");
+        wo.AssignTechnician("NV003", "NV002", now.AddHours(-2), now.AddHours(1), "Chinh", now.AddHours(-2));
+        wo.StartOrResume(now.AddHours(-2));
+        wo.Complete(now.AddHours(-1));
+        wo.AcceptHandover("NV003", "NV013", CmmsConstants.TinhTrangSauBaoTri.DatChuan, "OK", now.AddMinutes(-30));
+        h.Db.LENH_BAO_TRI.Add(wo);
+        h.Db.SaveChanges();
+
+        var handler = new WorkOrderLifecycleCrossModuleHandler(
+            h.Db, new EfEquipmentPort(h.Db), new EfKhoInventoryPort(h.Db));
+        var service = new LenhBaoTriService(
+            new EfLenhBaoTriRepository(h.Db),
+            new EfUnitOfWork(h.Db),
+            new EfKhoInventoryPort(h.Db),
+            new EfEquipmentPort(h.Db),
+            new DirectDomainEventBus(handler),
+            new WorkOrderStateRegistry(),
+            new DocumentSubmissionValidator(),
+            new ThrowingAuditWriter());
+
+        var result = await service.DongLenhAsync("WO-ROLL-03", "NV002", actorTaiKhoanId: 1);
+
+        Assert.False(result.Success);
+        Assert.Contains("Simulated audit failure", result.Message, StringComparison.Ordinal);
+
+        // Reload via AsNoTracking on the same SQLite connection: if RollbackAsync() is removed,
+        // the uncommitted writes flushed by SaveChangesAsync() remain visible and these assertions FAIL.
+        h.Db.ChangeTracker.Clear();
+        var reloadedWo = await h.Db.LENH_BAO_TRI.AsNoTracking().SingleAsync(w => w.LenhBaoTriId == "WO-ROLL-03");
+        var reloadedTb = await h.Db.THIET_BI.AsNoTracking().SingleAsync(t => t.ThietBiId == "TB-CNC-01");
+        var reloadedYc = await h.Db.YEU_CAU_BAO_TRI.AsNoTracking().SingleAsync(y => y.YeuCauId == "YC-ROLL-03");
+        var reloadedPlan = await h.Db.KE_HOACH_BAO_TRI.AsNoTracking().SingleAsync(k => k.KeHoachId == "KH-ROLL-03");
+
+        Assert.Equal(CmmsConstants.TrangThaiLenh.DaNghiemThu, reloadedWo.TrangThaiLenh);
+        Assert.Equal(CmmsConstants.TrangThaiThietBi.DangBaoTri, reloadedTb.TrangThaiVanHanh);
+        Assert.Equal(CmmsConstants.TrangThaiYeuCau.DangXuLy, reloadedYc.TrangThaiYeuCau);
+        Assert.Null(reloadedPlan.NgayHoanThanhGanNhat);
+    }
+
+    private sealed class ThrowingAuditWriter : IAuditWriter
+    {
+        public Task WriteAsync(int? taiKhoanId, string loaiThaoTac, string? doiTuongTacDong, string moTaChiTiet)
+            => throw new InvalidOperationException("Simulated audit failure before commit.");
     }
 
     // 2. Cross-Module Relational SQLite Rollback #2: Cancelling WO reverts reserved Kho stock & slip status on rollback
