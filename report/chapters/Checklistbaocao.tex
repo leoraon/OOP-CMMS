@@ -7,7 +7,7 @@
 \addcontentsline{toc}{chapter}{Bảng đối chiếu checklist bài tập lớn}
 \markboth{Bảng đối chiếu checklist bài tập lớn}{Bảng đối chiếu checklist bài tập lớn}
 
-Báo cáo tuân thủ \textbf{Checklist\_BTL\_HTTTQL\_v2026} cho đề tài Hệ thống Thông tin Quản lý (nhóm 02 thành viên). Mọi số liệu được đối chiếu trực tiếp từ mã nguồn thực tế, kết quả thực thi kiểm thử tự động (\textbf{139/139 ca PASS trong phạm vi đã thiết kế}) và lịch sử Git hợp nhất của cả hai thành viên TV1 (\texttt{leoraon}) và TV2 (\texttt{lethuydung07120513}). Mốc chốt mã nguồn ngày 24/12 đạt \textbf{82 commits} (TV1: 33 [40,2\%] / TV2: 49 [59,8\%]); tính đến bản hoàn thiện báo cáo ngày 27/12 có \textbf{89 commits} và tỷ lệ đóng góp mã logic theo \texttt{git blame} đạt \textbf{43,2\% / 56,8\%}.
+Báo cáo tuân thủ \textbf{Checklist\_BTL\_HTTTQL\_v2026} cho đề tài Hệ thống Thông tin Quản lý (nhóm 02 thành viên). Mọi số liệu được đối chiếu trực tiếp từ mã nguồn thực tế, kết quả thực thi kiểm thử tự động (\textbf{139/139 ca PASS trong phạm vi đã thiết kế}) và lịch sử Git hợp nhất của cả hai thành viên TV1 (\texttt{leoraon}) và TV2 (\texttt{lethuydung07120513}). Mốc chốt mã nguồn ngày 24/12 đạt \textbf{82 commits} (TV1: 33 [40,2\%] / TV2: 49 [59,8\%]); tính đến bản cập nhật ngày 28/12 có \textbf{94 commits} (TV1: 38 [40,4\%] / TV2: 56 [59,6\%]) và tỷ lệ đóng góp mã logic theo \texttt{git blame} (208 tệp) đạt \textbf{44,1\% / 55,9\%}.
 
 \noindent\textbf{Cách đọc bảng:} Cột \textit{Vị trí} dẫn tới mục tương ứng trong báo cáo (có thể bấm trực tiếp trên tệp PDF). Ký hiệu $\checkmark$~\textbf{Đạt} biểu thị hạng mục đã hoàn tất và được kiểm chứng thực tế trên cả hai phân hệ TV1 và TV2.
 
@@ -62,9 +62,9 @@ Báo cáo tuân thủ \textbf{Checklist\_BTL\_HTTTQL\_v2026} cho đề tài Hệ
 9 & Seed Data & $\ge 120$ dòng & 1.794 dòng SQL / 1.658 bản ghi thực tế (27 bảng) & Kỳ 01--11/2026: 25 máy, 218 lệnh, 88 ca sự cố, 114 phiếu xuất, 15 mã lỗi & $\checkmark$ Đạt \\
 \hline
 \rowcolor{cklzebra}
-10 & Kiểm thử tự động & $\ge 18$ Unit + $\ge 8$ Int & 139/139 ca PASS (25 nhóm \texttt{TC-ID}, 110 khai báo) & 67 Unit thuần bộ nhớ (TV1: 34, TV2: 33) + 9 TV1 SQLite + 15 Integration + 48 E2E/API & $\checkmark$ Đạt \\
+10 & Kiểm thử tự động & $\ge 18$ Unit + $\ge 8$ Int & 139/139 ca PASS (25 nhóm \texttt{TC-ID}, 110 khai báo; Phụ lục~\ref{app:test-trace}) & 67 Unit thuần bộ nhớ (TV1: 34, TV2: 33) + 9 TV1 SQLite + 15 Integration + 48 E2E/API & $\checkmark$ Đạt \\
 \hline
-11 & Clean-room \& Git & $\le 3$p / $\ge 24$ commits & 24/12: 82 commits (40,2\%/59,8\%); 27/12: 89 commits & \texttt{git blame} mã logic: TV1 43,2\% / TV2 56,8\%; 6 PR đã merge; có \texttt{clean-room-start.ps1} \& \texttt{/health} & $\checkmark$ Đạt \\
+11 & Clean-room \& Git & $\le 3$p / $\ge 24$ commits & 24/12: 82 commits (40,2\%/59,8\%); 28/12: 94 commits (40,4\%/59,6\%) & \texttt{git blame} mã logic (208 tệp): TV1 44,1\% / TV2 55,9\%; 9 PR đã merge; có \texttt{clean-room-start.ps1} \& \texttt{/health} & $\checkmark$ Đạt \\
 \hline
 \end{longtable}
 }
@@ -110,7 +110,7 @@ Báo cáo tuân thủ \textbf{Checklist\_BTL\_HTTTQL\_v2026} cho đề tài Hệ
 1.3 & Seed $\ge 120$ liên thông 3NF & TV1 \& TV2 & Mục~\ref{sec:erd}, \ref{sec:csdl}, \ref{sec:doichung} & \texttt{Database/seed\_data.sql} (1.794 dòng SQL / 1.658 bản ghi), \texttt{CrossModule\allowbreak Rollback\allowbreak AndParityTests} & $\checkmark$ 139/139 \\
 \hline
 \rowcolor{cklzebra}
-1.4 & Clean-room, Git 40--60\% & TV1 \& TV2 & Mục~\ref{sec:moitruong}, \ref{sec:cleanroom} & \texttt{clean-room-start.ps1}, \texttt{README.md}, \texttt{.gitignore}, 24/12: 82 commits (40,2\%/59,8\%), 27/12: 89 commits, 6 PR, \texttt{git blame} 43,2\%/56,8\% (Video nộp kèm ngoài Git) & $\checkmark$ Đạt \\
+1.4 & Clean-room, Git 40--60\% & TV1 \& TV2 & Mục~\ref{sec:moitruong}, \ref{sec:cleanroom} & \texttt{clean-room-start.ps1}, \texttt{README.md}, \texttt{.gitignore}, 24/12: 82 commits (40,2\%/59,8\%), 28/12: 94 commits (40,4\%/59,6\%), 9 PR, \texttt{git blame} 44,1\%/55,9\% (Video nộp kèm ngoài Git) & $\checkmark$ Đạt \\
 \hline
 
 % --- Khóa 2 ---
@@ -167,7 +167,7 @@ Báo cáo tuân thủ \textbf{Checklist\_BTL\_HTTTQL\_v2026} cho đề tài Hệ
 5.1 & Unit Mock phân hệ bạn & TV1 \& TV2 & Mục~\ref{sec:testarch}, \ref{sec:truyvet} & \texttt{Tv1CoreUnitTests} (18 Unit, Mock \texttt{IWorkOrderPort}/\texttt{IKBPort}) + \texttt{Tv1DomainAndSla\allowbreak UnitTests} (16 Unit + 9 SQLite) + \texttt{Tv2CoreUnitTests} (33 Unit, Mock TV1) & $\checkmark$ 67/67 Unit \\
 \hline
 \rowcolor{cklzebra}
-5.2 & $\ge 8$ Int, Rollback, Parity & Chung & Mục~\ref{sec:truyvet}, \ref{sec:doichung} & 25 nhóm \texttt{TC-ID}: 15 Integration (Rollback, Parity 1.794 dòng SQL / 1.658 bản ghi, HTTP 409, S2--S3) + 48 E2E/API & $\checkmark$ 139/139 \\
+5.2 & $\ge 8$ Int, Rollback, Parity & Chung & Mục~\ref{sec:truyvet}, \ref{sec:doichung}, Phụ lục~\ref{app:test-trace} & 25 nhóm \texttt{TC-ID}: 15 Integration (Rollback, Parity 1.794 dòng SQL / 1.658 bản ghi, HTTP 409, S2--S3) + 48 E2E/API & $\checkmark$ 139/139 \\
 \hline
 5.3 & Kịch bản Fault / Debug & TV1 \& TV2 & Mục~\ref{sec:dientap} & Quy trình tiêm lỗi live, Live OCP (TV1 \& TV2) và đọc Call Stack liên phân hệ & $\checkmark$ Sẵn sàng \\
 \hline
