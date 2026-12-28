@@ -1737,12 +1737,9 @@ Nhằm giúp KTV nhập cụm từ mô tả hiện trường tự do (ví dụ \
 
 \section{Thiết kế cơ sở dữ liệu và cơ chế lưu trữ}\label{sec:csdl}
 
-Cơ sở dữ liệu vật lý \texttt{cmms\_db} triển khai trên \textbf{MySQL 8.0 InnoDB} (\texttt{utf8mb4\_unicode\_ci}), gồm đúng \textbf{27 bảng đạt dạng chuẩn 3NF} (20 thực thể chính và 7 bảng kết hợp $n$--$n$, định nghĩa tại \texttt{Database/create-database.sql}). Nhằm đảm bảo khả năng kiểm toán từng khóa chính, khóa ngoại, thuộc tính quan trọng và bản số thay vì chỉ phân cụm khái quát, mục này trình bày:
-\begin{itemize}[leftmargin=0.9cm, nosep]
-    \item \textbf{Hình~\ref{fig:erd-full-27} (trang ngang A4):} Sơ đồ thực thể -- liên kết (\textit{ERD}) vật lý tổng thể bao quát đủ \textbf{27 bảng}, khóa chính (\texttt{PK}), khóa ngoại (\texttt{FK}), thuộc tính trọng yếu, quan hệ \texttt{1--1}, \texttt{1--0..1}, \texttt{1--n}, đệ quy và 7 bảng liên kết \texttt{n--n}.
-    \item \textbf{Hình~\ref{fig:erd-detail-a} và Hình~\ref{fig:erd-detail-b}:} Hai bản vẽ phóng to (Nửa A: 14 bảng Hệ thống -- Danh mục -- Tài sản; Nửa B: 13 bảng PM -- Lệnh bảo trì -- Kho cùng các bảng tham chiếu cầu nối) giúp đọc rõ kiểu dữ liệu và ràng buộc từng cột khi in khổ A4.
-    \item \textbf{Chứng minh chuẩn hóa 3NF:} Phân tích phụ thuộc hàm đầy đủ trên ba bảng liên kết $n$--$n$ mang thuộc tính nghiệp vụ tiêu biểu (\texttt{PHAN\_CONG\_KTV}, \texttt{KET\_QUA\_CHECKLIST}, \texttt{CHI\_TIET\_PHIEU\_XUAT}).
-\end{itemize}
+Từ mô hình dữ liệu nghiệp vụ ở \hyperref[sec:erd]{Mục~\ref*{sec:erd}} và thiết kế lớp ở \hyperref[sec:uml]{Mục~\ref*{sec:uml}}, nhóm chuyển đổi sang mô hình quan hệ theo các quy tắc: (1) mỗi thực thể cần lưu trữ ứng với một bảng; (2) quan hệ một--nhiều được biểu diễn bằng khóa ngoại ở phía ``nhiều''; (3) quan hệ nhiều--nhiều được tách thành bảng liên kết, đồng thời lưu các thuộc tính riêng của quan hệ, chẳng hạn khung giờ và giờ công trong phân công kỹ thuật viên.
+
+Kết quả là 27 bảng trên MySQL 8.0, gồm 20 bảng thực thể và 7 bảng liên kết, chia thành các nhóm: hệ thống và danh mục, tài sản thiết bị, vận hành bảo trì, kho phụ tùng. \hyperref[fig:erd-full-27]{Hình~\ref*{fig:erd-full-27}} thể hiện quan hệ tổng thể; \hyperref[fig:erd-detail-a]{Hình~\ref*{fig:erd-detail-a}} và \hyperref[fig:erd-detail-b]{\ref*{fig:erd-detail-b}} trình bày chi tiết từng phần.
 
 % ==================== LANDSCAPE FULL 27-TABLE ERD ====================
 \begin{landscape}
@@ -1814,21 +1811,27 @@ Cơ sở dữ liệu vật lý \texttt{cmms\_db} triển khai trên \textbf{MySQ
 \draw[rel] (t_cm.east) -- node[card, pos=0.2, above]{0..*} node[card, pos=0.8, above]{1} (t_nv.west);
 \draw[rel] (t_ntb.north) -- ++(0,0.45) -| node[card, pos=0.25, above]{1 : 0..*} (t_mck.north);
 % Row 2 <-> Row 3
-\draw[rel] (t_uu.south) -- ++(0,-0.85) -| node[card, pos=0.04, left]{1} node[card, pos=0.95, left]{0..*} ([xshift=-0.8cm]t_yc.north);
+\draw[rel] (t_uu.south) -- ++(0,-0.65) -| node[card, pos=0.05, left]{1} node[card, pos=0.95, left]{0..*} ([xshift=-0.95cm]t_yc.north);
+\draw[rel] (t_ml.south) -- ++(0,-0.95) -| node[card, pos=0.06, left]{0..1} node[card, pos=0.45, above]{\texttt{MaLoiId}} node[card, pos=0.95, right]{0..*} ([xshift=-0.45cm]t_yc.north);
 \draw[rel] (t_ntb.south) -- ++(0,-0.55) -| node[card, pos=0.05, right]{1} node[card, pos=0.92, right]{0..*} ([xshift=0.3cm]t_tb.north);
 \draw[rel] (t_mck.south) -- node[card, pos=0.2, right]{1} node[card, pos=0.8, right]{1..*} (t_hm.north);
 \draw[rel] (t_mck.south west) -- ++(-2.0,-0.8) -| node[card, pos=0.92, right]{0..*} (t_kh.north);
+% Bổ sung: PHAN_XUONG_BO_PHAN (1) - (0..*) THIET_BI (2 khóa ngoại: ViTriLapDatId & BoPhanQuanLyId)
+\draw[rel] (t_pxbp.east) -- (21.70, 8.7) -- (21.70, 3.85) -| node[card, pos=0.02, above]{1} node[card, pos=0.62, above]{\texttt{ViTriLapDatId}} node[card, pos=0.96, left]{0..*} ([xshift=0.75cm]t_tb.north);
+\draw[rel] ([yshift=-0.28cm]t_pxbp.east) -- (22.10, 8.42) -- (22.10, 3.45) -| node[card, pos=0.02, below]{1} node[card, pos=0.62, below]{\texttt{BoPhanQuanLyId}} node[card, pos=0.96, right]{0..*} ([xshift=1.18cm]t_tb.north);
 % Row 3
 \draw[rel] (t_ts.east) -- node[card, pos=0.2, above]{0..*} node[card, pos=0.8, above]{1} (t_tb.west);
 \draw[rel] (t_tb.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (t_yc.west);
 \draw[rel] (t_tb.south) -- ++(0,-0.45) -| node[card, pos=0.1, below]{cha--con 2 cấp (0..1/0..*)} ([xshift=-1.1cm]t_tb.south);
-\draw[rel] (t_tb.north east) -- ++(0,0.65) -| node[card, pos=0.25, above]{1 : 0..*} ([xshift=-0.7cm]t_kh.north);
+\draw[rel] (t_tb.north east) -- ++(0,0.45) -| node[card, pos=0.25, above]{1 : 0..*} ([xshift=-0.7cm]t_kh.north);
 % Row 3 <-> Row 4
 \draw[rel] (t_yc.south) -- node[card, pos=0.22, left]{0..1} node[card, pos=0.78, left]{0..1} ([xshift=-0.35cm]t_wo.north);
 \draw[rel] (t_kh.south) -- ++(0,-0.55) -| node[card, pos=0.05, right]{0..1} node[card, pos=0.88, right]{0..*} ([xshift=0.85cm]t_wo.north);
 \draw[rel] (t_tb.south east) -- ++(0.3,-0.65) -| node[card, pos=0.9, left]{0..*} ([xshift=-0.95cm]t_wo.north);
+% Bổ sung: CAU_HINH_MUC_UU_TIEN (1) - (0..*) LENH_BAO_TRI (MucUuTienId)
+\draw[rel] (t_uu.west) -- (-2.20, 5.4) -- (-2.20, 0.25) -| node[card, pos=0.02, above]{1} node[card, pos=0.46, above]{\texttt{MucUuTienId}} node[card, pos=0.93, left]{0..*} ([xshift=-1.35cm]t_wo.north);
 \draw[rel] (t_hm.south) -- node[card, pos=0.2, right]{1} node[card, pos=0.8, right]{0..*} (t_kq.north);
-\draw[rel] (t_ml.south west) -- ++(-0.55,-0.55) -- (1.9, -0.5) -| node[card, pos=0.92, left]{0..*} ([xshift=-0.8cm]t_bc.north);
+\draw[rel] (t_ml.south west) -- ++(-0.55,-0.55) -- (1.9, -0.45) -| node[card, pos=0.92, left]{0..*} ([xshift=-0.8cm]t_bc.north);
 \draw[rel] (t_nv.south) -- ++(0,-2.9) -| node[card, pos=0.92, right]{0..*} ([xshift=0.7cm]t_pc.north);
 % Row 4
 \draw[rel] (t_bc.east) -- node[card, pos=0.2, above]{0..1} node[card, pos=0.8, above]{1} (t_wo.west);
@@ -1908,8 +1911,14 @@ Hình~\ref{fig:erd-detail-a} phóng to chi tiết các cột khóa, kiểu dữ 
 \draw[rel] (a_uu.east) -- node[card, pos=0.2, above]{0..1} node[card, pos=0.8, above]{0..*} (a_ml.west);
 \draw[rel] (a_ml.east) -- node[card, pos=0.2, above]{0..*} node[card, pos=0.8, above]{0..1} (a_ntb.west);
 \draw[rel] (a_ntb.south west) -- ++(-0.5,-0.55) -| node[card, pos=0.9, right]{0..*} ([xshift=0.9cm]a_tb.north);
-\draw[rel] (a_dv.south) |- (0.95, 0.9) -- node[card, pos=0.1, left]{1 (Vị trí/QL)} (0.95, -3.15) -| node[card, pos=0.92, left]{0..*} ([xshift=-1.1cm]a_tb.north);
-\draw[rel] (a_dv.south west) |- (0.68, 1.35) -- (0.68, -4.65) -- node[card, pos=0.82, above]{0..*} ([yshift=0.35cm]a_tb.west);
+\draw[rel] (a_dv.south west) -- ++(0,-0.32) -| (-3.55, 0.85) -- (-3.55, -3.05) -| ([xshift=-1.25cm]a_tb.north);
+\draw[rel] (a_dv.south) -- ++(0,-0.62) -| (-4.05, 0.50) -- (-4.05, -3.50) -| ([xshift=-0.65cm]a_tb.north);
+\node[card] at (1.50, 1.32) {1};
+\node[card] at (3.22, 1.15) {1};
+\node[card] at (-0.60, -2.86) {\texttt{ViTriLapDatId}};
+\node[card] at (-0.60, -3.68) {\texttt{BoPhanQuanLyId}};
+\node[card] at (1.82, -3.72) {0..*};
+\node[card] at (3.12, -3.72) {0..*};
 \draw[rel] (a_ts.east) -- node[card, pos=0.2, above]{0..*} node[card, pos=0.8, above]{1} (a_tb.west);
 \draw[rel] (a_tb.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (a_dm.west);
 \draw[rel] (a_tb.south) -- ++(0,-0.45) -| node[card, pos=0.25, below]{cha--con 2 cấp (0..1/0..*)} ([xshift=-1.1cm]a_tb.south);
@@ -1939,8 +1948,10 @@ Hình~\ref{fig:erd-detail-b} phóng to chi tiết 13 bảng nghiệp vụ còn l
     card/.style={font=\tiny, fill=white, inner sep=0.8pt}
 ]
 % Reference stubs from Half A
-\node[ext, text width=2.8cm] (r_tb) at (-2.2, 6.2) {\textbf{THIET\_BI} \textit{(Nửa A)}\nodepart{second}\texttt{PK ThietBiId}};
+\node[ext, text width=2.8cm] (r_tb) at (-2.4, 6.2) {\textbf{THIET\_BI} \textit{(Nửa A)}\nodepart{second}\texttt{PK ThietBiId}};
 \node[ext, text width=2.8cm] (r_nv) at (12.8, 6.2) {\textbf{NHAN\_VIEN} \textit{(Nửa A)}\nodepart{second}\texttt{PK NhanVienId}};
+\node[ext, text width=3.2cm] (r_uu) at (-2.4, 2.55) {\textbf{CAU\_HINH\_MUC\_UU\_TIEN}\\\textit{(Nửa A)}\nodepart{second}\texttt{PK MucUuTienId}};
+\node[ext, text width=3.1cm] (r_ml) at (1.9, 2.55) {\textbf{DANH\_MUC\_MA\_LOI}\\\textit{(Nửa A)}\nodepart{second}\texttt{PK MaLoiId}};
 
 % Row 1: PM & Request (4 tables)
 \node[ent, text width=3.9cm] (b_yc) at (1.9, 6.2) {\textbf{YEU\_CAU\_BAO\_TRI}\nodepart{second}\texttt{PK YeuCauId VARCHAR(30)\\FK ThietBiId, NguoiBaoId\\FK MucDX, MucCT?, MaLoi?\\MayDangDung, HanPhanHoi\\TrangThaiYeuCau, NguoiDuyet?}};
@@ -1954,29 +1965,34 @@ Hình~\ref{fig:erd-detail-b} phóng to chi tiết 13 bảng nghiệp vụ còn l
 \node[entnn, text width=3.75cm] (b_pc) at (7.4, -0.95) {\textbf{PHAN\_CONG\_KTV} ($n$--$n$)\nodepart{second}\texttt{PK PhanCongId BIGINT (AI)\\FK LenhBaoTriId (CASCADE)\\FK KyThuatVienId, NguoiGiao\\KhungGioBD/KT, VaiTro\\SoGioCongThucTe, TrangThai}};
 \node[entnn, text width=3.65cm] (b_kq) at (11.65, -0.95) {\textbf{KET\_QUA\_CHECKLIST} ($n$--$n$)\nodepart{second}\texttt{PK KetQuaId BIGINT (AI)\\FK LenhBaoTriId (CASCADE)\\FK HangMucId, NguoiKT\\GiaTriDoThucTe, KetLuan}};
 
-% Row 3: Inventory 5.0 (5 tables)
-\node[ent, text width=3.7cm] (b_pt) at (-2.0, -4.7) {\textbf{PHU\_TUNG}\nodepart{second}\texttt{PK PhuTungId VARCHAR(30)\\SoLuongTonHienCo\\SoLuongDangDuTru\\MucTonToiThieu\\RowVersion INT (token)}};
-\node[entnn, text width=3.5cm] (b_ctpx) at (2.3, -4.7) {\textbf{CHI\_TIET\_PHIEU\_XUAT} ($n$--$n$)\nodepart{second}\texttt{PK ChiTietId BIGINT (AI)\\FK PhieuXuatId (CASCADE)\\FK PhuTungId (RESTRICT)\\SoLuongDuTru, ThucDung}};
-\node[ent, text width=3.75cm] (b_px) at (6.5, -4.7) {\textbf{PHIEU\_DU\_TRU\_XUAT\_DUNG}\nodepart{second}\texttt{PK PhieuXuatId VARCHAR(30)\\FK LenhBaoTriId (RESTRICT)\\FK Lap, Khai?, Duyet?, XN?\\TrangThaiPhieu (4 bước)}};
-\node[entnn, text width=3.65cm] (b_ctnk) at (10.6, -4.7) {\textbf{CHI\_TIET\_CAP\_NHAT\_\\TON\_KHO}\nodepart{second}\texttt{PK ChiTietCapNhatId\\FK PhieuCNId (CASCADE)\\FK PhuTungId (RESTRICT)\\SoLuongThayDoi}};
-\node[ent, text width=3.45cm] (b_pcnk) at (14.45, -4.7) {\textbf{PHIEU\_CAP\_NHAT\_TON\_KHO}\nodepart{second}\texttt{PK PhieuCapNhatId\\LoaiCapNhat, TrangThai\\FK NguoiLap, XacNhan?}};
+% Row 3: Inventory 5.0 (5 tables, wider gaps for clean cardinalities)
+\node[ent, text width=3.55cm] (b_pt) at (-2.4, -4.85) {\textbf{PHU\_TUNG}\nodepart{second}\texttt{PK PhuTungId VARCHAR(30)\\SoLuongTonHienCo\\SoLuongDangDuTru\\MucTonToiThieu\\RowVersion INT (token)}};
+\node[entnn, text width=3.45cm] (b_ctpx) at (2.15, -4.85) {\textbf{CHI\_TIET\_PHIEU\_XUAT} ($n$--$n$)\nodepart{second}\texttt{PK ChiTietId BIGINT (AI)\\FK PhieuXuatId (CASCADE)\\FK PhuTungId (RESTRICT)\\SoLuongDuTru, ThucDung}};
+\node[ent, text width=3.65cm] (b_px) at (6.75, -4.85) {\textbf{PHIEU\_DU\_TRU\_XUAT\_DUNG}\nodepart{second}\texttt{PK PhieuXuatId VARCHAR(30)\\FK LenhBaoTriId (RESTRICT)\\FK Lap, Khai?, Duyet?, XN?\\TrangThaiPhieu (4 bước)}};
+\node[entnn, text width=3.55cm] (b_ctnk) at (11.35, -4.85) {\textbf{CHI\_TIET\_CAP\_NHAT\_\\TON\_KHO}\nodepart{second}\texttt{PK ChiTietCapNhatId\\FK PhieuCNId (CASCADE)\\FK PhuTungId (RESTRICT)\\SoLuongThayDoi}};
+\node[ent, text width=3.4cm] (b_pcnk) at (15.85, -4.85) {\textbf{PHIEU\_CAP\_NHAT\_TON\_KHO}\nodepart{second}\texttt{PK PhieuCapNhatId\\LoaiCapNhat, TrangThai\\FK NguoiLap, XacNhan?}};
 
 % Relations
-\draw[rel] (r_tb.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (b_yc.west);
+\draw[rel] (r_tb.east) -- node[card, pos=0.22, above]{1} node[card, pos=0.78, above]{0..*} (b_yc.west);
 \draw[rel] (r_tb.north) -- ++(0,1.05) -| node[card, pos=0.25, above]{1 : 0..*} (b_kh.north);
 \draw[rel] (b_kh.south) -- node[card, pos=0.2, right]{0..*} node[card, pos=0.8, right]{1} (b_mck.north);
 \draw[rel] (b_mck.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{1..*} (b_hm.west);
 \draw[rel] (b_hm.south) -- node[card, pos=0.2, right]{1} node[card, pos=0.8, right]{0..*} (b_kq.north);
-\draw[rel] (b_yc.south) -- ++(0,-1.45) -| node[card, pos=0.04, left]{0..1} node[card, pos=0.92, left]{0..1} ([xshift=-0.7cm]b_wo.north);
-\draw[rel] (b_kh.south west) -- ++(-1.5,-1.45) -| node[card, pos=0.9, right]{0..*} ([xshift=0.7cm]b_wo.north);
+% Bổ sung: Reference stubs from Half A -> Half B
+\draw[rel] (r_ml.north) -- node[card, pos=0.22, right]{0..1} node[card, pos=0.50, right]{\texttt{MaLoiId}} node[card, pos=0.82, right]{0..*} (b_yc.south);
+\draw[rel] (r_uu.south) -- ++(0,-0.85) -| node[card, pos=0.08, left]{1} node[card, pos=0.45, above]{\texttt{MucUuTienId}} node[card, pos=0.92, left]{0..*} ([xshift=-1.3cm]b_wo.north);
+% YEU_CAU & KE_HOACH -> LENH_BAO_TRI (routed cleanly right of r_ml)
+\draw[rel] ([xshift=1.25cm]b_yc.south) -- ++(0,-3.35) -| node[card, pos=0.05, right]{0..1} node[card, pos=0.90, left]{0..1} ([xshift=-0.4cm]b_wo.north);
+\draw[rel] ([xshift=-1.35cm]b_kh.south) -- ++(0,-0.85) -| (4.4, 0.85) -| node[card, pos=0.90, right]{0..*} ([xshift=0.7cm]b_wo.north);
+\node[card] at (5.38, 4.78) {0..1};
 \draw[rel] (b_bc.east) -- node[card, pos=0.2, above]{0..1} node[card, pos=0.8, above]{1} (b_wo.west);
 \draw[rel] (b_wo.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (b_pc.west);
-\draw[rel] (b_wo.south) -- ++(0,-0.6) -| node[card, pos=0.04, right]{1} node[card, pos=0.92, right]{0..*} ([xshift=-0.4cm]b_kq.south);
+\draw[rel] (b_wo.south) -- ++(0,-0.65) -| node[card, pos=0.04, right]{1} node[card, pos=0.92, right]{0..*} ([xshift=-0.4cm]b_kq.south);
 \draw[rel] (r_nv.south) -- ++(0,-1.25) -| node[card, pos=0.95, right]{0..*} ([xshift=0.8cm]b_pc.north);
 \draw[rel] (b_wo.south east) -- ++(0.35,-0.95) -| node[card, pos=0.92, right]{0..*} (b_px.north);
 \draw[rel] (b_pt.east) -- node[card, pos=0.2, above]{1} node[card, pos=0.8, above]{0..*} (b_ctpx.west);
-\draw[rel] (b_ctpx.east) -- node[card, pos=0.2, above]{1..*} node[card, pos=0.8, above]{1} (b_px.west);
-\draw[rel] (b_ctnk.east) -- node[card, pos=0.2, above]{1..*} node[card, pos=0.8, above]{1} (b_pcnk.west);
+\draw[rel] (b_ctpx.east) -- node[card, pos=0.22, above]{1..*} node[card, pos=0.78, above]{1} (b_px.west);
+\draw[rel] (b_ctnk.east) -- node[card, pos=0.22, above]{1..*} node[card, pos=0.78, above]{1} (b_pcnk.west);
 \draw[rel] (b_pt.south) -- ++(0,-0.55) -| node[card, pos=0.05, right]{1} node[card, pos=0.92, right]{0..*} (b_ctnk.south);
 \end{tikzpicture}%
 }
@@ -1984,34 +2000,29 @@ Hình~\ref{fig:erd-detail-b} phóng to chi tiết 13 bảng nghiệp vụ còn l
 \label{fig:erd-detail-b}
 \end{figure}
 
-\subsection*{Chứng minh cơ sở dữ liệu đạt dạng chuẩn 3NF qua phân tích phụ thuộc hàm}
-Thay vì khẳng định cảm tính ``đạt chuẩn'', nhóm minh họa quy trình kiểm định từ \textbf{1NF $\rightarrow$ 2NF $\rightarrow$ 3NF} trên ba bảng liên kết nhiều -- nhiều ($n$--$n$) mang thuộc tính nghiệp vụ phức tạp nhất của lược đồ (gồm \texttt{PHAN\_CONG\_KTV}, \texttt{KET\_QUA\_CHECKLIST}, \texttt{CHI\_TIET\_PHIEU\_XUAT}):
+\subsection*{Kiểm tra chuẩn hóa}
+Lược đồ được thiết kế theo dạng chuẩn 3NF: mỗi cột chỉ chứa một giá trị; thuộc tính không khóa phụ thuộc đầy đủ vào khóa và không phụ thuộc bắc cầu qua thuộc tính không khóa khác. Bảng dưới minh họa trên ba bảng liên kết tiêu biểu.
 
-\begin{enumerate}[leftmargin=0.9cm, itemsep=3pt]
-    \item \textbf{Phân tích sâu bảng \texttt{PHAN\_CONG\_KTV} (Lệnh bảo trì $\leftrightarrow$ Kỹ thuật viên):}
-    \begin{itemize}[nosep, leftmargin=0.6cm]
-        \item \textit{Lý do chọn khóa chính thay thế (\texttt{PhanCongId}) thay vì khóa kép \texttt{(LenhBaoTriId, KyThuatVienId)}:} Trong thực tế điều phối xưởng, một KTV có thể được giao việc, bị hủy điều chuyển khẩn cấp (\texttt{HuyDieuChuyen}), rồi được điều động quay lại cùng lệnh đó ở một khung giờ khác. Nếu dùng \texttt{(LenhBaoTriId, KyThuatVienId)} làm khóa chính thì vi phạm tính duy nhất. Khóa nghiệp vụ tự nhiên tối thiểu phải là bộ ba \texttt{(LenhBaoTriId, KyThuatVienId, KhungGioBatDau)}; nhóm dùng khóa thay thế \texttt{PhanCongId BIGINT AUTO\_INCREMENT} để tối ưu khóa ngoại và giữ gọn chỉ mục kết hợp \texttt{IDX\_PhanCong\_KTV\_KhungGio}.
-        \item \textit{1NF (nguyên tố):} Toàn bộ 10 cột đều mang giá trị đơn nguyên tố (\texttt{KhungGioBatDau}, \texttt{KhungGioKetThuc} là \texttt{DATETIME}; \texttt{SoGioCongThucTe} là \texttt{DECIMAL(6,2)}; không gộp danh sách KTV thành chuỗi phân tách dấu phẩy).
-        \item \textit{2NF (loại phụ thuộc hàm từng phần):} Xét khóa ứng viên $K = (\text{LenhBaoTriId}, \text{KyThuatVienId}, \text{KhungGioBatDau})$, mọi thuộc tính không khóa \{\texttt{NguoiPhanCongId}, \texttt{ThoiDiemPhanCong}, \texttt{KhungGioKetThuc}, \texttt{VaiTroTrongLenh}, \texttt{SoGioCongThucTe}, \texttt{TrangThaiPhanCong}\} đều mô tả \textit{đúng một lượt phân công cụ thể}, nên phụ thuộc đầy đủ vào toàn bộ $K$ (không thuộc tính nào chỉ phụ thuộc riêng \texttt{LenhBaoTriId} hay \texttt{KyThuatVienId}).
-        \item \textit{3NF (loại phụ thuộc hàm bắc cầu):} Các thông tin nhân sự như \texttt{HoTen}, \texttt{BacTho}, \texttt{CaLamViec}, \texttt{DonViId} \textbf{không được sao chép} vào \texttt{PHAN\_CONG\_KTV} hay \texttt{LENH\_BAO\_TRI}; tương tự \texttt{ThietBiId} hay \texttt{LoaiLenh} chỉ lưu ở \texttt{LENH\_BAO\_TRI}. Nhờ đó triệt tiêu các chuỗi bắc cầu như $\text{PhanCongId} \to \text{KyThuatVienId} \to \text{HoTen}$ và tránh dị thường cập nhật khi KTV đổi bậc thợ hoặc chuyển phân xưởng.
-    \end{itemize}
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{@{} l l X @{}}
+\toprule
+\textbf{Bảng} & \textbf{Khóa nghiệp vụ} & \textbf{Dữ liệu không lặp lại trong bảng} \\
+\midrule
+\texttt{PHAN\_CONG\_KTV} & Lệnh, KTV, giờ bắt đầu & Họ tên, bậc thợ (ở \texttt{NHAN\_VIEN}) \\
+\texttt{KET\_QUA\_CHECKLIST} & Lệnh, hạng mục & Tiêu chuẩn, ngưỡng đo (ở \texttt{HANG\_MUC\_CHECKLIST}) \\
+\texttt{CHI\_TIET\_PHIEU\_XUAT} & Phiếu, phụ tùng & Tên, quy cách, tồn kho (ở \texttt{PHU\_TUNG}) \\
+\bottomrule
+\end{tabularx}
+\end{center}
 
-    \item \textbf{Bảng \texttt{KET\_QUA\_CHECKLIST} (Lệnh bảo trì $\leftrightarrow$ Hạng mục checklist):}
-    Khóa nghiệp vụ là cặp \texttt{(LenhBaoTriId, HangMucId)} (cài đặt bằng khóa thay thế \texttt{KetQuaId}). Các thuộc tính kết quả thực hiện (\texttt{GiaTriDoThucTe}, \texttt{KetLuan}, \texttt{NguoiKiemTraId}, \texttt{ThoiDiemKiemTra}, \texttt{GhiChu}) phụ thuộc đầy đủ vào lần kiểm tra cụ thể; các thông số chuẩn (\texttt{TieuChuanYeuCau}, \texttt{GiaTriMin}, \texttt{GiaTriMax}, \texttt{DonViDo}) được giữ tại \texttt{HANG\_MUC\_CHECKLIST} nên không phát sinh phụ thuộc từng phần hay bắc cầu.
+Riêng \texttt{PHAN\_CONG\_KTV} dùng khóa thay thế \texttt{PhanCongId}, vì một kỹ thuật viên có thể được điều chuyển rồi phân công lại vào cùng một lệnh ở khung giờ khác.
 
-    \item \textbf{Bảng \texttt{CHI\_TIET\_PHIEU\_XUAT} (Phiếu dự trù xuất dùng $\leftrightarrow$ Phụ tùng):}
-    Khóa thay thế \texttt{ChiTietId} định danh từng dòng vật tư của cặp \texttt{(PhieuXuatId, PhuTungId)}. Chỉ lưu số liệu gắn liền dòng phiếu (\texttt{SoLuongDuTru}, \texttt{SoLuongThucDung}, \texttt{GhiChuGiaiTrinh}); không lặp lại \texttt{TenPhuTung}, \texttt{QuyCach}, \texttt{SoLuongTonHienCo} (thuộc \texttt{PHU\_TUNG}) và \textbf{không lưu vật lý} cột dẫn xuất \texttt{ChenhLech = SoLuongThucDung - SoLuongDuTru} nhằm tránh mất đồng bộ khi đối chiếu báo cáo \texttt{BC7}.
-\end{enumerate}
-
-Nhóm thống nhất dùng thuật ngữ \textbf{chuẩn 3NF} xuyên suốt báo cáo (không gán nhãn ``3NF/BCNF'' chung chung do chưa thực hiện chứng minh tách biệt mọi khóa ứng viên chồng lấn trên toàn bộ 27 bảng). Ngoài các khóa chính và khóa duy nhất (\texttt{UNIQUE KEY}), kịch bản DDL \texttt{create-database.sql} khai báo \textbf{17 chỉ mục tường minh} (\texttt{KEY IDX\_*}) hỗ trợ truy vấn báo cáo, hàng đợi SLA và kiểm soát lịch trùng KTV.
-
-Bốn cơ chế lưu trữ nâng cao được cấu hình trong \texttt{CmmsDbContext.cs} \cite{microsoft_efcore_2025}:
-\begin{enumerate}[leftmargin=0.9cm]
-    \item \textbf{Optimistic Concurrency (\texttt{RowVersion}):} Cấu hình token kiểm tra đồng thời trên \texttt{LENH\_BAO\_TRI} và \texttt{PHU\_TUNG}. Khi hai phiên cập nhật đồng thời, \texttt{EfUnitOfWork} bắt \texttt{DbUpdateConcurrencyException} và ném \texttt{ConcurrencyConflictException} để \texttt{ExceptionHandlingMiddleware} trả mã HTTP \texttt{409 Conflict} thay vì ghi đè âm thầm.
-    \item \textbf{Shadow Property cho Kho Tri thức:} Thuộc tính \texttt{LaBaiHocTieuBieu} trên \texttt{BAO\_CAO\_SU\_CO} được ánh xạ dạng Shadow Property trong EF Core để tách biệt cờ quản trị tri thức khỏi thực thể báo cáo sự cố.
-    \item \textbf{Bộ chuyển đổi \texttt{DateOnly} tương thích MySQL/SQLite:} Toàn bộ cột ngày (\texttt{NgayDuaVaoSuDung}, \texttt{NgayBatDauApDung}, \texttt{NgayHoanThanhGanNhat}, \texttt{NgayDenHanTiepTheo}) ánh xạ qua \texttt{ValueConverter<DateOnly, DateTime>} sang kiểu \texttt{date}, giúp cùng một \texttt{CmmsDbContext} chạy đồng nhất trên cả MySQL 8.0 thật và SQLite In-Memory khi kiểm thử.
-    \item \textbf{Nhật ký kiểm toán chỉ thêm ở tầng ứng dụng (\textit{Application-level Append-Only}):} Bảng \texttt{NHAT\_KY\_HE\_THONG} lưu \texttt{DiaChiIP} và \texttt{NguonTruyCap} (\texttt{'LAN'} hoặc \texttt{'Internet'}) và chỉ cung cấp thao tác \texttt{INSERT} ở tầng ứng dụng (chi tiết cơ chế chống giả mạo IP, che trường nhạy cảm và lưu ý giới hạn bảo mật cấp hạ tầng xem Mục~\ref{subsec:baomat} Chương~\ref{chap:caidat}).
-\end{enumerate}
+\subsection*{Cơ chế bảo đảm toàn vẹn dữ liệu}
+\begin{itemize}[leftmargin=0.9cm]
+    \item \textbf{Chống ghi đè đồng thời:} Lệnh bảo trì và tồn kho phụ tùng có thể được nhiều người cập nhật cùng lúc. Hai bảng \texttt{LENH\_BAO\_TRI} và \texttt{PHU\_TUNG} dùng cột \texttt{RowVersion}; nếu dữ liệu đã bị người khác thay đổi, hệ thống từ chối lưu và yêu cầu tải lại.
+    \item \textbf{Bảo toàn nhật ký:} Ứng dụng chỉ cho phép thêm bản ghi vào \texttt{NHAT\_KY\_HE\_THONG}, không cung cấp chức năng sửa hoặc xóa. Cơ chế này không ngăn được người có quyền truy cập trực tiếp vào CSDL.
+\end{itemize}
 
 \noindent\textbf{Chính sách xóa dữ liệu và toàn vẹn tham chiếu (\texttt{ON DELETE}):} Các liên kết chính tới chứng từ kho và danh mục gốc (như \texttt{THIET\_BI}, \texttt{PHU\_TUNG}, \texttt{NHAN\_VIEN}, \texttt{LENH\_BAO\_TRI} $\rightarrow$ \texttt{PHIEU\_DU\_TRU\_XUAT\_DUNG}) áp dụng ràng buộc \texttt{ON DELETE RESTRICT} nhằm chặn xóa cứng bản ghi đã phát sinh dữ liệu liên quan. Ràng buộc \texttt{ON DELETE CASCADE} chỉ dùng cho các bảng chi tiết sở hữu nội bộ (như \texttt{VAI\_TRO\_QUYEN}, \texttt{THONG\_SO\_THIET\_BI}, \texttt{BAO\_CAO\_SU\_CO} theo \texttt{LENH\_BAO\_TRI}), còn các khóa ngoại tham chiếu tùy chọn (như \texttt{YeuCauId}, \texttt{KeHoachId}, \texttt{MaLoiId}, \texttt{NguoiDuyetId}) áp dụng \texttt{ON DELETE SET NULL}. Đối với thiết bị, nhân sự hoặc lệnh bảo trì đã có lịch sử, hệ thống sử dụng chuyển trạng thái xóa mềm (\texttt{NgungSuDung}, \texttt{DaNghiViec}, \texttt{DaHuy}) để bảo toàn toàn vẹn tham chiếu và dữ liệu kiểm toán.
 
@@ -2242,58 +2253,175 @@ Bảng~\ref{tab:enterprise-patterns} cho thấy vai trò bổ trợ chặt chẽ
 
 \section{Thiết kế giao diện}\label{sec:giaodien}
 
-Giao diện Web SPA (\texttt{CMMS.Frontend}, React 18 + TypeScript + Ant Design \cite{react_ts_docs}) được tổ chức chuẩn theo mô hình \textbf{Form Main -- Form Master -- Form Detail}, tách rõ Cổng tra cứu công khai (\texttt{PublicLayout}), màn hình đăng nhập độc lập (\texttt{LoginView}) và Vùng tác nghiệp nội bộ (\texttt{InternalLayout} -- điểm vào duy nhất gồm 10 màn hình nội bộ, tổng 12 Views toàn SPA) như Hình~\ref{fig:ui-master-detail}.
+Giao diện người dùng được xây dựng dưới dạng ứng dụng web trang đơn (\textit{SPA}) bằng React, TypeScript và thư viện thành phần Ant Design~\cite{react_ts_docs}. Phần này trình bày bố cục chung, danh sách màn hình theo vai trò, mô hình Master--Detail, các biểu mẫu theo luồng nghiệp vụ và quy ước hiển thị.
+
+\subsection{Nguyên tắc và bố cục chung}
+
+Hệ thống tách biệt ba không gian truy cập: cổng tra cứu công khai (\texttt{/public}, không yêu cầu đăng nhập), trang đăng nhập (\texttt{/login}) và không gian tác nghiệp nội bộ (dùng khung \texttt{InternalLayout} với thanh điều hướng bên trái và thanh tiêu đề phía trên). Menu bên trái tự động lọc theo quyền của vai trò đang đăng nhập; khi người dùng truy cập trực tiếp đường dẫn không thuộc quyền, hệ thống hiển thị màn hình từ chối truy cập. Hình~\ref{fig:ui-master-detail} tóm tắt cấu trúc điều hướng và quan hệ giữa danh sách (Master) với khung chi tiết (Detail).
 
 \begin{figure}[H]
 \centering
-\resizebox{\textwidth}{!}{%
+\resizebox{0.96\textwidth}{!}{%
 \begin{tikzpicture}[
-    shell/.style={draw=hustcoverblue, line width=0.9pt, rounded corners=3pt, fill=blue!6, font=\scriptsize\bfseries, align=center, inner sep=5pt},
-    pub/.style={draw=teal!70!black, line width=0.9pt, rounded corners=3pt, fill=teal!6, font=\scriptsize\bfseries, align=center, inner sep=5pt},
-    box/.style={draw=black!75, line width=0.7pt, rounded corners=2pt, fill=white, font=\scriptsize, align=left, inner sep=5pt},
-    arr/.style={-{Stealth[length=2.1mm]}, thick, draw=black!80},
-    biarr/.style={{Stealth[length=2.0mm]}-{Stealth[length=2.0mm]}, thick, draw=hustcoverblue}
+    shell/.style={draw=hustcoverblue, line width=0.85pt, rounded corners=3pt, fill=blue!6, font=\scriptsize\bfseries, align=center, inner sep=5pt},
+    pub/.style={draw=teal!70!black, line width=0.85pt, rounded corners=3pt, fill=teal!6, font=\scriptsize\bfseries, align=center, inner sep=5pt},
+    box/.style={draw=black!75, line width=0.65pt, rounded corners=2pt, fill=white, font=\scriptsize, align=left, inner sep=5pt},
+    arr/.style={-{Stealth[length=2mm]}, thick, draw=black!80},
+    biarr/.style={{Stealth[length=1.9mm]}-{Stealth[length=1.9mm]}, thick, draw=hustcoverblue}
 ]
-% Entry shells
-\node[pub, text width=4.3cm] (pub) at (0, 2.8) {Vùng Công khai (\texttt{PublicLayout})\\[-1pt]{\tiny\normalfont \texttt{PublicPortalView.tsx} (1 View -- Không cần đăng nhập)}};
-\node[shell, text width=5.8cm] (main) at (8.4, 2.8) {Form Main -- App Shell (\texttt{InternalLayout.tsx})\\[-1pt]{\tiny\normalfont Menu động theo 22 quyền RBAC $\cdot$ 10 Views nội bộ $\cdot$ Đăng xuất / Hồ sơ}};
+\node[pub, text width=4.1cm] (pub) at (0, 2.5) {Cổng công khai (\texttt{/public})\\[-1pt]{\tiny\normalfont Tra cứu thiết bị, không đăng nhập}};
+\node[shell, text width=5.6cm] (main) at (8.2, 2.5) {Khung nội bộ (\texttt{InternalLayout})\\[-1pt]{\tiny\normalfont Thanh điều hướng lọc theo quyền $\cdot$ Hồ sơ cá nhân}};
 
-% Form Master
-\node[box, text width=6.6cm] (master) at (2.8, -0.7) {
-    \textbf{Form Master (Màn hình danh sách theo phân hệ)}\\
-    \rule{6.3cm}{0.35pt}\\
-    $\bullet$ \textbf{Vùng Filter:} Tìm kiếm từ khóa, lọc phân xưởng, trạng thái, kỳ ngày (\texttt{dd/MM/yyyy}).\\
-    $\bullet$ \textbf{Bảng lưới (Ant Design Table):} Hiển thị bản ghi, định dạng số \texttt{\#,\#\#0}, phân trang.\\
-    $\bullet$ \textbf{Thanh thao tác:} Nút \textbf{Thêm mới}, \textbf{Xem/Sửa}, \textbf{Xóa/Hủy}, \textbf{Xuất Excel/PDF} và \textbf{Quay lại Main}.
+\node[box, text width=6.1cm] (master) at (2.8, -0.3) {
+    \textbf{Màn hình danh sách (Master)}\\
+    \rule{5.8cm}{0.35pt}\\
+    $\bullet$ Bộ lọc từ khóa, trạng thái, đơn vị, khoảng ngày.\\
+    $\bullet$ Bảng dữ liệu có phân trang và thao tác dòng.\\
+    $\bullet$ Nút thêm mới; nút xuất tệp ở màn hình có hỗ trợ.
 };
 
-% Form Detail
-\node[box, text width=6.8cm] (detail) at (11.5, -0.7) {
-    \textbf{Form Detail (Modal / Drawer / Tab chi tiết)}\\
-    \rule{6.5cm}{0.35pt}\\
-    $\bullet$ \textbf{Controls chuẩn:} Label, Input/TextArea, Select/Combobox, DatePicker (\texttt{vi}), Checkbox/Switch, File Upload (ảnh/PDF), Inline PDF Modal.\\
-    $\bullet$ \textbf{Xác thực 2 lớp:} Kiểm tra bắt buộc trên Form + phản hồi lỗi từ \texttt{ApiResponse.Fail}.\\
-    $\bullet$ \textbf{Hành động:} Nút \textbf{Thực hiện / Lưu} (kèm Toast kết quả), \textbf{Trở lại Master}; khi xóa có hộp thoại xác nhận nổi bật (\textit{Popconfirm / Modal.confirm}).
+\node[box, text width=6.1cm] (detail) at (11.2, -0.3) {
+    \textbf{Cửa sổ chi tiết (Detail)}\\
+    \rule{5.8cm}{0.35pt}\\
+    $\bullet$ Hiển thị dạng hộp thoại nhiều thẻ hoặc biểu mẫu.\\
+    $\bullet$ Kiểm tra dữ liệu đầu vào trước khi gửi yêu cầu.\\
+    $\bullet$ Xác nhận trước khi xóa hoặc hủy bản ghi.
 };
 
-% 4 Master-Detail screens bar (cleanly spaced below Form Master & Detail!)
-\node[box, text width=15.4cm, fill=blue!2, draw=hustcoverblue!55] (views) at (7.15, -4.85) {
-    \textbf{Ánh xạ 10 màn hình nội bộ (4 cụm Master--Detail trọng tâm và 6 màn hình chức năng):}
-    (1) \texttt{EquipmentView}: Thiết bị 2 cấp $\leftrightarrow$ Thông số, Định mức, Lịch sử, Xem PDF;
-    (2) \texttt{CatalogView}: Đơn vị, Nhóm máy, Mã lỗi (\texttt{FaultCodeModals}), Mẫu Checklist $\leftrightarrow$ Hạng mục \texttt{[Min, Max]};
-    (3) \texttt{MaintenanceView}: Yêu cầu sự cố, Kế hoạch PM, Lệnh bảo trì $\leftrightarrow$ Phân công KTV, Checklist, Báo cáo sự cố, Nghiệm thu;
-    (4) \texttt{InventoryView}: Phụ tùng, Phiếu cập nhật tồn, Phiếu xuất dùng 4 bước $\leftrightarrow$ Dòng chi tiết vật tư.
-    Cùng 6 màn hình nội bộ: \texttt{DashboardView}, \texttt{KnowledgeBaseView}, \texttt{ReportsView} (\texttt{BC1}--\texttt{BC7}), \texttt{SystemAdminView}, \texttt{TemplatesView}, \texttt{ProfileView}.
-};
-
-\draw[arr] (pub.east) -- node[above, align=center, font=\tiny]{Đăng nhập\\[-1pt](\texttt{LoginView.tsx})} (main.west);
-\draw[arr] ([xshift=-1.6cm]main.south) |- (master.north);
-\draw[arr] ([xshift=1.6cm]main.south)  |- (detail.north);
-\draw[biarr] (master.east) -- node[above, font=\tiny]{Thêm/Sửa/Xem} node[below, font=\tiny]{Trở lại} (detail.west);
-\draw[arr] (master.south) -- (master.south |- views.north);
-\draw[arr] (detail.south) -- (detail.south |- views.north);
+\draw[arr] (pub.east) -- node[above, font=\tiny]{\texttt{/login}} (main.west);
+\draw[arr] ([xshift=-1.4cm]main.south) |- (master.north);
+\draw[arr] ([xshift=1.4cm]main.south) |- (detail.north);
+\draw[biarr] (master.east) -- node[above, font=\tiny]{Xem / Sửa} node[below, font=\tiny]{Đóng} (detail.west);
 \end{tikzpicture}%
 }
-\caption{Cấu trúc giao diện chuẩn Form Main -- Master -- Detail và điều hướng của Web CMMS}
+\caption{Bố cục chung và luồng điều hướng giao diện web CMMS}
 \label{fig:ui-master-detail}
 \end{figure}
+
+Minh họa khung nội bộ thực tế (trang chủ tổng quan với thanh điều hướng bên trái, thanh tiêu đề và các khu vực chỉ số, cảnh báo) được trình bày ở Hình~\ref{fig:ui-dashboard}.
+
+\begin{figure}[H]
+\centering
+{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_dashboard.png}}}
+\caption{Khung giao diện nội bộ và màn hình Trang chủ (\texttt{/dashboard})}
+\label{fig:ui-dashboard}
+\end{figure}
+
+\subsection{Danh sách màn hình, chức năng và vai trò}
+
+Bảng~\ref{tab:ui-screens} tổng hợp các màn hình của ứng dụng SPA được khai báo trong \texttt{App.tsx}, quyền hiển thị menu trong \texttt{InternalLayout.tsx} và các nút xuất tệp thực tế trong mã nguồn.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Danh sách màn hình, chức năng chính và vai trò truy cập}
+\label{tab:ui-screens}
+\begin{tabularx}{\textwidth}{|L{2.25cm}|L{2.1cm}|Y|L{3.55cm}|}
+\hline
+\rowcolor{cklhead}
+\textbf{Màn hình} & \textbf{Đường dẫn} & \textbf{Chức năng chính} & \textbf{Vai trò truy cập} \\
+\hline
+Cổng công khai & \texttt{/public} & Tra cứu thông tin cơ bản và tình trạng thiết bị. & Không cần đăng nhập \\
+\hline
+\rowcolor{cklzebra}
+Đăng nhập & \texttt{/login} & Xác thực tài khoản vào không gian nội bộ. & Mọi người dùng \\
+\hline
+Trang chủ & \texttt{/dashboard} & Tổng hợp chỉ số vận hành, trạng thái lệnh và danh sách cảnh báo. & Tất cả vai trò đã đăng nhập \\
+\hline
+\rowcolor{cklzebra}
+Quản trị hệ thống & \texttt{/system} & Quản lý tài khoản, vai trò -- quyền, cấu hình hệ thống, nhật ký hoạt động. & Quản trị hệ thống, Quản lý nhà máy \\
+\hline
+Quản lý danh mục & \texttt{/catalog} & Quản lý đơn vị, nhân sự, nhóm thiết bị, mã lỗi và mẫu checklist. & Cả 4 vai trò trừ Người dùng thiết bị \\
+\hline
+\rowcolor{cklzebra}
+Tài sản thiết bị & \texttt{/equipment} & Quản lý thiết bị, thông số, định mức linh kiện, tài liệu PDF; xuất phiếu lý lịch (Excel, PDF). & Cả 5 vai trò (quyền sửa/xóa theo vai trò) \\
+\hline
+Vận hành bảo trì & \texttt{/maintenance} & Xử lý yêu cầu báo hỏng, kế hoạch bảo trì phòng ngừa, lệnh bảo trì, phân công, checklist và nghiệm thu. & Cả 5 vai trò (thao tác theo bước quy trình) \\
+\hline
+\rowcolor{cklzebra}
+Kho tri thức \& Mã lỗi & \texttt{/knowledge} & Tra cứu mã lỗi, bài học tiêu biểu; xuất Excel/PDF danh sách tri thức. & Cả 5 vai trò \\
+\hline
+Kho phụ tùng \& vật tư & \texttt{/inventory} & Quản lý tồn kho, phiếu dự trù xuất dùng và phiếu bổ sung/điều chỉnh tồn. & Quản lý nhà máy, Trưởng BP bảo trì, Kỹ thuật viên \\
+\hline
+\rowcolor{cklzebra}
+Báo cáo \& Thống kê & \texttt{/reports} & Xem biểu đồ, bảng tổng hợp và kết xuất báo cáo ra Excel, PDF. & Quản lý nhà máy, Trưởng BP bảo trì \\
+\hline
+Biểu mẫu chuẩn & \texttt{/templates} & Xem và tải về các biểu mẫu dùng chung. & Tất cả vai trò đã đăng nhập \\
+\hline
+\rowcolor{cklzebra}
+Hồ sơ cá nhân & \texttt{/profile} & Xem thông tin tài khoản và đổi mật khẩu. & Tất cả vai trò đã đăng nhập \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Thiết kế Master--Detail}
+
+Đối với các đối tượng có nhiều dữ liệu phụ thuộc, giao diện giữ danh sách chính ở phía sau và mở hộp thoại chi tiết chia thành nhiều thẻ để tránh chuyển trang liên tục:
+\begin{itemize}[leftmargin=0.9cm, nosep]
+    \item \textbf{Hồ sơ thiết bị (Hình~\ref{fig:ui-md-eq}):} Hộp thoại gồm các thẻ \textit{Lý lịch chung \& Tài liệu}, \textit{Thông số kỹ thuật}, \textit{Định mức linh kiện} và \textit{Lịch sử bảo trì \& Thay phụ tùng}, kèm vùng đính kèm ảnh đại diện và tài liệu hướng dẫn PDF.
+    \item \textbf{Lệnh bảo trì (Hình~\ref{fig:ui-md-wo}):} Hộp thoại hiển thị phần đầu tóm tắt (loại lệnh, mức ưu tiên, thời gian dự kiến/thực tế, trạng thái) và các thẻ nghiệp vụ tương ứng theo loại lệnh như phân công kỹ thuật viên, báo cáo sự cố, checklist, vật tư và nghiệm thu.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.9\textwidth]{figures/ch5_ui_md_equipment_detail_crop.png}}}
+\caption{Hộp thoại Master--Detail hồ sơ thiết bị nhiều thẻ}
+\label{fig:ui-md-eq}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_ui_md_maintenance_detail_crop.png}}}
+\caption{Hộp thoại Master--Detail lệnh bảo trì (thẻ phân công kỹ thuật viên)}
+\label{fig:ui-md-wo}
+\end{figure}
+
+\subsection{Form nghiệp vụ theo luồng xử lý}
+
+Các biểu mẫu trong phân hệ vận hành bảo trì được tổ chức bám sát chuỗi nghiệp vụ từ tiếp nhận đến đóng lệnh:
+\begin{enumerate}[leftmargin=0.9cm, nosep]
+    \item \textbf{Báo hỏng:} Người dùng thiết bị nhập triệu chứng, chọn thiết bị, mức ưu tiên đề xuất và đính kèm ảnh hiện trạng (nếu có).
+    \item \textbf{Duyệt yêu cầu (Hình~\ref{fig:ui-req-bm02}):} Trưởng bộ phận bảo trì chọn quyết định phê duyệt hoặc từ chối, phân loại mã lỗi sơ bộ, chốt mức ưu tiên, chọn hướng xử lý và ghi nhận chỉ đạo kỹ thuật.
+    \item \textbf{Phân công kỹ thuật viên:} Sau khi phát lệnh, người điều phối chọn kỹ thuật viên theo chuyên môn/ca làm việc, khung giờ và vai trò trong lệnh (xem bố cục danh sách phân công tại Hình~\ref{fig:ui-md-wo}).
+    \item \textbf{Thực hiện (Hình~\ref{fig:ui-wo-bm03} và Hình~\ref{fig:ui-wo-bm04}):} Kỹ thuật viên ghi nhận kết quả kiểm tra checklist (chỉ số đo hoặc đánh giá đạt/không đạt kèm cảnh báo khi vượt ngưỡng) đối với lệnh định kỳ, hoặc lập báo cáo xử lý sự cố và tra cứu gợi ý từ kho tri thức đối với lệnh sự cố.
+    \item \textbf{Nghiệm thu (Hình~\ref{fig:ui-wo-bm06}):} Người dùng thiết bị xác nhận tình trạng vận hành sau bảo trì, ghi nhận xét và ký xác nhận điện tử để đóng lệnh.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.58\textwidth]{figures/ch5_ui_request_eval_bm02_crop.png}}}
+\caption{Biểu mẫu đánh giá và phê duyệt yêu cầu báo hỏng}
+\label{fig:ui-req-bm02}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.9\textwidth]{figures/ch5_ui_wo_checklist_bm03_crop.png}}}
+\caption{Thẻ ghi nhận kết quả kiểm tra checklist định kỳ}
+\label{fig:ui-wo-bm03}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.9\textwidth]{figures/ch5_ui_wo_incident_bm04_crop.png}}}
+\caption{Thẻ báo cáo xử lý sự cố và tra cứu gợi ý từ kho tri thức}
+\label{fig:ui-wo-bm04}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+{\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.9\textwidth]{figures/ch5_ui_wo_acceptance_bm06_crop.png}}}
+\caption{Thẻ nghiệm thu và bàn giao thiết bị sau bảo trì}
+\label{fig:ui-wo-bm06}
+\end{figure}
+
+\subsection{Quy ước giao diện}
+
+\begin{itemize}[leftmargin=0.9cm, nosep]
+    \item \textbf{Điều khiển và kiểm tra dữ liệu:} Các trường bắt buộc có dấu sao đỏ; kiểm tra định dạng ngay trên biểu mẫu kết hợp hiển thị thông báo lỗi trả về từ máy chủ khi thao tác không hợp lệ.
+    \item \textbf{Nhận diện trạng thái:} Trạng thái thiết bị, lệnh bảo trì và mức ưu tiên được biểu diễn bằng nhãn màu thống nhất (xanh cho trạng thái hoạt động/hoàn thành, cam cho chờ xử lý, đỏ cho sự cố/quá hạn).
+    \item \textbf{An toàn thao tác:} Các hành động xóa, hủy lệnh hoặc từ chối duyệt đều yêu cầu hộp thoại xác nhận trước khi gửi yêu cầu.
+    \item \textbf{Định dạng hiển thị:} Ngày tháng dùng định dạng ngày/tháng/năm (\texttt{dd/MM/yyyy}); số liệu dùng dấu phân cách hàng nghìn theo chuẩn hiển thị tiếng Việt.
+    \item \textbf{Phản hồi thao tác:} Kết quả lưu, duyệt hoặc xuất tệp được thông báo ngắn gọn bằng thông báo nổi (\textit{toast}) ngay sau khi API phản hồi.
+\end{itemize}

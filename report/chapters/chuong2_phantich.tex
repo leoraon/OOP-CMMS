@@ -605,7 +605,7 @@ Hai bảng dưới đây đặc tả chi tiết kịch bản tương tác giữa
 
 \section{Phân tích dữ liệu}\label{sec:erd}
 
-Từ việc phân tích thông tin cần lưu trữ trên bộ 6 biểu mẫu nghiệp vụ (\texttt{BM-01} đến \texttt{BM-06}) ở Chương~\ref{chap:khaosat} và các luồng ca sử dụng ở trên, dữ liệu nghiệp vụ của nhà máy được mô hình hóa ở mức khái niệm gồm \textbf{27 thực thể} bao phủ 6 phân hệ chức năng (Hình~\ref{fig:erd-khainiem}). Quá trình phân tích dữ liệu tuân thủ chặt chẽ hai nguyên tắc cốt lõi nhằm bảo đảm tính nhất quán và loại bỏ dư thừa ngay từ giai đoạn phân tích:
+Từ việc phân tích thông tin cần lưu trữ trên bộ 6 biểu mẫu nghiệp vụ (\texttt{BM-01} đến \texttt{BM-06}) ở Chương~\ref{chap:khaosat} và các luồng ca sử dụng ở trên, dữ liệu nghiệp vụ của nhà máy được mô hình hóa ở mức logic gồm \textbf{27 thực thể} bao phủ 6 phân hệ chức năng (Hình~\ref{fig:erd-khainiem}). Quá trình phân tích dữ liệu tuân thủ chặt chẽ hai nguyên tắc cốt lõi nhằm bảo đảm tính nhất quán và loại bỏ dư thừa ngay từ giai đoạn phân tích:
 
 \begin{enumerate}[leftmargin=0.9cm]
     \item \textbf{Loại bỏ thuộc tính suy dẫn khỏi lưu trữ tĩnh:} Bốn đại lượng nghiệp vụ mang tính biến động theo thời gian hoặc tổng hợp được xác định là thuộc tính suy dẫn (tính toán động khi truy xuất) nhằm tránh sai lệch dữ liệu:
@@ -696,6 +696,10 @@ Các thực thể nghiệp vụ liên kết chặt chẽ xuyên suốt vòng đ�
 \draw[rel] (sla.south)    -- node[card, pos=0.22, right]{1} node[card, pos=0.78, right]{0..n} (yc.north);
 \draw[rel] (nhomtb.south) -- node[card, pos=0.22, right]{1} node[card, pos=0.78, right]{0..n} (tb.north);
 
+% --- Bổ sung: PHAN_XUONG_BO_PHAN (1) - (0..n) THIET_BI (2 khóa ngoại: ViTriLapDatId & BoPhanQuanLyId) ---
+\draw[rel] ([xshift=-0.45cm]donvi.south) -- ++(0, -0.58) -| node[card, pos=0.05, left]{1} node[card, pos=0.45, above]{\texttt{ViTriLapDatId}} node[card, pos=0.95, left]{0..n} ([xshift=0.55cm]tb.north);
+\draw[rel] ([xshift=-0.10cm]donvi.south) -- ++(0, -0.96) -| node[card, pos=0.05, right]{1} node[card, pos=0.45, below]{\texttt{BoPhanQuanLyId}} node[card, pos=0.95, right]{0..n} ([xshift=1.05cm]tb.north);
+
 % --- Row 3 connections ---
 \draw[rel] (yc.east)    -- node[card, pos=0.18, above]{0..n} node[card, pos=0.82, above]{1} (tb.west);
 \draw[rel] (tb.east)    -- node[card, pos=0.18, above]{1} node[card, pos=0.82, above]{0..n} (khpm.west);
@@ -703,7 +707,7 @@ Các thực thể nghiệp vụ liên kết chặt chẽ xuyên suốt vòng đ�
 \draw[rel] (mauck.east) -- node[card, pos=0.18, above]{1} node[card, pos=0.82, above]{1..n} (hmck.west);
 
 % Self-relationship on Thiết bị (cha -- con 2 cấp)
-\draw[rel] (tb.north east) ++(-0.35, 0) -- ++(0, 0.45) -- ++(0.95, 0) |- node[card, pos=0.25, above]{cha--con (1:0..n)} ([yshift=0.15cm]tb.east);
+\draw[rel] (tb.north east) ++(-0.35, 0) -- ++(0, 0.30) -- ++(0.95, 0) |- node[card, pos=0.25, above]{cha--con (1:0..n)} ([yshift=0.15cm]tb.east);
 
 % --- Row 3 <-> Row 4 ---
 \draw[rel] (khpm.south) -- node[card, pos=0.22, right]{0..1} node[card, pos=0.78, right]{0..n} (lenh.north);
@@ -711,8 +715,14 @@ Các thực thể nghiệp vụ liên kết chặt chẽ xuyên suốt vòng đ�
 
 % Yêu cầu bảo trì -> Lệnh bảo trì (routed cleanly in y = -5.95 corridor)
 \draw[rel] (yc.south) -- (0, -5.95) -| node[card, pos=0.08, left]{0..1} node[card, pos=0.92, left]{0..1} ([xshift=-0.75cm]lenh.north);
-% Thiết bị -> Lệnh bảo trì (routed cleanly in y = -5.60 corridor)
-\draw[rel] (tb.south) -- (4.6, -5.60) -| node[card, pos=0.08, right]{1} node[card, pos=0.90, right]{0..n} ([xshift=-0.35cm]lenh.north);
+% Thiết bị -> Lệnh bảo trì (routed cleanly in y = -5.58 corridor)
+\draw[rel] (tb.south) -- (4.6, -5.58) -| node[card, pos=0.08, right]{1} node[card, pos=0.90, right]{0..n} ([xshift=-0.35cm]lenh.north);
+% Bổ sung: Mức ưu tiên SLA (1) - (0..n) Lệnh bảo trì (MucUuTienId)
+\draw[rel] (sla.west) -- (-2.45, -2.3) -- (-2.45, -6.32) -| node[card, pos=0.03, above]{1} node[card, pos=0.52, above]{\texttt{MucUuTienId}} node[card, pos=0.92, left]{0..n} ([xshift=-1.15cm]lenh.north);
+% Bổ sung: Mã lỗi sự cố (0..1) - (0..n) Yêu cầu bảo trì (MaLoiId)
+\draw[rel] (maloi.west) -- (-1.90, -7.3) -- (-1.90, -4.7) -- node[card, pos=0.12, below]{\texttt{MaLoiId}} (yc.west);
+\node[card] at (-1.68, -7.12) {0..1};
+\node[card] at (-1.68, -4.52) {0..n};
 
 % --- Row 4 connections ---
 \draw[rel] (maloi.east) -- node[card, pos=0.18, above]{1} node[card, pos=0.82, above]{0..n} (bcsc.west);
@@ -748,8 +758,8 @@ Các thực thể nghiệp vụ liên kết chặt chẽ xuyên suốt vòng đ�
 \node[align=left, font=\tiny] at (18.3, -11.9) {Bản số: \texttt{1}, \texttt{0..1},\\\texttt{0..n}, \texttt{1..n}};
 \end{tikzpicture}%
 }
-\caption{Sơ đồ thực thể -- liên kết (ERD) mức khái niệm gồm 27 thực thể của Hệ thống Web CMMS}
+\caption[Sơ đồ thực thể -- liên kết (ERD) mức logic gồm 27 thực thể]{Sơ đồ thực thể -- liên kết (ERD) mức logic gồm 27 thực thể của Hệ thống Web CMMS}
 \label{fig:erd-khainiem}
 \end{figure}
 
-Chi tiết chuyển đổi từ mô hình dữ liệu khái niệm sang lược đồ cơ sở dữ liệu vật lý 27 bảng và cơ chế lưu trữ được trình bày ở Mục~\ref{sec:csdl}.
+Chi tiết chuyển đổi từ mô hình dữ liệu mức logic sang lược đồ cơ sở dữ liệu vật lý 27 bảng và cơ chế lưu trữ được trình bày ở Mục~\ref{sec:csdl}.
