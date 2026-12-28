@@ -19,12 +19,12 @@ Hệ thống kiểm thử tự động được tổ chức trong dự án \text
 Bộ kiểm thử được xây dựng tăng trưởng theo 4 giai đoạn: bắt đầu từ các bộ E2E/API phủ khung chức năng và phân quyền cơ bản; bổ sung Unit Test phía TV2, tiêm lỗi hoàn nguyên SQLite và đối chứng dữ liệu mẫu; tiếp theo tách Repository phía TV1, thêm Unit Test TV1 cùng kiểm thử phản chiếu Gate 4.3; và khép lại bằng rà soát chéo biên nghiệp vụ (\texttt{B1}--\texttt{B11}), bảo mật (\texttt{S1}--\texttt{S4}), tách \texttt{CmmsDbContext} khỏi hai controller chỉ đọc/sao lưu và tiêm \texttt{JwtSettings} cho môi trường chạy sạch.
 
 \subsection{Kết quả tổng hợp thực thi bộ kiểm thử tự động}
-Kết quả thực thi toàn bộ dự án \texttt{CMMS.Backend.Tests} qua \texttt{dotnet test} đạt \textbf{140/140 ca PASS (0 FAIL, 0 SKIP)} trên \textbf{13 tệp kiểm thử} với \textbf{111 khai báo \texttt{[Fact]/[Theory]}} (thời gian chạy đo trực tiếp khoảng 16--25 giây; ảnh chụp tổng hợp trước đó ghi nhận 55 giây tùy tải máy ở mốc 139 ca). Lệnh lọc \texttt{dotnet test --filter "Category=Unit"} chạy độc lập \textbf{67/67 ca PASS} (34 TV1 + 33 TV2, khoảng 4 giây) không chạm CSDL thật. Hình~\ref{fig:test-summary} và Bảng~\ref{tab:test-summary} trình bày kết quả theo từng tệp kiểm thử.
+Kết quả thực thi toàn bộ dự án \texttt{CMMS.Backend.Tests} qua \texttt{dotnet test} đạt \textbf{140/140 ca PASS (0 FAIL, 0 SKIP)} trên \textbf{13 tệp kiểm thử} với \textbf{111 khai báo \texttt{[Fact]/[Theory]}} (thời lượng chạy đo trực tiếp khoảng 59 giây tùy tải máy, xuất trực tiếp từ tệp VSTest TRX \texttt{all\_tests.trx}). Lệnh lọc \texttt{dotnet test --filter "Category=Unit"} chạy độc lập \textbf{67/67 ca PASS} (34 TV1 + 33 TV2, khoảng 4 giây, \texttt{unit\_tests.trx}) không chạm CSDL thật. Hình~\ref{fig:test-summary} và Bảng~\ref{tab:test-summary} trình bày kết quả theo từng tệp kiểm thử.
 
 \begin{figure}[!htbp]
 \centering
 {\setlength{\fboxsep}{0pt}\color{codeframe}\fbox{\includegraphics[width=0.92\textwidth]{figures/ch5_test_summary.png}}}
-\caption[Ảnh tổng hợp kết quả thực thi bộ kiểm thử tự động]{Tổng hợp kết quả thực thi thực tế bộ kiểm thử tự động trên 13 bộ kiểm thử của \texttt{CMMS.Backend.Tests} (ảnh chụp ghi nhận ở mốc 139/139 ca PASS trước khi bổ sung ca hồi quy \texttt{TC-I01b} nâng tổng lên 140/140 ca PASS)}
+\caption[Ảnh tổng hợp kết quả thực thi 140/140 ca kiểm thử tự động]{Tổng hợp kết quả thực thi thực tế 140/140 ca kiểm thử tự động (và 67/67 ca Unit thuần bộ nhớ) trên 13 bộ kiểm thử của \texttt{CMMS.Backend.Tests}}
 \label{fig:test-summary}
 \end{figure}
 
@@ -58,7 +58,7 @@ Kết quả thực thi toàn bộ dự án \texttt{CMMS.Backend.Tests} qua \text
 \textbf{Tổng cộng (13 tệp)} & \textbf{111 / 140} & \textbf{140/140} & \textbf{67 Unit thuần bộ nhớ (\texttt{Category=Unit}: 34 TV1 + 33 TV2) + 73 SQLite/Integration/E2E} \\
 \hline
 \end{tabularx}
-\par\vspace{2pt}{\raggedright\tiny Nguồn: Kết quả chạy \texttt{dotnet test} (VSTest) trên \texttt{CMMS.Backend.Tests} (đo trực tiếp sau khi thêm \texttt{TC-I01b}; ảnh chụp Hình~\ref{fig:test-summary} ở mốc 139 ca).\par}
+\par\vspace{2pt}{\raggedright\tiny Nguồn: Kết quả chạy \texttt{dotnet test} (VSTest TRX: \texttt{all\_tests.trx} 59 giây, \texttt{unit\_tests.trx} 4 giây) trên \texttt{CMMS.Backend.Tests}.\par}
 \end{table}
 
 \subsection{Đánh giá chất lượng bộ kiểm thử và hai ví dụ AAA tiêu biểu}
