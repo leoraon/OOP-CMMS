@@ -1340,7 +1340,7 @@ Hình~\ref{fig:ui-bc1} và Hình~\ref{fig:ui-bc4} minh họa phân hệ Báo cá
 \subsection{Quy ước giao diện}
 
 \begin{itemize}[leftmargin=0.9cm, nosep]
-    \item \textbf{Điều khiển và kiểm tra dữ liệu:} Các trường bắt buộc có dấu sao đỏ; kiểm tra định dạng ngay trên biểu mẫu kết hợp hiển thị thông báo lỗi trả về từ máy chủ khi thao tác không hợp lệ.
+    \item \textbf{Validation 2 lớp (Frontend Form \& Domain/Service Backend):} \textit{Lớp 1 (Giao diện React/Ant Design)} gắn dấu sao đỏ trường bắt buộc và kiểm tra định dạng (\texttt{dd/MM/yyyy}, số dương, ngưỡng \texttt{[Min, Max]}, không trùng phụ tùng) ngay trên biểu mẫu trước khi gửi API ở cả hai phân hệ (\texttt{InventoryView}, \texttt{EquipmentView}, \texttt{MaintenanceView}, \texttt{CatalogView}); \textit{Lớp 2 (Backend Domain/Service)} tái kiểm định độc lập mọi bất biến nghiệp vụ và quyền hạn ngay trong các Rich Entities (129 điểm ném \texttt{CmmsDomainException}, kiểm định đa hình \texttt{DocumentSubmissionValidator}) và tầng Service để chặn triệt để trường hợp vượt UI gọi thẳng API, trả lỗi chuẩn qua \texttt{ExceptionHandlingMiddleware}.
     \item \textbf{Nhận diện trạng thái:} Trạng thái thiết bị, lệnh bảo trì và mức ưu tiên được biểu diễn bằng nhãn màu thống nhất (xanh cho trạng thái hoạt động/hoàn thành, cam cho chờ xử lý, đỏ cho sự cố/quá hạn).
     \item \textbf{An toàn thao tác:} Các hành động xóa, hủy lệnh hoặc từ chối duyệt đều yêu cầu hộp thoại xác nhận trước khi gửi yêu cầu.
     \item \textbf{Định dạng hiển thị:} Ngày tháng dùng định dạng ngày/tháng/năm (\texttt{dd/MM/yyyy}); số liệu dùng dấu phân cách hàng nghìn theo chuẩn hiển thị tiếng Việt.
